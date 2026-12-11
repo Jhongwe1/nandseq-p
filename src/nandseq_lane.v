@@ -18,7 +18,8 @@
  *   PULL 100 ddddd 1 f b 00000 f: only if the OSR is empty; b: block
  *   SET  111 ddddd sss vvvvv   s: 0 PINS, 1 X, 2 Y; v: 5-bit value
  * Other opcodes and destinations are not in the spike: they act as a
- * 1-cycle NOP and raise `illegal` so a test can notice them.
+ * NOP that still takes 1 + delay ticks, and raise `illegal` so a test can
+ * notice them.
  */
 
 `default_nettype none
@@ -187,7 +188,7 @@ module nandseq_lane (
             endcase
           end
 
-          default: illegal <= 1'b1;                   // not in the spike: 1-cycle NOP
+          default: illegal <= 1'b1;                   // not in the spike: NOP (1 + delay ticks)
         endcase
       end
     end

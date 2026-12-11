@@ -41,7 +41,7 @@ v1 (full ISA, assembler, four lanes), which replaces this page.
 | 111 | `SET dest, value` | dest[7:5]: pins, X, Y (v1: pindirs); value[4:0] | yes |
 
 This is the RP2040 PIO's encoding (D1); the spike already uses it for its four instructions.
-Instructions outside the spike run as a 1-tick no-op and set a sticky `illegal` status bit.
+Instructions outside the spike run as a no-op that still takes 1 + delay ticks, and set a sticky `illegal` status bit.
 
 ## Timing rules
 
