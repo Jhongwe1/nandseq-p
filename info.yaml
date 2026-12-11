@@ -3,7 +3,7 @@ project:
   title:        "NANDseq-P"      # Project title
   author:       "Chung-Wei Lan"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Programmable protocol and NAND sequencer (bring-up placeholder)"      # One line description of what your project does
+  description:  "Programmable protocol and NAND sequencer (spike: one lane, SPI-loaded)"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     60000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -18,39 +18,42 @@ project:
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
     - "project.v"
+    - "nandseq_lane.v"
+    - "nandseq_host_spi.v"
+    - "nandseq_fifo.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "A0"
-  ui[1]: "A1"
-  ui[2]: "A2"
-  ui[3]: "A3"
-  ui[4]: "A4"
-  ui[5]: "A5"
-  ui[6]: "A6"
-  ui[7]: "A7"
+  ui[0]: "HOST_SCK"
+  ui[1]: "HOST_MOSI"
+  ui[2]: "HOST_CS_N"
+  ui[3]: "LANE_IN3"
+  ui[4]: "LANE_IN4"
+  ui[5]: "LANE_IN5"
+  ui[6]: "LANE_IN6"
+  ui[7]: "LANE_IN7"
 
   # Outputs
-  uo[0]: "SUM0"
-  uo[1]: "SUM1"
-  uo[2]: "SUM2"
-  uo[3]: "SUM3"
-  uo[4]: "SUM4"
-  uo[5]: "SUM5"
-  uo[6]: "SUM6"
-  uo[7]: "SUM7"
+  uo[0]: "LANE_OUT0 (UART TX in the demo)"
+  uo[1]: "LANE_OUT1"
+  uo[2]: "LANE_OUT2"
+  uo[3]: "LANE_OUT3"
+  uo[4]: "LANE_OUT4"
+  uo[5]: "LANE_OUT5"
+  uo[6]: "LANE_OUT6"
+  uo[7]: "HOST_MISO"
 
   # Bidirectional pins
-  uio[0]: "B0"
-  uio[1]: "B1"
-  uio[2]: "B2"
-  uio[3]: "B3"
-  uio[4]: "B4"
-  uio[5]: "B5"
-  uio[6]: "B6"
-  uio[7]: "B7"
+  uio[0]: ""
+  uio[1]: ""
+  uio[2]: ""
+  uio[3]: ""
+  uio[4]: ""
+  uio[5]: ""
+  uio[6]: ""
+  uio[7]: ""
 
 # Do not change!
 yaml_version: 6

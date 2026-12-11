@@ -1,42 +1,37 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# NANDseq-P
 
-- [Read the documentation for project](docs/info.md)
+A programmable protocol sequencer ASIC for Tiny Tapeout (IHP 130 nm CMOS5L, 8×4 tiles), built for the
+[Jane Street protocol-emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+Small deterministic cores, called lanes, run programs that a host loads at run time. Every instruction takes
+an exact number of cycles, so serial protocols and NAND-flash interface timing come from software, and a
+Python model predicts the pins cycle by cycle.
 
-## What is Tiny Tapeout?
+**Status: spike.** One lane runs four instructions of ISA v0 (`JMP`, `OUT`, `PULL`, `SET`). It sends UART
+correctly in simulation, and the RTL and the Python model agree on every pin, every cycle. Multiple lanes,
+the full ISA and the NAND features come next. Part of [ssdFW](https://github.com/Jhongwe1/ssdFW).
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+| Path | What it is |
+|---|---|
+| [docs/info.md](docs/info.md) | Datasheet: pins, host SPI protocol, how to test |
+| [src/](src) | RTL: `project.v` (top), `nandseq_lane.v`, `nandseq_host_spi.v`, `nandseq_fifo.v` |
+| [sw/nandseq/](sw/nandseq) | `isa.py` (assembler), `iss.py` (cycle-accurate model) |
+| [test/test.py](test/test.py) | cocotb tests, RTL and gate level: UART at two rates, RTL vs model lockstep, FIFO overflow |
 
-To learn more and get started, visit https://tinytapeout.com.
+Run the tests locally with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build):
 
-## Set up your Verilog project
+```sh
+source <oss-cad-suite>/environment
+cd test && make -B && python -m cocotb_tools.check_results results.xml
+```
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+AI tools help with this project; the write-up will describe how, as the competition asks.
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+---
 
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+Built from the [Tiny Tapeout IHP Verilog template](https://github.com/TinyTapeout/ttihp-verilog-template).
+Tiny Tapeout resources: [FAQ](https://tinytapeout.com/faq/) ·
+[local hardening](https://www.tinytapeout.com/guides/local-hardening/) ·
+[enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part) ·
+[Discord](https://tinytapeout.com/discord)
