@@ -99,6 +99,8 @@ once. Every lane fetches every cycle, so the memory needs four read ports: about
 words, against about 8 k at 128 words, which would push the estimate (about 22 k cells for the whole chip at
 64 words) toward the 8×4 budget of about 32 k. A single-port IHP SRAM macro cannot feed four lanes per cycle.
 
+**Measured on the spike (2026-12-11, run 48784897358, IHP sg13cmos5l, 60 MHz):** 6,854 standard cells (755 flip-flops), 0.082 mm² of cell area, 8.5 % utilization of the 8×4 core; setup slack +5.05 ns at the slow corner (1.08 V, 125 °C), hold slack +0.08 ns; 0 DRC, LVS and antenna errors. The estimates above used Tiny Tapeout's conservative 1 k cells per tile; scaled from this measurement, four 32-bit lanes with 64 words land near 25-35 % utilization, so D3 is revisited with a synthesized four-lane skeleton in v1 (128 words may fit).
+
 **D4 (open): integer or 16.8 fractional clock divider.** Integer in the spike; decide in v1 once the area of
 four lanes is known. PIO programs do not encode the divider, so either choice keeps compatibility.
 
