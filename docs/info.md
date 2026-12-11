@@ -9,12 +9,14 @@ You can also include images in this folder and reference them in the markdown. E
 
 ## How it works
 
-Explain how your project works
+Work in progress. NANDseq-P will be a programmable protocol sequencer: small deterministic lanes that run host-loaded programs to drive serial protocols and NAND-flash interface timing.
+
+This revision is a bring-up placeholder (the template adder: `uo_out = ui_in + uio_in`) used to check the 8x4-tile flow on IHP CMOS5L.
 
 ## How to test
 
-Explain how to use your project
+Drive `ui_in` and `uio_in`; `uo_out` shows their 8-bit sum.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+None.
