@@ -1,113 +1,141 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""NANDseq-P ISA v0, spike subset: encoder and a small two-pass assembler.
+"""NANDseq-P ISA v1: field encodings, register layout, and a disassembler.
 
-Encoding (16 bits): [15:13] opcode, [12:8] delay, [7:0] operands.
-    JMP  000 ddddd ccc aaaaa     OUT  011 ddddd sss nnnnn
-    PULL 100 ddddd 1fb 00000     SET  111 ddddd sss vvvvv
-
-Syntax, one instruction per line, ';' starts a comment, 'name:' is a label:
-    jmp [cond,] label        cond: !x  x--  !y  y--  x!=y  pin  !osre
-    out dest, n              dest: pins x y null; n = 1..16
-    pull [ifempty] [block|noblock]
-    set dest, value          dest: pins x y; value = 0..31
-  Any instruction may end with [delay], delay = 0..31.
+The instruction set is the RP2040 PIO instruction set plus three RP2350 additions (docs/isa.md).
+Everything that knows a bit position imports it from here.
 """
-import re
 
-OP_JMP, OP_OUT, OP_PULL, OP_SET = 0b000, 0b011, 0b100, 0b111
-JMP_COND = {"": 0, "!x": 1, "x--": 2, "!y": 3, "y--": 4, "x!=y": 5, "pin": 6, "!osre": 7}
-OUT_DEST = {"pins": 0, "x": 1, "y": 2, "null": 3}
-SET_DEST = {"pins": 0, "x": 1, "y": 2}
-WINDOW = 32
+# ---------------------------------------------------------------- opcodes
+OP_JMP, OP_WAIT, OP_IN, OP_OUT, OP_PUSHPULL, OP_MOV, OP_IRQ, OP_SET = range(8)
 
+JMP_CONDS = ["", "!x", "x--", "!y", "y--", "x!=y", "pin", "!osre"]
+WAIT_SRCS = ["gpio", "pin", "irq", "jmppin"]
+IN_SRCS = ["pins", "x", "y", "null", None, "status", "isr", "osr"]     # 100 reserved; pioasm encodes `in status` as 101
+OUT_DSTS = ["pins", "x", "y", "null", "pindirs", "pc", "isr", "exec"]
+MOV_DSTS = ["pins", "x", "y", "pindirs", "exec", "pc", "isr", "osr"]
+MOV_OPS = ["", "!", "::", None]                                          # 11 reserved
+MOV_SRCS = ["pins", "x", "y", "null", None, "status", "isr", "osr"]     # 100 reserved
+SET_DSTS = ["pins", "x", "y", None, "pindirs", None, None, None]        # 011, 101-111 reserved
+IRQ_MODES = ["", "prev", "rel", "next"]
 
-def _word(op, delay, operands):
-    if not 0 <= delay <= 31:
-        raise ValueError(f"delay {delay} is outside 0..31")
-    return (op << 13) | (delay << 8) | (operands & 0xFF)
+# ------------------------------------------------------------- registers
+REG_CTRL, REG_CLKDIV, REG_EXECCTRL, REG_SHIFTCTRL, REG_PINCTRL = 0, 1, 2, 3, 4
+REG_IRQ, REG_IRQ_FORCE, REG_FSTAT, REG_FDEBUG, REG_ID = 5, 6, 7, 8, 9
+REG_X, REG_Y, REG_ISR, REG_OSR, REG_SHIFTCNT = 10, 11, 12, 13, 14
+NUM_REGS = 15
 
+CTRL_EN, CTRL_RESTART, CTRL_CLKDIV_RESTART = 1 << 0, 1 << 1, 1 << 2
 
-def jmp(addr, cond="", delay=0):
-    if not 0 <= addr < WINDOW:
-        raise ValueError(f"jump target {addr} is outside the 32-word window")
-    return _word(OP_JMP, delay, (JMP_COND[cond] << 5) | addr)
+RESET_CLKDIV = 0x00010000
+RESET_EXECCTRL = 0x0001F000
+RESET_SHIFTCTRL = 0x000C0000
+RESET_PINCTRL = 0x14000000
+ID_VALUE = 0x4E530100            # "NS", ISA 1.0
 
+# Writable bits of each configuration register (the rest read 0)
+MASK_CLKDIV = 0xFFFF0000
+MASK_EXECCTRL = 0x7F01FFFF       # SIDE_EN, SIDE_PINDIR, JMP_PIN, WRAP_TOP, WRAP_BOTTOM, STATUS_SEL, STATUS_N
+MASK_SHIFTCTRL = 0x3FFF001F      # thresholds, shift dirs, autopull, autopush, IN_COUNT
+MASK_PINCTRL = 0xFFFFFFFF
 
-def out(dest, n, delay=0):
-    if not 1 <= n <= 16:
-        raise ValueError(f"OUT bit count {n} is outside 1..16")
-    return _word(OP_OUT, delay, (OUT_DEST[dest] << 5) | (n & 0x1F))   # 16 encodes as 0
+FDEBUG_TXSTALL, FDEBUG_TXOVER, FDEBUG_RXUNDER = 1 << 0, 1 << 1, 1 << 2
+FDEBUG_RXSTALL, FDEBUG_ILLEGAL, FDEBUG_FORCE_ERR = 1 << 3, 1 << 4, 1 << 5
 
-
-def pull(block=True, ifempty=False, delay=0):
-    return _word(OP_PULL, delay, 0x80 | (int(ifempty) << 6) | (int(block) << 5))
-
-
-def set_(dest, value, delay=0):
-    if not 0 <= value <= 31:
-        raise ValueError(f"SET value {value} is outside 0..31")
-    return _word(OP_SET, delay, (SET_DEST[dest] << 5) | value)
-
-
-_LINE = re.compile(r"^(?:(?P<label>[A-Za-z_]\w*):)?\s*(?P<body>[^\[]*?)\s*(?:\[(?P<delay>\d+)\])?\s*$")
-
-
-def assemble(source):
-    """Two passes: collect labels, then encode. Returns a list of 16-bit words."""
-    lines = []
-    for lineno, raw in enumerate(source.splitlines(), 1):
-        text = raw.split(";", 1)[0].strip()
-        if not text:
-            continue
-        m = _LINE.match(text)
-        if not m:
-            raise SyntaxError(f"line {lineno}: cannot parse {raw!r}")
-        lines.append((lineno, m.group("label"), m.group("body").strip(), int(m.group("delay") or 0)))
-    labels, addr = {}, 0
-    for lineno, label, body, _ in lines:
-        if label:
-            if label in labels:
-                raise SyntaxError(f"line {lineno}: label {label!r} defined twice")
-            labels[label] = addr
-        if body:
-            addr += 1
-    if addr > WINDOW:
-        raise ValueError(f"program has {addr} instructions; the window holds {WINDOW}")
-    words = []
-    for lineno, _, body, delay in lines:
-        if not body:
-            continue
-        mnemonic, _, rest = body.partition(" ")
-        args = [a.strip().lower() for a in rest.split(",")] if rest.strip() else []
-        try:
-            if mnemonic == "jmp":
-                cond, target = (args[0], args[1]) if len(args) == 2 else ("", args[0])
-                words.append(jmp(labels[target] if target in labels else int(target, 0), cond, delay))
-            elif mnemonic == "out":
-                words.append(out(args[0], int(args[1], 0), delay))
-            elif mnemonic == "pull":
-                flags = rest.lower().split()
-                words.append(pull(block="noblock" not in flags, ifempty="ifempty" in flags, delay=delay))
-            elif mnemonic == "set":
-                words.append(set_(args[0], int(args[1], 0), delay))
-            else:
-                raise SyntaxError(f"unknown mnemonic {mnemonic!r}")
-        except (KeyError, IndexError, ValueError, SyntaxError) as e:
-            raise SyntaxError(f"line {lineno}: {body!r}: {e}") from None
-    return words
+FIFO_DEPTH = 4
+IMEM_WORDS = 32
+PINS_MASK = 0x7FFF               # pin levels 0-14 exist
+DIRS_MASK = 0x00FF               # pin directions 0-7 exist
 
 
-UART_TX = """
-; UART TX, 8N1, LSB first. One bit lasts 8 lane ticks, so the bit period is
-; 8 * clkdiv clock cycles (clkdiv 65 at 60 MHz gives 115385 baud, +0.16 %).
-; Needs SET and OUT pin base = the TX pin, SET and OUT pin count = 1.
-        set pins, 1           ; line idles high
-start:  pull block            ; wait for the next byte
-        set x, 7              ; eight data bits
-        set pins, 0 [7]       ; start bit: 8 ticks
-bit:    out pins, 1 [6]       ; one data bit: 7 ticks here ...
-        jmp x--, bit          ; ... and 1 tick here
-        set pins, 1 [7]       ; stop bit: 8 ticks (the loop back adds 3 more)
-        jmp start
-"""
+def field(value, msb, lsb):
+    return (value >> lsb) & ((1 << (msb - lsb + 1)) - 1)
+
+
+def execctrl(side_en=0, side_pindir=0, jmp_pin=0, wrap_top=31, wrap_bottom=0, status_sel=0, status_n=0):
+    return ((side_en << 30) | (side_pindir << 29) | ((jmp_pin & 31) << 24) | ((wrap_top & 31) << 12)
+            | ((wrap_bottom & 31) << 7) | ((status_sel & 3) << 5) | (status_n & 31))
+
+
+def shiftctrl(pull_thresh=0, push_thresh=0, out_shiftdir=1, in_shiftdir=1, autopull=0, autopush=0,
+              in_count=0):
+    return (((pull_thresh & 31) << 25) | ((push_thresh & 31) << 20) | (out_shiftdir << 19)
+            | (in_shiftdir << 18) | (autopull << 17) | (autopush << 16) | (in_count & 31))
+
+
+def pinctrl(sideset_count=0, set_count=5, out_count=0, in_base=0, sideset_base=0, set_base=0, out_base=0):
+    return (((sideset_count & 7) << 29) | ((set_count & 7) << 26) | ((out_count & 63) << 20)
+            | ((in_base & 31) << 15) | ((sideset_base & 31) << 10) | ((set_base & 31) << 5)
+            | (out_base & 31))
+
+
+def clkdiv(integer):
+    return (integer & 0xFFFF) << 16
+
+
+# --------------------------------------------------------- disassembler
+def split_delay_sideset(word, sideset_count=0, side_en=False):
+    """Return (sideset_value or None, delay) for an instruction under a side-set setting."""
+    dss = (word >> 8) & 31
+    count = min(sideset_count, 5)
+    delay = dss & ((1 << (5 - count)) - 1)
+    if count == 0:
+        return None, delay
+    ss = dss >> (5 - count)
+    if side_en:
+        if not (ss >> (count - 1)) & 1:
+            return None, delay
+        return ss & ((1 << (count - 1)) - 1), delay
+    return ss, delay
+
+
+def disasm(word, sideset_count=0, side_en=False):
+    """Text for one instruction, in pioasm syntax ('.word 0x....' for reserved encodings)."""
+    op, a, b = word >> 13, (word >> 5) & 7, word & 31
+    body = None
+    if op == OP_JMP:
+        cond = JMP_CONDS[a]
+        body = f"jmp {cond + ', ' if cond else ''}{b}"
+    elif op == OP_WAIT:
+        pol, src = (word >> 7) & 1, (word >> 5) & 3
+        if src == 2:
+            mode, idx = IRQ_MODES[(b >> 3) & 3], b & 7
+            pre = (mode + " ") if mode in ("prev", "next") else ""
+            body = f"wait {pol} irq {pre}{idx}{' rel' if mode == 'rel' else ''}"
+        elif src == 3:
+            body = f"wait {pol} jmppin + {b}" if b < 4 else None
+        else:
+            body = f"wait {pol} {WAIT_SRCS[src]} {b}"
+    elif op == OP_IN:
+        src = IN_SRCS[a]
+        body = f"in {src}, {b or 32}" if src else None
+    elif op == OP_OUT:
+        body = f"out {OUT_DSTS[a]}, {b or 32}"
+    elif op == OP_PUSHPULL:
+        if b == 0:
+            pull, flag, blk = (word >> 7) & 1, (word >> 6) & 1, (word >> 5) & 1
+            name = "pull" if pull else "push"
+            cond = (" ifempty" if pull else " iffull") if flag else ""
+            body = f"{name}{cond} {'block' if blk else 'noblock'}"
+    elif op == OP_MOV:
+        dst, mop, src = MOV_DSTS[a], MOV_OPS[(word >> 3) & 3], MOV_SRCS[word & 7]
+        if mop is not None and src is not None:
+            body = "nop" if word & 0xFF == 0x42 else f"mov {dst}, {mop}{src}"
+    elif op == OP_IRQ:
+        if not (word >> 7) & 1:
+            clr, wait = (word >> 6) & 1, (word >> 5) & 1
+            mode, idx = IRQ_MODES[(b >> 3) & 3], b & 7
+            verb = "clear" if clr else ("wait" if wait else "set")
+            pre = (mode + " ") if mode in ("prev", "next") else ""
+            body = f"irq {pre}{verb} {idx}{' rel' if mode == 'rel' else ''}"
+    elif op == OP_SET:
+        dst = SET_DSTS[a]
+        body = f"set {dst}, {b}" if dst else None
+    if body is None:
+        return f".word {word:#06x}"
+    ss, delay = split_delay_sideset(word, sideset_count, side_en)
+    if ss is not None:
+        body += f" side {ss}"
+    if delay:
+        body += f" [{delay}]"
+    return body
