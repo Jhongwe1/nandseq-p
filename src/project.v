@@ -2,18 +2,13 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P top level, spike version: one lane, a 32-word instruction
- * memory and a 4-entry TX FIFO, loaded through an SPI target.
+ * NANDseq-P top level, ISA v1 with one lane (docs/isa.md, docs/info.md).
  *
  * Pins
- *   ui_in[0]  HOST_SCK     ui_in[1]  HOST_MOSI    ui_in[2]  HOST_CS_N
- *   ui_in[7:0] are also the lane's input pins (JMP PIN)
- *   uo_out[6:0] lane output pins 0-6               uo_out[7] HOST_MISO
- *   uio: unused in the spike (inputs)
- *
- * Status byte, returned on MISO during every SPI byte:
- *   [7] TX FIFO overflow (sticky)  [6] lane stalled on PULL  [5] lane enabled
- *   [4] illegal instruction seen (sticky)  [3] 0  [2:0] TX FIFO level
+ *   ui_in[0]  HOST_SCK    ui_in[1]  HOST_MOSI    ui_in[2]  HOST_CS_N
+ *   ui_in[7:0]   lane pins 16-23 (inputs; 16-18 are also the host pins)
+ *   uo_out[6:0]  lane pins 8-14 (outputs)           uo_out[7] HOST_MISO
+ *   uio[7:0]     lane pins 0-7 (bidirectional, direction set by the lane)
  */
 
 `default_nettype none
@@ -29,79 +24,39 @@ module tt_um_jhongwe1_nandseq (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // ----------------------------------------------------------- host side
-  wire        imem_we;
+  wire        bus_we, imem_we, txf_push, rxf_pop, rxf_under, force_we, rxf_empty, miso;
+  wire [3:0]  bus_addr, bus_raddr;
+  wire [31:0] bus_wdata, bus_rdata, txf_wdata, rxf_head;
   wire [4:0]  imem_waddr;
-  wire [15:0] imem_wdata;
-  wire        txf_push;
-  wire [7:0]  txf_wdata;
-  wire [7:0]  ctrl, outcfg, setcfg, jmpcfg;
-  wire [15:0] clkdiv;
-  wire        restart;
-  wire        miso;
+  wire [15:0] imem_wdata, force_instr;
   wire [7:0]  status;
+  wire [6:0]  uo_lane;
+  wire [487:0] dbg_state;
 
   nandseq_host_spi host (
       .clk(clk), .rst_n(rst_n),
       .sck_in(ui_in[0]), .mosi_in(ui_in[1]), .cs_n_in(ui_in[2]), .miso(miso),
-      .imem_we(imem_we), .imem_waddr(imem_waddr), .imem_wdata(imem_wdata),
-      .txf_push(txf_push), .txf_wdata(txf_wdata),
-      .ctrl(ctrl), .clkdiv(clkdiv), .outcfg(outcfg), .setcfg(setcfg), .jmpcfg(jmpcfg),
-      .restart(restart), .status(status)
+      .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
+      .bus_rdata(bus_rdata), .imem_we(imem_we), .imem_waddr(imem_waddr), .imem_wdata(imem_wdata),
+      .txf_push(txf_push), .txf_wdata(txf_wdata), .rxf_pop(rxf_pop), .rxf_under(rxf_under),
+      .rxf_head(rxf_head), .rxf_empty(rxf_empty), .force_we(force_we), .force_instr(force_instr),
+      .status(status)
   );
 
-  // ------------------------------------------------- instruction memory
-  // 32 x 16 flip-flops with a defined reset value: after power-up or a
-  // deselect the host reloads the program, and until then every word is
-  // 0x0000 (JMP 0), so a lane enabled too early spins in place.
-  reg [15:0] imem [0:31];
-  wire [4:0] pc;
-  integer i;
-  always @(posedge clk) begin
-    if (!rst_n) begin
-      for (i = 0; i < 32; i = i + 1) imem[i] <= 16'd0;
-    end else if (imem_we) begin
-      imem[imem_waddr] <= imem_wdata;
-    end
-  end
-
-  // ---------------------------------------------------------- TX FIFO
-  wire [15:0] txf_rdata;
-  wire        txf_empty, txf_full, txf_pop, txf_overflow;
-  wire [2:0]  txf_level;
-
-  nandseq_fifo #(.W(16)) txf (
-      .clk(clk), .rst_n(rst_n), .clear(restart),
-      .push(txf_push), .wdata({8'd0, txf_wdata}),
-      .pop(txf_pop), .rdata(txf_rdata),
-      .empty(txf_empty), .full(txf_full), .level(txf_level), .overflow(txf_overflow)
-  );
-
-  // ------------------------------------------------------------- lane
-  wire [7:0] lane_pins;
-  wire       lane_stalled, lane_illegal;
-
-  nandseq_lane lane0 (
+  nandseq_core core (
       .clk(clk), .rst_n(rst_n),
-      .enable(ctrl[0]), .restart(restart), .clkdiv(clkdiv),
-      .out_base(outcfg[2:0]), .out_count(outcfg[7:4]),
-      .set_base(setcfg[2:0]), .set_count(setcfg[6:4]),
-      .jmp_pin(jmpcfg[2:0]),
-      .pc(pc), .instr(imem[pc]),
-      .txf_empty(txf_empty), .txf_data(txf_rdata), .txf_pop(txf_pop),
-      .pins_in(ui_in), .pins_out(lane_pins),
-      .stalled(lane_stalled), .illegal(lane_illegal)
+      .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
+      .bus_rdata(bus_rdata), .imem_we(imem_we), .imem_waddr(imem_waddr), .imem_wdata(imem_wdata),
+      .txf_push(txf_push), .txf_wdata(txf_wdata), .rxf_pop(rxf_pop), .rxf_head(rxf_head),
+      .rxf_empty(rxf_empty), .rxf_under(rxf_under), .force_we(force_we), .force_instr(force_instr),
+      .status_byte(status),
+      .ui_in(ui_in), .uio_in(uio_in), .uio_out(uio_out), .uio_oe(uio_oe), .uo_lane(uo_lane),
+      .dbg_state(dbg_state)
   );
 
-  assign status  = {txf_overflow, lane_stalled, ctrl[0], lane_illegal, 1'b0, txf_level};
-
-  // ------------------------------------------------------------- pins
-  assign uo_out  = {miso, lane_pins[6:0]};
-  assign uio_out = 8'd0;
-  assign uio_oe  = 8'd0;
+  assign uo_out = {miso, uo_lane};
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, uio_in, txf_full, lane_pins[7], ctrl[7:1], outcfg[3],
-                   setcfg[7], setcfg[3], jmpcfg[7:3], 1'b0};
+  wire _unused = &{ena, dbg_state, 1'b0};
 
 endmodule

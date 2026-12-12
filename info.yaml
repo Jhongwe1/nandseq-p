@@ -3,7 +3,7 @@ project:
   title:        "NANDseq-P"      # Project title
   author:       "Chung-Wei Lan"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Programmable protocol and NAND sequencer (spike: one lane, SPI-loaded)"      # One line description of what your project does
+  description:  "Programmable protocol and NAND sequencer, PIO-compatible (ISA v1: one lane, SPI-loaded)"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     60000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -18,6 +18,7 @@ project:
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
     - "project.v"
+    - "nandseq_core.v"
     - "nandseq_lane.v"
     - "nandseq_host_spi.v"
     - "nandseq_fifo.v"
