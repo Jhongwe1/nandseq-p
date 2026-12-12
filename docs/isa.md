@@ -432,7 +432,9 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 - **D1** (2026-12-11): PIO-compatible base, extensions in reserved encodings. Kept.
 - **D2** (2026-12-11): 32-bit registers and FIFO entries. Kept.
 - **D3** (2026-12-11): four lanes, 64 words in two banks of 32. Revisit in v1.1 with a synthesized
-  four-lane build; the one-lane v0 spike measured 6,854 cells.
+  four-lane build; the one-lane v0 spike measured 6,854 cells. v1 with one lane (GDS run 48963830017):
+  17,865 cells, 1,346 flip-flops, 19.8% of 8×4, and setup at the slow corner fails by 4.90 ns at
+  60 MHz. The lane count waits until timing is fixed.
 - **D4** (open since v0): integer or 16.8 fractional divider. v1 is integer only; the FRAC field
   exists and reads 0. Decide in v1.1 with the four-lane area. PIO programs do not encode the divider,
   so either choice keeps compatibility.
@@ -448,7 +450,8 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 2. `test/lane/`: the differential test. Random programs, random configuration, random pins and FIFO
    traffic; the RTL and the model are compared on every register, pin and FIFO entry, every cycle.
 3. `test/`: whole-chip tests through the SPI port: UART TX and RX, SPI mode 0, and a pin-by-pin
-   lockstep against the model. They also run on the gate-level netlist.
+   lockstep against the model. They also run on the gate-level netlist once the GDS flow passes
+   timing; for v1 it does not yet (see D3).
 
 If the model and the RTL disagree, the usual cause is a rule this page did not state clearly. The fix
 starts here.

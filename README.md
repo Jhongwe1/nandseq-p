@@ -22,9 +22,10 @@ Results from CI run [48963830086](https://github.com/Jhongwe1/nandseq-p/actions/
 |---|---|---|
 | Differential test | random programs, configuration, pins and host traffic; RTL and Python model compared on every register, pin and FIFO entry, every cycle | 200 seeds, 304,373 cycles, 0 differences |
 | Mutation test | 10 known bugs put into the model one at a time; the differential test must catch each | 10/10 caught |
-| Protocol tests | UART TX (two rates), UART RX with framing errors, SPI modes 0 and 1, pin-by-pin lockstep with the model | 9/9 on the RTL; the GDS flow reruns them on the gate-level netlist |
+| Protocol tests | UART TX (two rates), UART RX with framing errors, SPI modes 0 and 1, pin-by-pin lockstep with the model | 9/9 on the RTL. The gate-level rerun waits for the timing fix below |
 | Unit tests | assembler (every encoding; 26 pico-examples files assemble) and model (every rule in the ISA) | 121/121 |
 | Lint | Verilator `-Wall` | 0 warnings |
+| Physical design | LibreLane on IHP sg13cmos5l, GDS run [48963830017](https://github.com/Jhongwe1/nandseq-p/actions/runs/48963830017) | DRC, LVS and antenna clean. Setup timing fails at the slow corner (1.08 V, 125 °C): −4.90 ns at 60 MHz, so about 46 MHz there; the typical corner has +3.05 ns. 17,865 cells, 19.8% of the 8×4 tiles. Being fixed |
 
 ## Map
 
