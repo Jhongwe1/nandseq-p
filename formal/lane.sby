@@ -1,0 +1,22 @@
+# Formal proof of the properties in src/nandseq_lane.v and src/nandseq_fifo.v (`ifdef FORMAL). See README.md.
+#   sby -f lane.sby          prove (k-induction) and cover (the properties are not vacuous)
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal -DFORMAL_LANE nandseq_lane.v nandseq_fifo.v
+prep -top nandseq_lane
+
+[files]
+../src/nandseq_lane.v
+../src/nandseq_fifo.v

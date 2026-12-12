@@ -1,0 +1,40 @@
+# Formal proofs
+
+The properties live in the RTL itself, under `` `ifdef FORMAL ``, next to the logic they talk about.
+SymbiYosys proves each one by k-induction: it holds after reset and in every reachable state, for
+every input sequence, not only for the inputs a test happened to try. Each proof also has a cover
+task that reaches the interesting states, so no property passes because its condition can never
+happen.
+
+| Proof | Property | Why it matters |
+|---|---|---|
+| `core.sby` | **P1. The prefetch is invisible.** For every lane, the prefetched instruction register equals the memory word at the lane's PC, after every edge, with all four lanes running and the host writing the memory at any time. | The prefetch exists only to take the instruction memory's read multiplexer out of the execute path (timing). It must never change what a lane runs. The differential test checks this every simulated cycle; this proof covers the cycles no test reaches, such as a host write to the word a lane is about to fetch. |
+| `lane.sby` | **P2. The early tick is the tick.** The registered tick equals "enabled and divider = INT − 1", including INT = 0 (65536). | The same timing fix, for the clock divider. A wrong tick would shift every protocol's timing by a cycle. |
+| `fifo.sby`, `lane.sby` | **P3. FIFOs never overflow, and data loss is never silent.** Level ≤ 4 and the pointers agree with the level; every push is stored unless the FIFO is full and nothing leaves on the same edge; a host push that is dropped sets TXOVER; a lane never pushes into a full RX FIFO. | The ISA promises that data loss is never silent (docs/isa.md 10.4). A host that streams data to a protocol must be able to trust the flags. |
+| `core.sby` | **P4. Quiet until told.** Until the host enables a lane, forces an instruction or inverts a pad's output enable, no bidirectional pin is driven and every lane output stays 0. | The chip loses all state when Tiny Tapeout deselects it, and comes back from reset every time. Whatever is wired to its pins (a NAND chip, a sensor) must never see the chip fight it before the host has set it up. |
+| `host_spi.sby` | **P5. No write unless selected.** No register write and no RX pop happens unless CS_N was low on the cycle before. | Noise on SCK or MOSI while the chip is not selected cannot change its state. |
+
+The lane proof assumes what the core guarantees every lane: at most one host write per cycle
+(CTRL carries EN, RESTART and CLKDIV_RESTART together), and an RX read either pops or reports an
+empty read. The core proof uses no such assumption: there the bus inputs are free.
+
+## Run
+
+With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) (SymbiYosys, Yosys, Yices):
+
+```sh
+cd formal
+sby -f fifo.sby
+sby -f lane.sby
+sby -f host_spi.sby
+sby -f core.sby        # all four lanes; about 20 seconds
+```
+
+Each prints `DONE (PASS, rc=0)` for its `prove` and `cover` tasks. CI runs all four on every push.
+
+## Depths
+
+`prove` uses k-induction: depth 4 (FIFO, lane, SPI port) and 3 (core) are enough because every
+property above is inductive at that depth with the others as lemmas. `cover` depths are long enough
+to reach each cover statement: 16 for the FIFO, 24 for the lane, 80 for the SPI port (one whole frame)
+and 8 for the core.

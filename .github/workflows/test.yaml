@@ -23,11 +23,13 @@ jobs:
         shell: bash
         run: pip install -r test/requirements.txt
 
-      - name: Lint (Verilator -Wall)
+      - name: Lint (Verilator -Wall), four lanes and two
         run: |
           cd src
-          verilator --lint-only -Wall -Wno-DECLFILENAME --top-module tt_um_jhongwe1_nandseq \
-            project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v
+          for n in 4 2; do
+            verilator --lint-only -Wall -Wno-DECLFILENAME -GLANES=$n --top-module tt_um_jhongwe1_nandseq \
+              project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v
+          done
 
       - name: Unit tests (assembler and model)
         run: cd sw && python -m pytest -q tests
@@ -40,13 +42,13 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
-      - name: Differential test, RTL against the model (200 seeds x 1500 cycles)
+      - name: Differential test, RTL against the model (four lanes, 200 seeds x 1500 cycles)
         run: |
           cd test/lane
           make SEEDS=200 CYCLES=1500
           python -m cocotb_tools.check_results results.xml
 
-      - name: Mutation test (the differential test must catch 10 known model bugs)
+      - name: Mutation test (the differential test must catch 15 known model bugs)
         run: cd test/mutation && python run_mutants.py 60
 
       - name: Test Summary
@@ -68,3 +70,21 @@ jobs:
             test/lane/results.xml
             test/lane/diff_*.jsonl
             test/output/*
+
+  formal:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Formal proofs (SymbiYosys, k-induction) and cover tasks
+        run: |
+          cd formal
+          for f in fifo lane host_spi core; do sby -f $f.sby; done
+      - name: upload proof logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: formal
+          path: formal/*/

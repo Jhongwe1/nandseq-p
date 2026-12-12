@@ -1,0 +1,25 @@
+# Formal proof of the properties in src/nandseq_core.v (`ifdef FORMAL), with all four lanes, the
+# lanes' and the FIFOs' properties included. See README.md.
+#   sby -f core.sby          prove (k-induction) and cover
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal nandseq_core.v nandseq_lane.v nandseq_fifo.v
+chparam -set LANES 4 nandseq_core
+prep -top nandseq_core
+
+[files]
+../src/nandseq_core.v
+../src/nandseq_lane.v
+../src/nandseq_fifo.v

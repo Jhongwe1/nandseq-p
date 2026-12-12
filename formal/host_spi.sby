@@ -1,0 +1,21 @@
+# Formal proof of the properties in src/nandseq_host_spi.v (`ifdef FORMAL). See README.md.
+#   sby -f host_spi.sby          prove (k-induction) and cover (the properties are not vacuous)
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 80
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal nandseq_host_spi.v
+prep -top nandseq_host_spi
+
+[files]
+../src/nandseq_host_spi.v

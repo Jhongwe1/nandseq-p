@@ -1,0 +1,21 @@
+# Formal proof of the properties in src/nandseq_fifo.v (`ifdef FORMAL). See README.md.
+#   sby -f fifo.sby          prove (k-induction) and cover (the properties are not vacuous)
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal -DFORMAL_FIFO nandseq_fifo.v
+prep -top nandseq_fifo
+
+[files]
+../src/nandseq_fifo.v
