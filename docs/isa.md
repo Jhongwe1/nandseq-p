@@ -1,13 +1,14 @@
-# NANDseq-P ISA v1
+# NANDseq-P ISA v1.1
 
-Status: v1.0, one lane. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
+Status: v1.1, four lanes. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
 (`sw/nandseq/iss.py`) and the RTL (`src/`) all implement this page, and the differential test checks
-that the model and the RTL agree on every register, pin and FIFO entry, every clock cycle.
+that the model and the RTL agree on every register, pin and FIFO entry of every lane, every clock cycle.
 Version 0 (the spike) is kept in [isa-v0.md](isa-v0.md) for history.
 
-Scope of v1: everything one lane does. Several lanes (shared instruction memory, lane IDs other than 0,
-FIFO joining) come in v1.1. The storage extensions (timeouts, timestamps, CRC, cross-lane triggers) come
-in v1.2; their encodings are reserved here (section 9).
+Scope of v1.1: four lanes that share one 32-word instruction memory, the pins and eight IRQ flags, as
+the four state machines of one RP2040 PIO block do; the register map is PIO's. v1.0 was the same lane
+alone. FIFO joining is still left out. The storage extensions (timeouts, timestamps, CRC, cross-lane
+triggers) come in v1.2; their encodings are reserved here (section 9).
 
 ## 1. Goals
 
@@ -28,7 +29,7 @@ because this chip has its own pins (section 4).
 Why this matters: flexibility becomes a measurement instead of a claim. Programs written by other
 people, for another chip, for protocols this design never considered, either run or they do not.
 
-| Feature | v1 |
+| Feature | v1.1 |
 |---|---|
 | JMP, WAIT, IN, OUT, PUSH, PULL, MOV, IRQ, SET; side-set; delay | yes, RP2040 semantics |
 | Autopush, autopull, shift directions, thresholds | yes |
@@ -39,9 +40,11 @@ people, for another chip, for protocols this design never considered, either run
 | RP2350: `MOV PINDIRS, src` | yes |
 | RP2350: `MOV x, STATUS` on an IRQ flag (STATUS_SEL = 2) | yes |
 | RP2350: IRQ `PREV` and `NEXT` index modes | yes; this chip has one PIO-like block, so both name this block |
+| Four state machines sharing memory, pins and IRQ flags; `rel` IRQ indexes | yes, four lanes |
+| PIO's register map (CTRL, FSTAT, FDEBUG, FLEVEL, TXF, RXF, IRQ, INSTR_MEM, SMn_*) | yes, at PIO's offsets divided by 4 (section 10.1) |
 | RP2350: `IN_COUNT` pin masking | yes |
-| RP2350: `MOV RXFIFO[]`, `FJOIN_RX_GET`, `FJOIN_RX_PUT` | no, v1.1 |
-| FIFO joining (`FJOIN_TX`, `FJOIN_RX`) | no, v1.1 |
+| RP2350: `MOV RXFIFO[]`, `FJOIN_RX_GET`, `FJOIN_RX_PUT` | no |
+| FIFO joining (`FJOIN_TX`, `FJOIN_RX`) | no; the fields are ignored |
 | Fractional clock divider | no (decision D4 in section 12); the field is ignored |
 | `OUT_STICKY`, `INLINE_OUT_EN` | no; the fields are ignored |
 | Input synchronizer bypass | no; every input has a 2-flop synchronizer |
@@ -49,7 +52,7 @@ people, for another chip, for protocols this design never considered, either run
 
 ## 3. Machine model
 
-One lane has the state below. All of it has a defined reset value; nothing is X after reset.
+Each of the four lanes has the state below. All of it has a defined reset value; nothing is X after reset.
 
 | State | Width | Reset | Notes |
 |---|---|---|---|
@@ -65,14 +68,17 @@ One lane has the state below. All of it has a defined reset value; nothing is X 
 | Clock divider counter | 16 | 0 | |
 | TX FIFO | 4 × 32 | empty | host to lane |
 | RX FIFO | 4 × 32 | empty | lane to host |
+| Configuration | CLKDIV, EXECCTRL, SHIFTCTRL, PINCTRL, EN | PIO's | section 10.1 |
+| Sticky flags | 6 | 0 | section 10.4 |
 
-Shared by all lanes (one lane in v1):
+Shared by all lanes:
 
 | State | Width | Reset | Notes |
 |---|---|---|---|
 | Instruction memory | 32 × 16 | all 0 (`JMP 0`) | written only by the host |
 | Pin output levels | 15 | 0 | pins 0-14 (section 4) |
 | Pin directions | 8 | 0 (inputs) | pins 0-7; the other pins have a fixed direction |
+| Output-enable inversion | 8 | 0 | `PAD_OEINV`, pins 0-7 (section 4) |
 | IRQ flags | 8 | 0 | |
 | Input synchronizer | 2 × 32 | 0 | |
 
@@ -97,6 +103,13 @@ lanes can use 20.
   outputs: a level written at clock edge N is seen by an instruction that runs at edge N + 3 or later.
 - **Open drain.** Keep the level at 0 and switch the direction: 1 pulls the line low, 0 releases it.
   This is how I2C works on pins 0-7, as on PIO.
+- **Output-enable inversion.** Bit *i* of `PAD_OEINV` inverts the output enable of pin *i* (0-7) at the
+  pad: the pad drives while `direction XOR PAD_OEINV` is 1. It is what the RP2040's GPIO block offers as
+  `OEOVER = INVERT`, and what Raspberry Pi's `i2c.pio` expects: with it, a direction of 1 releases the
+  line and 0 pulls it low. Lanes read the pads, so they see the result. `DBG_PADOE` reports the lanes'
+  directions before the inversion.
+- **Several lanes.** All lanes read the same synchronized pins. When lanes write the same pin on the
+  same edge, the highest-numbered lane wins (5.8), as on PIO.
 
 ## 5. Timing
 
@@ -187,8 +200,11 @@ is a taken `JMP` or writes the PC. A latched instruction that stalls stays latch
 | The host pushes into the TX FIFO while the lane takes from it | both happen; the lane cannot take the word pushed on this edge |
 | The host pushes into a full TX FIFO | dropped, unless the lane takes a word on the same edge; a drop sets `TXOVER` |
 | The host reads an empty RX FIFO | returns 0 and sets `RXUNDER` |
-| An IRQ flag is set and cleared on the same edge | set wins (PIO rule) |
+| An IRQ flag is set and cleared on the same edge | set wins (PIO rule), whoever sets and clears it |
 | The host writes a configuration register | the lane uses the new value from the next edge |
+| Several lanes write the same pin level or direction on the same edge | the highest-numbered lane wins; within a lane, side-set wins (5.5) |
+| A lane sets an IRQ flag another lane waits for | the waiting lane sees it on the next tick: one lane's write is never seen by another on the same edge |
+| The host | one register write and one RX pop per edge at most, as the SPI port issues them |
 
 ## 6. Encoding
 
@@ -301,7 +317,7 @@ Copy the source to the destination, with an optional operation.
 Set or clear one IRQ flag.
 
 - Index: flag `index`. Index mode 00 and, with one PIO-like block, 01 (`prev`) and 11 (`next`) use it
-  directly. 10 (`rel`): add the lane number to the two low bits, modulo 4 (lane 0 in v1).
+  directly. 10 (`rel`): add the lane number (0-3) to the two low bits, modulo 4; bit 2 is kept.
 - `clear`: clear the flag; `wait` has no effect.
 - Otherwise set the flag. With `wait`, the instruction then stalls until the flag is 0 again, cleared
   by the host or another lane. The flag is set once, on the first tick.
@@ -340,7 +356,7 @@ pin, bit 1 to the next one, and so on, wrapping after pin 31. Pins outside the r
 ## 9. Reserved encodings and the extension space
 
 Extensions use only encodings that both RP2040 and RP2350 leave reserved, so a PIO program can never
-hit one by accident. In v1 each of them is a no-op that sets `ILLEGAL` (section 8). v1.2 assigns them:
+hit one by accident. In v1.1 each of them is a no-op that sets `ILLEGAL` (section 8). v1.2 assigns them:
 
 | Encoding | Planned use (v1.2) |
 |---|---|
@@ -357,39 +373,57 @@ programs never enable it, so they still behave the same.
 
 ### 10.1 Registers
 
-The host reads and writes 32-bit registers through the SPI port (`docs/info.md`). Registers 1-4 use
-PIO's field layout.
+The host reads and writes 32-bit registers through the SPI port (`docs/info.md`). A register's index
+is its RP2040 PIO byte offset divided by 4, and the fields are PIO's, so a value the Pico SDK computes
+for a PIO register (for example from `pio_sm_config`) is written unchanged at PIO's own index. Lane
+*n*'s registers sit at 50 + 6*n*, as `SMn_*` do on PIO.
 
-| # | Name | Fields (bit ranges) | Reset |
+| Index | Name | Fields (bit ranges) | Reset |
 |---|---|---|---|
-| 0 | CTRL | 0 EN; 1 RESTART (write 1, self-clearing); 2 CLKDIV_RESTART (write 1, self-clearing) | 0 |
-| 1 | CLKDIV | 31:16 INT (0 = 65536); 15:8 FRAC (ignored, reads 0) | `0x00010000` |
-| 2 | EXECCTRL | 31 STALLED (read only); 30 SIDE_EN; 29 SIDE_PINDIR; 28:24 JMP_PIN; 16:12 WRAP_TOP; 11:7 WRAP_BOTTOM; 6:5 STATUS_SEL; 4:0 STATUS_N | `0x0001F000` |
-| 3 | SHIFTCTRL | 29:25 PULL_THRESH; 24:20 PUSH_THRESH; 19 OUT_SHIFTDIR; 18 IN_SHIFTDIR; 17 AUTOPULL; 16 AUTOPUSH; 4:0 IN_COUNT | `0x000C0000` |
-| 4 | PINCTRL | 31:29 SIDESET_COUNT; 28:26 SET_COUNT; 25:20 OUT_COUNT; 19:15 IN_BASE; 14:10 SIDESET_BASE; 9:5 SET_BASE; 4:0 OUT_BASE | `0x14000000` |
-| 5 | IRQ | read: flags 7:0; write: 1 clears a flag | 0 |
-| 6 | IRQ_FORCE | write: 1 sets a flag; reads the flags | 0 |
-| 7 | FSTAT | read only: 4:0 PC; 11:8 TX level; 15:12 RX level; 16 EN; 17 stalled; 18 EXEC latch full; 23:19 delay counter | |
-| 8 | FDEBUG | sticky, write 1 to clear: 0 TXSTALL; 1 TXOVER; 2 RXUNDER; 3 RXSTALL; 4 ILLEGAL; 5 FORCE_ERR | 0 |
-| 9 | ID | read only: `0x4E530100` ("NS", ISA 1.0) | |
-| 10-13 | X, Y, ISR, OSR | read only, for debugging | |
-| 14 | SHIFTCNT | read only: 5:0 ISR count; 13:8 OSR count | |
+| 0 | CTRL | 3:0 EN, one bit per lane; 7:4 RESTART (write 1, self-clearing); 11:8 CLKDIV_RESTART (write 1, self-clearing). One write can start several lanes on the same edge with their dividers in step | 0 |
+| 1 | FSTAT | read only: 3:0 RXFULL; 11:8 RXEMPTY; 19:16 TXFULL; 27:24 TXEMPTY (bit *n* = lane *n*) | |
+| 2 | FDEBUG | sticky, write 1 to clear: 3:0 RXSTALL; 11:8 RXUNDER; 19:16 TXOVER; 27:24 TXSTALL | 0 |
+| 3 | FLEVEL | read only: 4 bits per FIFO; lane *n*'s TX level at 8*n*, RX level at 8*n* + 4 | |
+| 4-7 | TXF0-3 | write: push into lane *n*'s TX FIFO | |
+| 8-11 | RXF0-3 | read: lane *n*'s RX head (0 if empty); the SPI port pops it after the 4th byte | |
+| 12 | IRQ | read: flags 7:0; write: 1 clears a flag | 0 |
+| 13 | IRQ_FORCE | write: 1 sets a flag | |
+| 14 | INPUT_SYNC_BYPASS | not implemented: every input is synchronized; reads 0 | |
+| 15 | DBG_PADOUT | read only: pin output levels 14:0 | |
+| 16 | DBG_PADOE | read only: the lanes' pin directions 7:0; pins 8-14 always read 1 | |
+| 17 | DBG_CFGINFO | read only: 21:16 IMEM_SIZE = 32; 11:8 SM_COUNT = 4; 5:0 FIFO_DEPTH = 4; 31:28 VERSION = 0 | |
+| 18-49 | INSTR_MEM0-31 | write only: instruction memory, 15:0 | 0 |
+| 50 + 6*n* | SM*n*_CLKDIV | 31:16 INT (0 = 65536); 15:8 FRAC (ignored, reads 0) | `0x00010000` |
+| 51 + 6*n* | SM*n*_EXECCTRL | 31 STALLED (read only); 30 SIDE_EN; 29 SIDE_PINDIR; 28:24 JMP_PIN; 16:12 WRAP_TOP; 11:7 WRAP_BOTTOM; 6:5 STATUS_SEL; 4:0 STATUS_N | `0x0001F000` |
+| 52 + 6*n* | SM*n*_SHIFTCTRL | 29:25 PULL_THRESH; 24:20 PUSH_THRESH; 19 OUT_SHIFTDIR; 18 IN_SHIFTDIR; 17 AUTOPULL; 16 AUTOPUSH; 4:0 IN_COUNT | `0x000C0000` |
+| 53 + 6*n* | SM*n*_ADDR | read only: the PC | 0 |
+| 54 + 6*n* | SM*n*_INSTR | read: the instruction that runs next (the EXEC latch if full, else the word at the PC); write: a forced instruction (10.3) | |
+| 55 + 6*n* | SM*n*_PINCTRL | 31:29 SIDESET_COUNT; 28:26 SET_COUNT; 25:20 OUT_COUNT; 19:15 IN_BASE; 14:10 SIDESET_BASE; 9:5 SET_BASE; 4:0 OUT_BASE | `0x14000000` |
+| 0x80 | ID | read only: `0x4E530101` ("NS", ISA 1.1) | |
+| 0x81 | NSDEBUG | sticky, write 1 to clear: 3:0 ILLEGAL; 11:8 FORCE_ERR | 0 |
+| 0x82 | PAD_OEINV | 7:0: invert the output enable of pins 0-7 (section 4) | 0 |
+| 0x90 + 8*n* | lane *n* debug, read only | +0 X; +1 Y; +2 ISR; +3 OSR; +4 SHIFTCNT (5:0 ISR count, 13:8 OSR count); +5 STATE (4:0 delay, 8 stalled, 9 EXEC latch full, 31:16 EXEC latch); +6 divider counter | |
 
-Bits not listed read 0 and ignore writes. The reset values of 1-4 are PIO's.
+Bits and indexes not listed read 0 and ignore writes. The reset values are PIO's. Writing a burst
+from SM*n*_CLKDIV onward reaches SM*n*_INSTR, which forces an instruction: write PINCTRL on its own,
+as `sw/nandseq/host.py` does.
 
 ### 10.2 Reset and RESTART
 
 `rst_n` resets everything to the values in section 3 and 10.1. The instruction memory becomes all 0, so
 a lane that starts too early spins on `JMP 0`.
 
-RESTART returns the lane to its reset state: PC, X, Y, ISR, OSR and their counts, the delay, the stall
-flag, the EXEC latch, the divider and both FIFOs, and it clears FDEBUG. It keeps the configuration,
-the instruction memory, the pins and the IRQ flags, which other lanes may own. This differs from PIO,
+RESTART returns a lane to its reset state: PC, X, Y, ISR, OSR and their counts, the delay, the stall
+flag, the EXEC latch, the divider and both FIFOs, and it clears the lane's sticky flags. It keeps the
+configuration, the instruction memory, the pins and the IRQ flags, which other lanes may own, and it
+leaves the other lanes alone. This differs from PIO,
 whose restart keeps PC, X, Y and the OSR: a full reset is easier to reason about, and a forced `JMP`
 sets any start address.
 
 **Deselection.** When the Tiny Tapeout mux deselects the design, it loses power and every bit of
-state. The host reloads the program after every selection; the SPI port is the only way in.
+state. The host reloads the program after every selection; the SPI port is the only way in. Until the
+host enables a lane, forces an instruction or writes `PAD_OEINV`, no bidirectional pin is driven and
+every lane output stays 0 (proven: `formal/`, P4).
 
 ### 10.3 Forced instructions
 
@@ -401,9 +435,11 @@ the stall flag are 0, and the EXEC latch holds a value only if the forced instru
 A forced instruction that would stall (for example `PULL` with an empty FIFO, or any `IRQ` with
 wait) is dropped with no effect and sets `FORCE_ERR`. So is any forced instruction while the lane runs.
 
-### 10.4 Status flags (FDEBUG)
+### 10.4 Status flags (FDEBUG and NSDEBUG)
 
-| Bit | Set when |
+Each lane has six sticky flags. Four sit in FDEBUG at PIO's positions, two in NSDEBUG.
+
+| Flag | Set when |
 |---|---|
 | TXSTALL | a blocking `PULL` or an autopull `OUT` stalls on an empty TX FIFO |
 | TXOVER | the host pushes into a full TX FIFO and the word is dropped |
@@ -431,17 +467,25 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 
 - **D1** (2026-12-11): PIO-compatible base, extensions in reserved encodings. Kept.
 - **D2** (2026-12-11): 32-bit registers and FIFO entries. Kept.
-- **D3** (2026-12-11): four lanes, 64 words in two banks of 32. Revisit in v1.1 with a synthesized
-  four-lane build; the one-lane v0 spike measured 6,854 cells. v1 with one lane (GDS run 48963830017):
-  17,865 cells, 1,346 flip-flops, 19.8% of 8×4, and setup at the slow corner fails by 4.90 ns at
-  60 MHz. The lane count waits until timing is fixed.
-- **D4** (open since v0): integer or 16.8 fractional divider. v1 is integer only; the FRAC field
-  exists and reads 0. Decide in v1.1 with the four-lane area. PIO programs do not encode the divider,
+- **D3** (2026-12-11, revised in v1.1): four lanes sharing one 32-word memory, like one PIO block.
+  The second bank of 32 words is not built: area goes to lanes first, and a second bank can be added
+  in v1.2 if the four-lane layout leaves room. Measurements are in the README's results table.
+- **D4** (open since v0): integer or 16.8 fractional divider. v1.1 is integer only; the FRAC field
+  exists and reads 0. Decide in v1.2 with the four-lane area. PIO programs do not encode the divider,
   so either choice keeps compatibility.
 - **D5** (new): full lane reset on RESTART (10.2), and forced instructions only on a stopped lane
   (10.3). Both remove cases where the result would depend on what the lane was doing.
 - **D6** (new): one exact autopull refill rule (5.6), so the model and the RTL can be compared cycle
   by cycle. Documented as the only known timing difference from PIO silicon.
+- **D7** (v1.1): PIO's register map and field layout, at PIO's offsets divided by 4. A host port of the
+  Pico SDK writes the values it already computes; `test/test.py` runs Raspberry Pi's `pio_i2c.c`
+  ported this way. Our own registers (ID, NSDEBUG, PAD_OEINV, lane debug) sit at 0x80 and above.
+- **D8** (v1.1): two registers for timing only. Each lane prefetches the instruction at its next PC
+  (with a host write on the same edge forwarded), and computes its divider tick one edge early. Both
+  move work off the path that the v1 GDS run failed on, and neither changes behavior: the
+  differential test checks it every cycle, and `formal/` proves it (P1, P2).
+- **D9** (v1.1): `PAD_OEINV`, the pad-level output-enable inversion that RP2040 has in its GPIO block.
+  Raspberry Pi's `i2c.pio` relies on it to drive an open-drain bus without extra instructions.
 
 ## 13. How this page is checked
 
@@ -449,9 +493,14 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
    least one test).
 2. `test/lane/`: the differential test. Random programs, random configuration, random pins and FIFO
    traffic; the RTL and the model are compared on every register, pin and FIFO entry, every cycle.
-3. `test/`: whole-chip tests through the SPI port: UART TX and RX, SPI mode 0, and a pin-by-pin
-   lockstep against the model. They also run on the gate-level netlist once the GDS flow passes
-   timing; for v1 it does not yet (see D3).
+3. `test/`: whole-chip tests through the SPI port: UART TX and RX, SPI modes 0 and 1, I2C at 100 and
+   400 kHz with clock stretching, two lanes running UART and SPI at once, four lanes started on one
+   edge, two lanes that wait for each other, and a pin-by-pin lockstep against the model. The same
+   tests run on the gate-level netlist (`make GATES=yes`).
+4. `formal/`: properties proven by k-induction for every input sequence (prefetch, divider, FIFOs,
+   quiet pins until set up, the SPI port).
+5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
+   every one.
 
 If the model and the RTL disagree, the usual cause is a rule this page did not state clearly. The fix
 starts here.
