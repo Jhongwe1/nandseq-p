@@ -15,11 +15,14 @@ programs run unchanged in the tests. Next: four lanes, then the NAND (ONFI) feat
 
 ## How it is checked
 
-| Check | What | Result now |
+Results from CI run [48963830086](https://github.com/Jhongwe1/nandseq-p/actions/runs/48963830086)
+(commit `97de8b3`).
+
+| Check | What | Result |
 |---|---|---|
 | Differential test | random programs, configuration, pins and host traffic; RTL and Python model compared on every register, pin and FIFO entry, every cycle | 200 seeds, 304,373 cycles, 0 differences |
 | Mutation test | 10 known bugs put into the model one at a time; the differential test must catch each | 10/10 caught |
-| Protocol tests | UART TX (two rates), UART RX with framing errors, SPI modes 0 and 1, pin-by-pin lockstep with the model; also on the gate-level netlist | 9/9 |
+| Protocol tests | UART TX (two rates), UART RX with framing errors, SPI modes 0 and 1, pin-by-pin lockstep with the model | 9/9 on the RTL; the GDS flow reruns them on the gate-level netlist |
 | Unit tests | assembler (every encoding; 26 pico-examples files assemble) and model (every rule in the ISA) | 121/121 |
 | Lint | Verilator `-Wall` | 0 warnings |
 
