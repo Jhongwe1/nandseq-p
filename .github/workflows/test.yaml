@@ -9,9 +9,9 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install iverilog
+      - name: Install iverilog and Verilator
         shell: bash
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator
 
       # Set Python up and install cocotb
       - name: Setup python
@@ -23,7 +23,16 @@ jobs:
         shell: bash
         run: pip install -r test/requirements.txt
 
-      - name: Run tests
+      - name: Lint (Verilator -Wall)
+        run: |
+          cd src
+          verilator --lint-only -Wall -Wno-DECLFILENAME --top-module tt_um_jhongwe1_nandseq \
+            project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v
+
+      - name: Unit tests (assembler and model)
+        run: cd sw && python -m pytest -q tests
+
+      - name: Whole-chip tests
         run: |
           cd test
           make clean
@@ -31,10 +40,21 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
+      - name: Differential test, RTL against the model (200 seeds x 1500 cycles)
+        run: |
+          cd test/lane
+          make SEEDS=200 CYCLES=1500
+          python -m cocotb_tools.check_results results.xml
+
+      - name: Mutation test (the differential test must catch 10 known model bugs)
+        run: cd test/mutation && python run_mutants.py 40
+
       - name: Test Summary
         uses: test-summary/action@v2.6
         with:
-          paths: "test/results.xml"
+          paths: |
+            test/results.xml
+            test/lane/results.xml
         if: always()
 
       - name: upload waveform and test results
@@ -45,4 +65,6 @@ jobs:
           path: |
             test/tb.fst
             test/results.xml
+            test/lane/results.xml
+            test/lane/diff_*.jsonl
             test/output/*

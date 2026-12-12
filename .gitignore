@@ -17,3 +17,9 @@ test/tb.fst
 test/__pycache__/
 __pycache__/
 *.pyc
+
+# simulation outputs
+test/lane/sim_build/
+test/lane/results.xml
+test/lane/diff_*.jsonl
+.pytest_cache/
