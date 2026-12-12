@@ -1,17 +1,22 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""Cycle-accurate model of the NANDseq-P core (ISA v1, one lane).
+"""Cycle-accurate model of the NANDseq-P core (ISA v1.1: four lanes).
 
-`Core` models src/nandseq_core.v edge by edge: configuration registers, instruction memory, one lane,
-its TX and RX FIFOs, the pin registers, the input synchronizer and the IRQ flags. docs/isa.md is the
-contract; section numbers in comments point there.
+`Core` models src/nandseq_core.v edge by edge: the shared instruction memory, pins, input synchronizer
+and IRQ flags, and the lanes. Each `Lane` is one PIO-style state machine: its configuration registers,
+clock divider, execution state and its TX and RX FIFOs. docs/isa.md is the contract; section numbers in
+comments point there.
 
 Use:
     core = Core()
-    core.imem_write(0, word)         # host events take effect at the next edge
-    core.bus_write(REG_CTRL, CTRL_EN)
-    core.step(ui_in=0, uio_ext=0)    # one rising clock edge
-Reads (`bus_read`, `rxf_head`, attributes) show the state between edges.
+    core.imem_write(0, word)              # host events take effect at the next edge
+    core.bus_write(isa.REG_CTRL, isa.ctrl(enable=0b0001))
+    core.step(ui_in=0, uio_ext=0)         # one rising clock edge
+Reads (`bus_read`, attributes) show the state between edges. The host can do one register write and one
+RX pop per edge, as the SPI port does.
+
+The attributes of lane 0 (pc, x, clkdiv, txf, ...) can also be read and written on the core itself; the
+model tests use that shortcut.
 """
 from collections import deque
 
@@ -43,34 +48,25 @@ def range_mask(base, count):
     return write_range(0, base, count, M32)
 
 
-class Core:
-    LANE_ID = 0
+LANE_STATE = ("pc", "x", "y", "isr", "isr_count", "osr", "osr_count", "delay", "stalled",
+              "exec_valid", "exec_latch")
+LANE_ATTRS = LANE_STATE + ("div", "txf", "rxf", "fdebug", "en", "clkdiv", "execctrl", "shiftctrl", "pinctrl")
 
-    def __init__(self, imem=None):
-        self.reset()
-        if imem:
-            for a, w in enumerate(imem):
-                self.imem[a] = w & 0xFFFF
 
-    # ------------------------------------------------------------ reset
-    def reset(self):
-        """rst_n: everything to its reset value (section 10.2)."""
-        self.imem = [0] * isa.IMEM_WORDS
+class Lane:
+    """One lane: configuration, divider, execution state and FIFOs (a PIO state machine)."""
+
+    def __init__(self, index):
+        self.index = index
         self.en = 0
         self.clkdiv = isa.RESET_CLKDIV
         self.execctrl = isa.RESET_EXECCTRL
         self.shiftctrl = isa.RESET_SHIFTCTRL
         self.pinctrl = isa.RESET_PINCTRL
-        self.pins = 0
-        self.dirs = 0
-        self.irq = 0
-        self.sync1 = 0
-        self.sync2 = 0
-        self._lane_reset()
-        self._events = []
+        self.restart()
 
-    def _lane_reset(self):
-        """RESTART: the lane and its FIFOs, not configuration, memory, pins or IRQ flags."""
+    def restart(self):
+        """RESTART (section 10.2): the lane and its FIFOs; not configuration, memory, pins or IRQ flags."""
         self.pc = 0
         self.x = self.y = 0
         self.isr, self.isr_count = 0, 0
@@ -83,10 +79,9 @@ class Core:
         self.rxf = deque()
         self.fdebug = 0
 
-    # ----------------------------------------------------- config fields
-    def _cfg(self):
+    def cfg(self):
         e, s, p = self.execctrl, self.shiftctrl, self.pinctrl
-        c = {
+        return {
             "clkdiv_int": (self.clkdiv >> 16) & 0xFFFF,
             "side_en": (e >> 30) & 1, "side_pindir": (e >> 29) & 1, "jmp_pin": (e >> 24) & 31,
             "wrap_top": (e >> 12) & 31, "wrap_bottom": (e >> 7) & 31,
@@ -98,62 +93,132 @@ class Core:
             "out_count": min((p >> 20) & 63, 32), "in_base": (p >> 15) & 31,
             "sideset_base": (p >> 10) & 31, "set_base": (p >> 5) & 31, "out_base": p & 31,
         }
-        return c
+
+
+class Core:
+    def __init__(self, imem=None, lanes=isa.LANES):
+        self.nlanes = lanes
+        self.reset()
+        if imem:
+            for a, w in enumerate(imem):
+                self.imem[a] = w & 0xFFFF
+
+    # ------------------------------------------------------------ reset
+    def reset(self):
+        """rst_n: everything to its reset value (section 10.2)."""
+        self.imem = [0] * isa.IMEM_WORDS
+        self.pins = 0
+        self.dirs = 0
+        self.oeinv = 0
+        self.irq = 0
+        self.sync1 = 0
+        self.sync2 = 0
+        self.lanes = [Lane(k) for k in range(self.nlanes)]
+        self._events = []
 
     # ------------------------------------------------------- host side
-    def imem_write(self, addr, word):
-        self._events.append(("imem", addr & 31, word & 0xFFFF))
+    def bus_write(self, index, value):
+        """One register write, at the next edge."""
+        self._events.append(("w", index & 0xFF, value & M32))
 
-    def bus_write(self, reg, value):
-        self._events.append(("reg", reg, value & M32))
-
-    def txf_push(self, value):
-        self._events.append(("push", value & M32))
-
-    def rxf_pop(self):
+    def rxf_pop(self, lane):
         """Pop at the next edge; returns the word the host reads (the head now, or 0 if empty)."""
-        self._events.append(("pop",))
-        return self.rxf[0] if self.rxf else 0
+        self._events.append(("pop", lane))
+        q = self.lanes[lane].rxf if lane < self.nlanes else None
+        return q[0] if q else 0
 
-    def force(self, word):
-        self._events.append(("force", word & 0xFFFF))
+    def imem_write(self, addr, word):
+        self.bus_write(isa.REG_INSTR_MEM0 + (addr & 31), word & 0xFFFF)
 
-    def bus_read(self, reg):
-        if reg == isa.REG_CTRL:
-            return self.en
-        if reg == isa.REG_CLKDIV:
-            return self.clkdiv
-        if reg == isa.REG_EXECCTRL:
-            return self.execctrl | (self.stalled << 31)
-        if reg == isa.REG_SHIFTCTRL:
-            return self.shiftctrl
-        if reg == isa.REG_PINCTRL:
-            return self.pinctrl
-        if reg in (isa.REG_IRQ, isa.REG_IRQ_FORCE):
+    def txf_push(self, value, lane=0):
+        self.bus_write(isa.reg_txf(lane), value)
+
+    def force(self, word, lane=0):
+        self.bus_write(isa.reg_sm(lane, isa.SM_INSTR), word & 0xFFFF)
+
+    def bus_read(self, index):
+        L = self.lanes
+        if index == isa.REG_CTRL:
+            return sum(l.en << k for k, l in enumerate(L))
+        if index == isa.REG_FSTAT:
+            v = 0
+            for k, l in enumerate(L):
+                v |= ((len(l.rxf) == FIFO_DEPTH) << k) | ((not l.rxf) << (8 + k))
+                v |= ((len(l.txf) == FIFO_DEPTH) << (16 + k)) | ((not l.txf) << (24 + k))
+            return v
+        if index == isa.REG_FDEBUG:
+            return sum(((l.fdebug & f) != 0) << (b + k) for k, l in enumerate(L)
+                       for f, b in isa.FDEBUG_REG_BIT.items())
+        if index == isa.REG_FLEVEL:
+            return sum((len(l.txf) << (8 * k)) | (len(l.rxf) << (8 * k + 4)) for k, l in enumerate(L))
+        if isa.REG_RXF0 <= index < isa.REG_RXF0 + isa.LANES:
+            k = index - isa.REG_RXF0
+            return L[k].rxf[0] if k < self.nlanes and L[k].rxf else 0
+        if index == isa.REG_IRQ:
             return self.irq
-        if reg == isa.REG_FSTAT:
-            return (self.pc | (len(self.txf) << 8) | (len(self.rxf) << 12) | (self.en << 16)
-                    | (self.stalled << 17) | (self.exec_valid << 18) | (self.delay << 19))
-        if reg == isa.REG_FDEBUG:
-            return self.fdebug
-        if reg == isa.REG_ID:
+        if index == isa.REG_DBG_PADOUT:
+            return self.pins
+        if index == isa.REG_DBG_PADOE:
+            return self.dirs | isa.PADOE_FIXED
+        if index == isa.REG_DBG_CFGINFO:
+            return (isa.IMEM_WORDS << 16) | (self.nlanes << 8) | FIFO_DEPTH
+        if isa.REG_SM0 <= index < isa.REG_SM0 + isa.SM_STRIDE * self.nlanes:
+            l = L[(index - isa.REG_SM0) // isa.SM_STRIDE]
+            r = (index - isa.REG_SM0) % isa.SM_STRIDE
+            if r == isa.SM_CLKDIV:
+                return l.clkdiv
+            if r == isa.SM_EXECCTRL:
+                return l.execctrl | (l.stalled << 31)
+            if r == isa.SM_SHIFTCTRL:
+                return l.shiftctrl
+            if r == isa.SM_ADDR:
+                return l.pc
+            if r == isa.SM_INSTR:
+                return l.exec_latch if l.exec_valid else self.imem[l.pc]
+            return l.pinctrl
+        if index == isa.REG_ID:
             return isa.ID_VALUE
-        if reg == isa.REG_X:
-            return self.x
-        if reg == isa.REG_Y:
-            return self.y
-        if reg == isa.REG_ISR:
-            return self.isr
-        if reg == isa.REG_OSR:
-            return self.osr
-        if reg == isa.REG_SHIFTCNT:
-            return self.isr_count | (self.osr_count << 8)
+        if index == isa.REG_NSDEBUG:
+            return sum(((l.fdebug & f) != 0) << (b + k) for k, l in enumerate(L)
+                       for f, b in isa.NSDEBUG_REG_BIT.items())
+        if index == isa.REG_PAD_OEINV:
+            return self.oeinv
+        if isa.REG_LANE_DBG0 <= index < isa.REG_LANE_DBG0 + isa.LANE_DBG_STRIDE * self.nlanes:
+            l = L[(index - isa.REG_LANE_DBG0) // isa.LANE_DBG_STRIDE]
+            r = (index - isa.REG_LANE_DBG0) % isa.LANE_DBG_STRIDE
+            if r == isa.DBG_X:
+                return l.x
+            if r == isa.DBG_Y:
+                return l.y
+            if r == isa.DBG_ISR:
+                return l.isr
+            if r == isa.DBG_OSR:
+                return l.osr
+            if r == isa.DBG_SHIFTCNT:
+                return l.isr_count | (l.osr_count << 8)
+            if r == isa.DBG_STATE:
+                return (l.delay | (l.stalled << 8) | (l.exec_valid << 9)
+                        | ((l.exec_latch if l.exec_valid else 0) << 16))
+            if r == isa.DBG_DIV:
+                return l.div
         return 0
+
+    def status_byte(self):
+        """MISO status byte: RX not empty for lanes 3..0, then TX full for lanes 3..0."""
+        rx = tx = 0
+        for k in range(isa.LANES):
+            if k < self.nlanes:
+                rx |= bool(self.lanes[k].rxf) << k
+                tx |= (len(self.lanes[k].txf) == FIFO_DEPTH) << k
+            else:
+                tx |= 1 << k
+        return (rx << 4) | tx
 
     # --------------------------------------------------------- pins
     def raw_inputs(self, ui_in=0, uio_ext=0):
         """The 32-bit pin input vector before the synchronizer (section 4)."""
-        uio_pad = ((self.dirs & self.pins) | (~self.dirs & uio_ext)) & 0xFF
+        oe = self.uio_oe
+        uio_pad = ((oe & self.pins) | (~oe & uio_ext)) & 0xFF
         return (uio_pad | (((self.pins >> 8) & 0x7F) << 8) | ((ui_in & 0xFF) << 16)) & M32
 
     @property
@@ -162,7 +227,7 @@ class Core:
 
     @property
     def uio_oe(self):
-        return self.dirs & 0xFF
+        return (self.dirs ^ self.oeinv) & 0xFF
 
     @property
     def uo_lane(self):
@@ -173,107 +238,130 @@ class Core:
     def step(self, ui_in=0, uio_ext=0):
         """One rising clock edge. Every decision uses the state from before the edge (section 5.2)."""
         events, self._events = self._events, []
-        c = self._cfg()
+        writes = [e for e in events if e[0] == "w"]
+        pops = [e[1] for e in events if e[0] == "pop"]
+        assert len(writes) <= 1 and len(pops) <= 1, "one register write and one pop per edge"
+        windex, wvalue = writes[0][1:] if writes else (None, 0)
+        pop_lane = pops[0] if pops else None
         raw = self.raw_inputs(ui_in, uio_ext)
 
-        reg_writes = [(e[1], e[2]) for e in events if e[0] == "reg"]
-        restart = any(r == isa.REG_CTRL and v & isa.CTRL_RESTART for r, v in reg_writes)
-        div_restart = any(r == isa.REG_CTRL and v & isa.CTRL_CLKDIV_RESTART for r, v in reg_writes)
-        host_push = [e[1] for e in events if e[0] == "push"]
-        host_pop = any(e[0] == "pop" for e in events)
-        force = next((e[1] for e in events if e[0] == "force"), None)
+        ctrl = windex == isa.REG_CTRL
+        restart_mask = (wvalue >> 4) & 15 if ctrl else 0
+        divrst_mask = (wvalue >> 8) & 15 if ctrl else 0
 
-        # Lane outcome for this edge
-        out = _Outcome(self)
-        tick = False
-        div_n = self.div
-        if self.en:
-            wrap = self.div == ((c["clkdiv_int"] - 1) & 0xFFFF)
-            tick = wrap
-            div_n = 0 if wrap else (self.div + 1) & 0xFFFF
-        if not restart:
-            if tick:
-                self._tick(c, out)
-            if force is not None:
-                if self.en:
-                    out.fdebug |= FDEBUG_FORCE_ERR       # section 10.3: dropped while the lane runs
-                else:
-                    self._run(c, out, force, forced=True)
+        # Lane outcomes, all from the state before the edge
+        outs = []
+        for k, lane in enumerate(self.lanes):
+            c = lane.cfg()
+            out = _Outcome(lane)
+            tick, div_n = False, lane.div
+            if lane.en:
+                tick = lane.div == ((c["clkdiv_int"] - 1) & 0xFFFF)
+                div_n = 0 if tick else (lane.div + 1) & 0xFFFF
+            if not (restart_mask >> k) & 1:
+                if tick:
+                    self._tick(lane, c, out)
+                if windex == isa.reg_sm(k, isa.SM_INSTR):
+                    if lane.en:
+                        out.fdebug |= FDEBUG_FORCE_ERR       # section 10.3: dropped while the lane runs
+                    else:
+                        self._run(lane, c, out, wvalue & 0xFFFF, forced=True)
+            outs.append((out, div_n))
 
-        # ---------------- commit lane state
-        if restart:
-            irq_set = irq_clr = 0
-            self._lane_reset()
-            self.div = 0
-        else:
-            for k in ("pc", "x", "y", "isr", "isr_count", "osr", "osr_count", "delay", "stalled",
-                      "exec_valid", "exec_latch"):
-                setattr(self, k, getattr(out, k))
-            self.pins, self.dirs = out.pins & PINS_MASK, out.dirs & DIRS_MASK
-            self.div = 0 if div_restart else div_n
-            irq_set, irq_clr = out.irq_set, out.irq_clr
+        # ---------------- commit: lanes in order, so a higher lane wins a pin (section 5.8)
+        pins, dirs = self.pins, self.dirs
+        irq_set = irq_clr = 0
+        for k, lane in enumerate(self.lanes):
+            out, div_n = outs[k]
+            if (restart_mask >> k) & 1:
+                lane.restart()
+                continue
+            for a in LANE_STATE:
+                setattr(lane, a, getattr(out, a))
+            pins = (pins & ~out.pin_mask) | (out.pin_data & out.pin_mask)
+            dirs = (dirs & ~out.dir_mask) | (out.dir_data & out.dir_mask)
+            lane.div = 0 if (divrst_mask >> k) & 1 else div_n
+            irq_set |= out.irq_set
+            irq_clr |= out.irq_clr
             fdebug_set = out.fdebug
-
             # TX FIFO: lane pop, then host push (a full FIFO accepts a push only if the lane popped)
             if out.tx_pop:
-                self.txf.popleft()
-            for v in host_push:
-                if len(self.txf) < FIFO_DEPTH:
-                    self.txf.append(v)
+                lane.txf.popleft()
+            if windex == isa.reg_txf(k):
+                if len(lane.txf) < FIFO_DEPTH:
+                    lane.txf.append(wvalue)
                 else:
                     fdebug_set |= FDEBUG_TXOVER
             # RX FIFO: host pop of the old head, then lane push
-            if host_pop:
-                if self.rxf:
-                    self.rxf.popleft()
+            if pop_lane == k:
+                if lane.rxf:
+                    lane.rxf.popleft()
                 else:
                     fdebug_set |= FDEBUG_RXUNDER
             if out.rx_push is not None:
-                self.rxf.append(out.rx_push)
-            self.fdebug |= fdebug_set
+                lane.rxf.append(out.rx_push)
+            lane.fdebug |= fdebug_set
+        self.pins, self.dirs = pins & PINS_MASK, dirs & DIRS_MASK
 
-        # ---------------- host register writes and memory writes
-        for kind, *args in events:
-            if kind == "imem":
-                self.imem[args[0]] = args[1]
-            elif kind == "reg":
-                r, v = args
-                if r == isa.REG_CTRL:
-                    self.en = v & 1
-                elif r == isa.REG_CLKDIV:
-                    self.clkdiv = v & isa.MASK_CLKDIV
-                elif r == isa.REG_EXECCTRL:
-                    self.execctrl = v & isa.MASK_EXECCTRL
-                elif r == isa.REG_SHIFTCTRL:
-                    self.shiftctrl = v & isa.MASK_SHIFTCTRL
-                elif r == isa.REG_PINCTRL:
-                    self.pinctrl = v & isa.MASK_PINCTRL
-                elif r == isa.REG_IRQ:
-                    irq_clr |= v & 0xFF
-                elif r == isa.REG_IRQ_FORCE:
-                    irq_set |= v & 0xFF
-                elif r == isa.REG_FDEBUG and not restart:
-                    self.fdebug &= ~v & 0x3F
+        # ---------------- the host register write (pushes and forces were handled above)
+        if windex is not None:
+            self._host_write(windex, wvalue, restart_mask)
+            if windex == isa.REG_IRQ:
+                irq_clr |= wvalue & 0xFF
+            elif windex == isa.REG_IRQ_FORCE:
+                irq_set |= wvalue & 0xFF
         self.irq = ((self.irq & ~irq_clr) | irq_set) & 0xFF   # set wins (section 5.8)
 
         # ---------------- input synchronizer
         self.sync2, self.sync1 = self.sync1, raw
 
-    # ------------------------------------------------------- lane tick
-    def _tick(self, c, out):
-        if self.delay:
-            out.delay = self.delay - 1
-            self._refill(c, out)
-            return
-        if self.exec_valid:
-            self._run(c, out, self.exec_latch, from_exec=True)
-        else:
-            self._run(c, out, self.imem[self.pc])
+    def _host_write(self, index, v, restart_mask):
+        L = self.lanes
+        if index == isa.REG_CTRL:
+            for k, l in enumerate(L):
+                l.en = (v >> k) & 1
+        elif index == isa.REG_FDEBUG:
+            for k, l in enumerate(L):
+                if not (restart_mask >> k) & 1:
+                    for f, b in isa.FDEBUG_REG_BIT.items():
+                        if (v >> (b + k)) & 1:
+                            l.fdebug &= ~f
+        elif index == isa.REG_NSDEBUG:
+            for k, l in enumerate(L):
+                for f, b in isa.NSDEBUG_REG_BIT.items():
+                    if (v >> (b + k)) & 1:
+                        l.fdebug &= ~f
+        elif index == isa.REG_PAD_OEINV:
+            self.oeinv = v & 0xFF
+        elif isa.REG_INSTR_MEM0 <= index < isa.REG_INSTR_MEM0 + isa.IMEM_WORDS:
+            self.imem[index - isa.REG_INSTR_MEM0] = v & 0xFFFF
+        elif isa.REG_SM0 <= index < isa.REG_SM0 + isa.SM_STRIDE * self.nlanes:
+            l = L[(index - isa.REG_SM0) // isa.SM_STRIDE]
+            r = (index - isa.REG_SM0) % isa.SM_STRIDE
+            if r == isa.SM_CLKDIV:
+                l.clkdiv = v & isa.MASK_CLKDIV
+            elif r == isa.SM_EXECCTRL:
+                l.execctrl = v & isa.MASK_EXECCTRL
+            elif r == isa.SM_SHIFTCTRL:
+                l.shiftctrl = v & isa.MASK_SHIFTCTRL
+            elif r == isa.SM_PINCTRL:
+                l.pinctrl = v & isa.MASK_PINCTRL
 
-    def _refill(self, c, out):
+    # ------------------------------------------------------- lane tick
+    def _tick(self, lane, c, out):
+        if lane.delay:
+            out.delay = lane.delay - 1
+            self._refill(lane, c, out)
+            return
+        if lane.exec_valid:
+            self._run(lane, c, out, lane.exec_latch, from_exec=True)
+        else:
+            self._run(lane, c, out, self.imem[lane.pc])
+
+    def _refill(self, lane, c, out):
         """Section 5.6: end-of-tick autopull refill."""
-        if c["autopull"] and out.osr_count >= c["pull_thresh"] and self.txf and not out.tx_pop:
-            out.osr, out.osr_count, out.tx_pop = self.txf[0], 0, True
+        if c["autopull"] and out.osr_count >= c["pull_thresh"] and lane.txf and not out.tx_pop:
+            out.osr, out.osr_count, out.tx_pop = lane.txf[0], 0, True
 
     def _in_pins(self, c):
         v = rotr32(self.sync2, c["in_base"])
@@ -281,27 +369,28 @@ class Core:
             v &= (1 << c["in_count"]) - 1
         return v
 
-    def _irq_index(self, idx5):
+    @staticmethod
+    def _irq_index(lane, idx5):
         mode, i = (idx5 >> 3) & 3, idx5 & 7
         if mode == 2:                                        # rel
-            i = (i & 4) | ((i + self.LANE_ID) & 3)
+            i = (i & 4) | ((i + lane.index) & 3)
         return i
 
-    def _status(self, c):
+    def _status(self, lane, c):
         sel, n = c["status_sel"], c["status_n"]
         if sel == 0:
-            hit = len(self.txf) < n
+            hit = len(lane.txf) < n
         elif sel == 1:
-            hit = len(self.rxf) < n
+            hit = len(lane.rxf) < n
         elif sel == 2:
             hit = (self.irq >> (n & 7)) & 1
         else:
             hit = False
         return M32 if hit else 0
 
-    def _run(self, c, out, word, from_exec=False, forced=False):
+    def _run(self, lane, c, out, word, from_exec=False, forced=False):
         """Execute one instruction (section 5.2). Fills `out`; returns nothing."""
-        first = forced or not self.stalled
+        first = forced or not lane.stalled
         op, a, b = word >> 13, (word >> 5) & 7, word & 31
         n = b or 32
 
@@ -317,17 +406,17 @@ class Core:
             else:
                 ss_on, ss_val, ss_n = True, ss, ssc
 
-        x, y, osr, isr = self.x, self.y, self.osr, self.isr
+        x, y, osr, isr = lane.x, lane.y, lane.osr, lane.isr
         stall = False
         illegal = False
         jump = None                       # new PC from JMP, OUT PC or MOV PC
         new_exec = None                   # value for the EXEC latch
-        pins, dirs = self.pins, self.dirs
+        pmask = pdata = dmask = ddata = 0
         fd = 0
 
         if op == isa.OP_JMP:
             cond = [True, x == 0, x != 0, y == 0, y != 0, x != y,
-                    bool((self.sync2 >> c["jmp_pin"]) & 1), self.osr_count < c["pull_thresh"]][a]
+                    bool((self.sync2 >> c["jmp_pin"]) & 1), lane.osr_count < c["pull_thresh"]][a]
             if a == 2:
                 out.x = (x - 1) & M32
             if a == 4:
@@ -342,7 +431,7 @@ class Core:
             elif src == 1:
                 bit = (self._in_pins(c) >> b) & 1
             elif src == 2:
-                i = self._irq_index(b)
+                i = self._irq_index(lane, b)
                 bit = (self.irq >> i) & 1
                 if bit == pol and pol == 1:
                     out.irq_clr |= 1 << i
@@ -355,7 +444,7 @@ class Core:
             stall = bit != pol
 
         elif op == isa.OP_IN:
-            src = [self._in_pins(c), x, y, 0, None, self._status(c), isr, osr][a]
+            src = [self._in_pins(c), x, y, 0, None, self._status(lane, c), isr, osr][a]
             if src is None:
                 illegal = True
             else:
@@ -364,9 +453,9 @@ class Core:
                     new_isr = data if n == 32 else ((isr >> n) | (data << (32 - n))) & M32
                 else:
                     new_isr = data if n == 32 else ((isr << n) | data) & M32
-                new_cnt = min(self.isr_count + n, 32)
+                new_cnt = min(lane.isr_count + n, 32)
                 if c["autopush"] and new_cnt >= c["push_thresh"]:
-                    if len(self.rxf) >= FIFO_DEPTH:
+                    if len(lane.rxf) >= FIFO_DEPTH:
                         stall = True
                         fd |= FDEBUG_RXSTALL
                     else:
@@ -376,9 +465,9 @@ class Core:
                     out.isr, out.isr_count = new_isr, new_cnt
 
         elif op == isa.OP_OUT:
-            if c["autopull"] and self.osr_count >= c["pull_thresh"]:
+            if c["autopull"] and lane.osr_count >= c["pull_thresh"]:
                 stall = True
-                if not self.txf:
+                if not lane.txf:
                     fd |= FDEBUG_TXSTALL
             else:
                 if c["out_right"]:
@@ -387,15 +476,17 @@ class Core:
                 else:
                     data = osr >> (32 - n)
                     out.osr = 0 if n == 32 else (osr << n) & M32
-                out.osr_count = min(self.osr_count + n, 32)
+                out.osr_count = min(lane.osr_count + n, 32)
                 if a == 0:
-                    pins = write_range(pins, c["out_base"], c["out_count"], data)
+                    pmask = range_mask(c["out_base"], c["out_count"])
+                    pdata = write_range(0, c["out_base"], c["out_count"], data)
                 elif a == 1:
                     out.x = data
                 elif a == 2:
                     out.y = data
                 elif a == 4:
-                    dirs = write_range(dirs, c["out_base"], c["out_count"], data)
+                    dmask = range_mask(c["out_base"], c["out_count"])
+                    ddata = write_range(0, c["out_base"], c["out_count"], data)
                 elif a == 5:
                     jump = data & 31
                 elif a == 6:
@@ -408,9 +499,9 @@ class Core:
                 illegal = True
             elif not (word >> 7) & 1:                        # PUSH
                 iffull, block = (word >> 6) & 1, (word >> 5) & 1
-                if iffull and self.isr_count < c["push_thresh"]:
+                if iffull and lane.isr_count < c["push_thresh"]:
                     pass
-                elif len(self.rxf) >= FIFO_DEPTH:
+                elif len(lane.rxf) >= FIFO_DEPTH:
                     fd |= FDEBUG_RXSTALL
                     if block:
                         stall = True
@@ -421,37 +512,39 @@ class Core:
                     out.isr, out.isr_count = 0, 0
             else:                                            # PULL
                 ifempty, block = (word >> 6) & 1, (word >> 5) & 1
-                if ifempty and self.osr_count < c["pull_thresh"]:
+                if ifempty and lane.osr_count < c["pull_thresh"]:
                     pass
-                elif c["autopull"] and self.osr_count == 0:
+                elif c["autopull"] and lane.osr_count == 0:
                     pass                                     # fence: the OSR is full
-                elif not self.txf:
+                elif not lane.txf:
                     if block:
                         stall = True
                         fd |= FDEBUG_TXSTALL
                     else:
                         out.osr, out.osr_count = x, 0
                 else:
-                    out.osr, out.osr_count, out.tx_pop = self.txf[0], 0, True
+                    out.osr, out.osr_count, out.tx_pop = lane.txf[0], 0, True
 
         elif op == isa.OP_MOV:
             mop, srcsel = (word >> 3) & 3, word & 7
             if mop == 3 or srcsel == 4:
                 illegal = True
             else:
-                v = [self._in_pins(c), x, y, 0, None, self._status(c), isr, osr][srcsel]
+                v = [self._in_pins(c), x, y, 0, None, self._status(lane, c), isr, osr][srcsel]
                 if mop == 1:
                     v = ~v & M32
                 elif mop == 2:
                     v = bitrev32(v)
                 if a == 0:
-                    pins = write_range(pins, c["out_base"], c["out_count"], v)
+                    pmask = range_mask(c["out_base"], c["out_count"])
+                    pdata = write_range(0, c["out_base"], c["out_count"], v)
                 elif a == 1:
                     out.x = v
                 elif a == 2:
                     out.y = v
                 elif a == 3:
-                    dirs = write_range(dirs, c["out_base"], c["out_count"], v)
+                    dmask = range_mask(c["out_base"], c["out_count"])
+                    ddata = write_range(0, c["out_base"], c["out_count"], v)
                 elif a == 4:
                     new_exec = v & 0xFFFF
                 elif a == 5:
@@ -466,7 +559,7 @@ class Core:
                 illegal = True
             else:
                 clr, wait = (word >> 6) & 1, (word >> 5) & 1
-                i = self._irq_index(b)
+                i = self._irq_index(lane, b)
                 if clr:
                     out.irq_clr |= 1 << i
                 elif first:
@@ -477,13 +570,15 @@ class Core:
 
         else:                                                # SET
             if a == 0:
-                pins = write_range(pins, c["set_base"], c["set_count"], b)
+                pmask = range_mask(c["set_base"], c["set_count"])
+                pdata = write_range(0, c["set_base"], c["set_count"], b)
             elif a == 1:
                 out.x = b
             elif a == 2:
                 out.y = b
             elif a == 4:
-                dirs = write_range(dirs, c["set_base"], c["set_count"], b)
+                dmask = range_mask(c["set_base"], c["set_count"])
+                ddata = write_range(0, c["set_base"], c["set_count"], b)
             else:
                 illegal = True
 
@@ -494,18 +589,20 @@ class Core:
 
         # side-set: first tick only, wins over OUT/SET/MOV on the same pin (section 5.5)
         if first and ss_on and ss_n:
+            m = range_mask(c["sideset_base"], ss_n)
+            d = write_range(0, c["sideset_base"], ss_n, ss_val)
             if c["side_pindir"]:
-                dirs = write_range(dirs, c["sideset_base"], ss_n, ss_val)
+                dmask, ddata = dmask | m, (ddata & ~m) | d
             else:
-                pins = write_range(pins, c["sideset_base"], ss_n, ss_val)
-        out.pins, out.dirs = pins, dirs
+                pmask, pdata = pmask | m, (pdata & ~m) | d
+        out.pin_mask, out.pin_data, out.dir_mask, out.dir_data = pmask, pdata, dmask, ddata
         out.fdebug |= fd | (FDEBUG_ILLEGAL if illegal else 0)
 
         if stall:
             out.stalled = 1
             # a stalled instruction changes nothing else (IRQ wait has set its flag above)
             for k in ("x", "y", "isr", "isr_count", "osr", "osr_count"):
-                setattr(out, k, getattr(self, k))
+                setattr(out, k, getattr(lane, k))
             out.rx_push = None
             out.tx_pop = False
             out.irq_clr = 0
@@ -514,11 +611,11 @@ class Core:
             if jump is not None:
                 out.pc = jump
             elif from_exec or forced:
-                out.pc = self.pc
-            elif self.pc == c["wrap_top"]:
+                out.pc = lane.pc
+            elif lane.pc == c["wrap_top"]:
                 out.pc = c["wrap_bottom"]
             else:
-                out.pc = (self.pc + 1) & 31
+                out.pc = (lane.pc + 1) & 31
             is_exec = new_exec is not None
             out.delay = 0 if (is_exec or forced) else delay_val
             if is_exec:
@@ -526,37 +623,51 @@ class Core:
             elif from_exec or forced:
                 out.exec_valid = 0
         if not forced:
-            self._refill(c, out)
+            self._refill(lane, c, out)
 
 
 class _Outcome:
-    """Next-state values for one edge; starts as 'nothing changes'."""
+    """Next-state values of one lane for one edge; starts as 'nothing changes'."""
 
-    def __init__(self, s):
-        self._s = s
-        for k in ("pc", "x", "y", "isr", "isr_count", "osr", "osr_count", "delay", "stalled",
-                  "exec_valid", "exec_latch", "pins", "dirs"):
-            setattr(self, k, getattr(s, k))
+    def __init__(self, lane):
+        self._lane = lane
+        for k in LANE_STATE:
+            setattr(self, k, getattr(lane, k))
+        self.pin_mask = self.pin_data = self.dir_mask = self.dir_data = 0
         self.irq_set = self.irq_clr = 0
         self.fdebug = 0
         self.tx_pop = False
         self.rx_push = None
 
     def drop_all(self):
-        self.__init__(self._s)
+        self.__init__(self._lane)
+
+
+def _lane0_property(name):
+    return property(lambda core: getattr(core.lanes[0], name),
+                    lambda core, v: setattr(core.lanes[0], name, v))
+
+
+for _name in LANE_ATTRS:
+    setattr(Core, _name, _lane0_property(_name))
 
 
 # ----------------------------------------------------------- helpers
+def lane_state(lane):
+    return {
+        "en": lane.en, "pc": lane.pc, "delay": lane.delay, "stalled": lane.stalled,
+        "xv": lane.exec_valid, "xl": lane.exec_latch if lane.exec_valid else 0,
+        "x": lane.x, "y": lane.y, "isr": lane.isr, "ic": lane.isr_count,
+        "osr": lane.osr, "oc": lane.osr_count, "div": lane.div, "fdebug": lane.fdebug,
+        "clkdiv": lane.clkdiv >> 16, "execctrl": lane.execctrl, "shiftctrl": lane.shiftctrl,
+        "pinctrl": lane.pinctrl, "txf": list(lane.txf), "rxf": list(lane.rxf),
+    }
+
+
 def state(core):
     """All architectural state, as compared by the differential test."""
-    return {
-        "pc": core.pc, "delay": core.delay, "stalled": core.stalled,
-        "xv": core.exec_valid, "xl": core.exec_latch if core.exec_valid else 0,
-        "x": core.x, "y": core.y, "isr": core.isr, "ic": core.isr_count,
-        "osr": core.osr, "oc": core.osr_count, "div": core.div,
-        "pins": core.pins, "dirs": core.dirs, "irq": core.irq, "fdebug": core.fdebug, "en": core.en,
-        "txf": list(core.txf), "rxf": list(core.rxf),
-    }
+    return {"pins": core.pins, "dirs": core.dirs, "oeinv": core.oeinv, "irq": core.irq, "imem": list(core.imem),
+            "lanes": [lane_state(lane) for lane in core.lanes]}
 
 
 def uart_decode(samples, bit_cycles, pin=0):

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""NANDseq-P ISA v1: field encodings, register layout, and a disassembler.
+"""NANDseq-P ISA v1.1: field encodings, register layout, and a disassembler.
 
 The instruction set is the RP2040 PIO instruction set plus three RP2350 additions (docs/isa.md).
 Everything that knows a bit position imports it from here.
@@ -20,18 +20,54 @@ SET_DSTS = ["pins", "x", "y", None, "pindirs", None, None, None]        # 011, 1
 IRQ_MODES = ["", "prev", "rel", "next"]
 
 # ------------------------------------------------------------- registers
-REG_CTRL, REG_CLKDIV, REG_EXECCTRL, REG_SHIFTCTRL, REG_PINCTRL = 0, 1, 2, 3, 4
-REG_IRQ, REG_IRQ_FORCE, REG_FSTAT, REG_FDEBUG, REG_ID = 5, 6, 7, 8, 9
-REG_X, REG_Y, REG_ISR, REG_OSR, REG_SHIFTCNT = 10, 11, 12, 13, 14
-NUM_REGS = 15
+# Register indexes are RP2040 PIO register offsets divided by 4 (RP2040 datasheet 3.7), so a value
+# the Pico SDK computes for a PIO register is written here unchanged, at PIO's own index.
+LANES = 4                        # state machines ("lanes") in the block
+REG_CTRL, REG_FSTAT, REG_FDEBUG, REG_FLEVEL = 0, 1, 2, 3
+REG_TXF0 = 4                     # TXF0..TXF3: a write pushes into that lane's TX FIFO
+REG_RXF0 = 8                     # RXF0..RXF3: the head of that lane's RX FIFO (the SPI port pops it)
+REG_IRQ, REG_IRQ_FORCE, REG_INPUT_SYNC_BYPASS = 12, 13, 14
+REG_DBG_PADOUT, REG_DBG_PADOE, REG_DBG_CFGINFO = 15, 16, 17
+REG_INSTR_MEM0 = 18              # INSTR_MEM0..31: write-only instruction memory
+REG_SM0 = 50                     # SM0_CLKDIV; each lane has 6 registers
+SM_STRIDE = 6
+SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_ADDR, SM_INSTR, SM_PINCTRL = range(6)
+# NANDseq-P registers, outside PIO's map
+REG_ID = 0x80
+REG_NSDEBUG = 0x81               # sticky, write 1 to clear: ILLEGAL[3:0], FORCE_ERR[11:8]
+REG_PAD_OEINV = 0x82             # bit i inverts the output enable of uio[i] (like RP2040's GPIO OEOVER)
+REG_LANE_DBG0 = 0x90             # per lane, 8 apart: X, Y, ISR, OSR, SHIFTCNT, STATE, DIV
+LANE_DBG_STRIDE = 8
+DBG_X, DBG_Y, DBG_ISR, DBG_OSR, DBG_SHIFTCNT, DBG_STATE, DBG_DIV = range(7)
 
-CTRL_EN, CTRL_RESTART, CTRL_CLKDIV_RESTART = 1 << 0, 1 << 1, 1 << 2
+
+def reg_txf(lane):
+    return REG_TXF0 + lane
+
+
+def reg_rxf(lane):
+    return REG_RXF0 + lane
+
+
+def reg_sm(lane, r):
+    return REG_SM0 + SM_STRIDE * lane + r
+
+
+def reg_lane_dbg(lane, r):
+    return REG_LANE_DBG0 + LANE_DBG_STRIDE * lane + r
+
+
+def ctrl(enable=0, restart=0, clkdiv_restart=0):
+    """CTRL value from lane masks (bit k = lane k), PIO layout."""
+    return (enable & 15) | ((restart & 15) << 4) | ((clkdiv_restart & 15) << 8)
+
 
 RESET_CLKDIV = 0x00010000
 RESET_EXECCTRL = 0x0001F000
 RESET_SHIFTCTRL = 0x000C0000
 RESET_PINCTRL = 0x14000000
-ID_VALUE = 0x4E530100            # "NS", ISA 1.0
+ID_VALUE = 0x4E530101            # "NS", ISA 1.1
+CFGINFO_VALUE = (32 << 16) | (LANES << 8) | 4    # IMEM_SIZE, SM_COUNT, FIFO_DEPTH; VERSION 0
 
 # Writable bits of each configuration register (the rest read 0)
 MASK_CLKDIV = 0xFFFF0000
@@ -39,13 +75,18 @@ MASK_EXECCTRL = 0x7F01FFFF       # SIDE_EN, SIDE_PINDIR, JMP_PIN, WRAP_TOP, WRAP
 MASK_SHIFTCTRL = 0x3FFF001F      # thresholds, shift dirs, autopull, autopush, IN_COUNT
 MASK_PINCTRL = 0xFFFFFFFF
 
+# Sticky per-lane flags, as the model keeps them (bit positions in a lane's 6-bit fdebug)
 FDEBUG_TXSTALL, FDEBUG_TXOVER, FDEBUG_RXUNDER = 1 << 0, 1 << 1, 1 << 2
 FDEBUG_RXSTALL, FDEBUG_ILLEGAL, FDEBUG_FORCE_ERR = 1 << 3, 1 << 4, 1 << 5
+# ...and where they appear in the FDEBUG (PIO layout) and NSDEBUG registers, for lane k: bit + k
+FDEBUG_REG_BIT = {FDEBUG_RXSTALL: 0, FDEBUG_RXUNDER: 8, FDEBUG_TXOVER: 16, FDEBUG_TXSTALL: 24}
+NSDEBUG_REG_BIT = {FDEBUG_ILLEGAL: 0, FDEBUG_FORCE_ERR: 8}
 
 FIFO_DEPTH = 4
 IMEM_WORDS = 32
 PINS_MASK = 0x7FFF               # pin levels 0-14 exist
 DIRS_MASK = 0x00FF               # pin directions 0-7 exist
+PADOE_FIXED = 0x7F00             # pins 8-14 are always outputs
 
 
 def field(value, msb, lsb):

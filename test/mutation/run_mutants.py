@@ -18,21 +18,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MUTANTS = [
-    ("wrap uses WRAP_BOTTOM", 'elif self.pc == c["wrap_top"]:', 'elif self.pc == c["wrap_bottom"]:'),
+    ("wrap uses WRAP_BOTTOM", 'elif lane.pc == c["wrap_top"]:', 'elif lane.pc == c["wrap_bottom"]:'),
     ("side-set on every stalled tick", "if first and ss_on and ss_n:", "if ss_on and ss_n:"),
-    ("no autopull refill on delay ticks", "            out.delay = self.delay - 1\n            self._refill(c, out)",
-     "            out.delay = self.delay - 1"),
+    ("no autopull refill on delay ticks", "            out.delay = lane.delay - 1\n            self._refill(lane, c, out)",
+     "            out.delay = lane.delay - 1"),
     ("IRQ clear wins over set", "self.irq = ((self.irq & ~irq_clr) | irq_set) & 0xFF",
      "self.irq = ((self.irq | irq_set) & ~irq_clr) & 0xFF"),
     ("JMP X-- decrements only when X != 0", "            if a == 2:\n                out.x",
      "            if a == 2 and x:\n                out.x"),
-    ("ISR count saturates at 31", "new_cnt = min(self.isr_count + n, 32)", "new_cnt = min(self.isr_count + n, 31)"),
-    ("PULL fence on count 1", 'elif c["autopull"] and self.osr_count == 0:',
-     'elif c["autopull"] and self.osr_count == 1:'),
-    ("STATUS uses <=", "hit = len(self.txf) < n", "hit = len(self.txf) <= n"),
+    ("ISR count saturates at 31", "new_cnt = min(lane.isr_count + n, 32)", "new_cnt = min(lane.isr_count + n, 31)"),
+    ("PULL fence on count 1", 'elif c["autopull"] and lane.osr_count == 0:',
+     'elif c["autopull"] and lane.osr_count == 1:'),
+    ("STATUS uses <=", "hit = len(lane.txf) < n", "hit = len(lane.txf) <= n"),
     ("EXEC keeps the delay", "out.delay = 0 if (is_exec or forced) else delay_val", "out.delay = delay_val"),
-    ("pads ignore the lane's own drive", "uio_pad = ((self.dirs & self.pins) | (~self.dirs & uio_ext)) & 0xFF",
+    ("pads ignore the lane's own drive", "uio_pad = ((oe & self.pins) | (~oe & uio_ext)) & 0xFF",
      "uio_pad = uio_ext & 0xFF"),
+    # several lanes (v1.1)
+    ("the lowest lane wins a pin", "        for k, lane in enumerate(self.lanes):\n            out, div_n = outs[k]",
+     "        for k, lane in reversed(list(enumerate(self.lanes))):\n            out, div_n = outs[k]"),
+    ("IRQ rel ignores the lane number", "i = (i & 4) | ((i + lane.index) & 3)", "i = (i & 4) | (i & 3)"),
+    ("RESTART restarts every lane", "            if (restart_mask >> k) & 1:\n                lane.restart()",
+     "            if restart_mask:\n                lane.restart()"),
+    ("PAD_OEINV ignored", "return (self.dirs ^ self.oeinv) & 0xFF", "return self.dirs & 0xFF"),
+    ("TX FIFO takes a fifth word", "if len(lane.txf) < FIFO_DEPTH:", "if len(lane.txf) <= FIFO_DEPTH:"),
 ]
 
 

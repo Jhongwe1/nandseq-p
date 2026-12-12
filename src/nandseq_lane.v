@@ -2,18 +2,27 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P lane, ISA v1 (docs/isa.md). The instruction set is the RP2040
- * PIO instruction set plus three RP2350 additions.
+ * NANDseq-P lane, ISA v1.1 (docs/isa.md): one PIO-style state machine.
  *
- * This module holds the lane's own state (PC, X, Y, ISR, OSR, counts,
- * delay, stall flag, EXEC latch) and computes, for each clock edge, what
- * the lane does. Shared state (configuration, instruction memory, pins,
- * FIFOs, IRQ flags) lives in nandseq_core. The lane reports pin writes as
- * masks, IRQ changes as set/clear vectors and FIFO traffic as strobes.
+ * A lane holds its configuration registers, its clock divider, its execution
+ * state (PC, X, Y, ISR, OSR, counts, delay, stall flag, EXEC latch), its TX
+ * and RX FIFOs and its sticky flags. Shared state (instruction memory, pins,
+ * IRQ flags) lives in nandseq_core. The lane reports pin writes as masks,
+ * IRQ changes as set/clear vectors.
  *
- * The structure follows sw/nandseq/iss.py (Core._tick and Core._run) step
- * by step, so that the two can be compared cycle by cycle. Section numbers
- * in comments point to docs/isa.md.
+ * Two registers exist only for timing; neither changes what the lane does:
+ *   ir_q    the instruction at PC, fetched on the edge that set PC. The core
+ *           reads the memory at the next PC (with the host's write on the same
+ *           edge forwarded), so the instruction memory's read multiplexer is
+ *           not in front of the execute logic. Invariant: ir_q == imem[pc_q]
+ *           (formal/ proves it).
+ *   tick_q  whether the divider wraps on the next edge, computed one edge
+ *           early from the next divider state. Invariant:
+ *           tick_q == en_q && div_q == clkdiv_q - 1.
+ *
+ * The execute logic follows sw/nandseq/iss.py (Core._tick and Core._run) step
+ * by step, so that the two can be compared cycle by cycle. Section numbers in
+ * comments point to docs/isa.md.
  */
 
 `default_nettype none
@@ -24,98 +33,130 @@ module nandseq_lane #(
     input  wire        clk,
     input  wire        rst_n,
 
-    input  wire        tick,          // a lane tick on this edge (5.1)
-    input  wire        restart,       // RESTART on this edge (10.2)
-    input  wire        force_valid,   // forced instruction on this edge; the lane is stopped (10.3)
-    input  wire [15:0] force_instr,
+    // host writes for this lane, decoded by the core (one-cycle strobes)
+    input  wire        en_we,           // CTRL written: EN takes en_val
+    input  wire        en_val,
+    input  wire        restart,         // CTRL RESTART bit for this lane (10.2)
+    input  wire        div_restart,     // CTRL CLKDIV_RESTART bit for this lane
+    input  wire        wr_clkdiv,
+    input  wire        wr_execctrl,
+    input  wire        wr_shiftctrl,
+    input  wire        wr_pinctrl,
+    input  wire        force_we,        // SMn_INSTR written (10.3)
+    input  wire        txf_push,        // TXFn written
+    input  wire [31:0] wdata,
+    input  wire        rxf_pop,         // the host read the RX head; pop it
+    input  wire        rxf_under,       // the host read an empty RX FIFO
+    input  wire [5:0]  fdebug_clr,      // write 1 to clear, in fdebug bit order
 
-    // configuration, decoded by the core
-    input  wire        side_en,
-    input  wire        side_pindir,
-    input  wire [4:0]  jmp_pin,
-    input  wire [4:0]  wrap_top,
-    input  wire [4:0]  wrap_bottom,
-    input  wire [1:0]  status_sel,
-    input  wire [4:0]  status_n,
-    input  wire [5:0]  pull_thresh,   // 1..32
-    input  wire [5:0]  push_thresh,   // 1..32
-    input  wire        out_right,
-    input  wire        in_right,
-    input  wire        autopull,
-    input  wire        autopush,
-    input  wire [5:0]  in_count,      // 1..32
-    input  wire [2:0]  sideset_count, // 0..5
-    input  wire [2:0]  set_count,     // 0..5
-    input  wire [5:0]  out_count,     // 0..32
-    input  wire [4:0]  in_base,
-    input  wire [4:0]  sideset_base,
-    input  wire [4:0]  set_base,
-    input  wire [4:0]  out_base,
+    // instruction fetch: the core returns imem[fetch_addr] after this edge's host write
+    output wire [4:0]  fetch_addr,
+    input  wire [15:0] fetch_data,
 
-    // instruction memory (read in the same cycle)
-    output wire [4:0]  pc,
-    input  wire [15:0] imem_rdata,
+    // shared state
+    input  wire [31:0] pins_in,         // synchronized pins (section 4)
+    input  wire [7:0]  irq_q,
 
-    // FIFOs
-    input  wire [2:0]  txf_level,
-    input  wire [31:0] txf_head,
-    output reg         txf_pop,
-    input  wire [2:0]  rxf_level,
-    output reg         rxf_push,
-    output reg  [31:0] rxf_wdata,
-
-    // pins: synchronized inputs, and writes as mask + data (side-set already merged in)
-    input  wire [31:0] pins_in,
+    // pin writes as mask + data (side-set already merged in), IRQ changes
     output reg  [31:0] pin_mask,
     output reg  [31:0] pin_data,
     output reg  [31:0] dir_mask,
     output reg  [31:0] dir_data,
-
-    // IRQ flags
-    input  wire [7:0]  irq_q,
     output reg  [7:0]  irq_set,
     output reg  [7:0]  irq_clr,
 
-    // status
-    output reg  [5:0]  fdebug_set,    // TXSTALL, -, -, RXSTALL, ILLEGAL, FORCE_ERR (bit positions as FDEBUG)
-    output wire        stalled,
-    output wire        exec_valid,
-    output wire [4:0]  delay,
-
-    // debug and register reads
+    // register reads
+    output wire        en,
+    output wire [31:0] clkdiv_reg,
+    output wire [31:0] execctrl_reg,
+    output wire [31:0] shiftctrl_reg,
+    output wire [31:0] pinctrl_reg,
+    output wire [4:0]  pc,
+    output wire [15:0] instr_reg,       // the instruction that runs next (SMn_INSTR read)
+    output wire [15:0] ir,              // the prefetched word, imem[pc] (formal/ checks it)
     output wire [31:0] x,
     output wire [31:0] y,
     output wire [31:0] isr,
     output wire [31:0] osr,
     output wire [5:0]  isr_count,
     output wire [5:0]  osr_count,
-    output wire [15:0] exec_latch
+    output wire [31:0] state_reg,       // delay, stalled, EXEC latch (lane debug STATE)
+    output wire [15:0] div,
+    output wire [2:0]  txf_level,
+    output wire [2:0]  rxf_level,
+    output wire [31:0] rxf_head,        // 0 when empty
+    output wire [5:0]  fdebug,
+
+    // whole state, for the differential test only (unused on the chip)
+    output wire [583:0] dbg_state
 );
 
   localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
                    OP_PUSHPULL = 3'd4, OP_MOV = 3'd5, OP_IRQ = 3'd6;    // 7 is SET (the default branch)
-  localparam integer FD_TXSTALL = 0, FD_RXSTALL = 3, FD_ILLEGAL = 4, FD_FORCE_ERR = 5;
+  localparam integer FD_TXSTALL = 0, FD_TXOVER = 1, FD_RXUNDER = 2, FD_RXSTALL = 3, FD_ILLEGAL = 4,
+                     FD_FORCE_ERR = 5;
+
+  // ------------------------------------------------- configuration (10.1)
+  reg        en_q;
+  reg [15:0] clkdiv_q;
+  reg [30:0] execctrl_q;      // only the writable bits are kept (masks in sw/nandseq/isa.py)
+  reg [31:0] shiftctrl_q;
+  reg [31:0] pinctrl_q;
+
+  wire       side_en     = execctrl_q[30];
+  wire       side_pindir = execctrl_q[29];
+  wire [4:0] jmp_pin     = execctrl_q[28:24];
+  wire [4:0] wrap_top    = execctrl_q[16:12];
+  wire [4:0] wrap_bottom = execctrl_q[11:7];
+  wire [1:0] status_sel  = execctrl_q[6:5];
+  wire [4:0] status_n    = execctrl_q[4:0];
+  wire [5:0] pull_thresh = (shiftctrl_q[29:25] == 5'd0) ? 6'd32 : {1'b0, shiftctrl_q[29:25]};
+  wire [5:0] push_thresh = (shiftctrl_q[24:20] == 5'd0) ? 6'd32 : {1'b0, shiftctrl_q[24:20]};
+  wire       out_right   = shiftctrl_q[19];
+  wire       in_right    = shiftctrl_q[18];
+  wire       autopull    = shiftctrl_q[17];
+  wire       autopush    = shiftctrl_q[16];
+  wire [5:0] in_count    = (shiftctrl_q[4:0] == 5'd0) ? 6'd32 : {1'b0, shiftctrl_q[4:0]};
+  wire [2:0] sideset_count = (pinctrl_q[31:29] > 3'd5) ? 3'd5 : pinctrl_q[31:29];
+  wire [2:0] set_count     = (pinctrl_q[28:26] > 3'd5) ? 3'd5 : pinctrl_q[28:26];
+  wire [5:0] out_count     = (pinctrl_q[25:20] > 6'd32) ? 6'd32 : pinctrl_q[25:20];
+  wire [4:0] in_base       = pinctrl_q[19:15];
+  wire [4:0] sideset_base  = pinctrl_q[14:10];
+  wire [4:0] set_base      = pinctrl_q[9:5];
+  wire [4:0] out_base      = pinctrl_q[4:0];
 
   // ------------------------------------------------------------ state
   reg [4:0]  pc_q;
+  reg [15:0] ir_q;                // imem[pc_q], see the header
   reg [31:0] x_q, y_q, isr_q, osr_q;
   reg [5:0]  isr_cnt_q, osr_cnt_q;
   reg [4:0]  delay_q;
   reg        stalled_q;
   reg        xv_q;                // EXEC latch holds an instruction
   reg [15:0] xl_q;
+  reg [15:0] div_q;
+  reg        tick_q;              // a lane tick on this edge (5.1), see the header
+  reg [5:0]  fdebug_q;
 
-  assign pc = pc_q;
-  assign x = x_q;
-  assign y = y_q;
-  assign isr = isr_q;
-  assign osr = osr_q;
-  assign isr_count = isr_cnt_q;
-  assign osr_count = osr_cnt_q;
-  assign delay = delay_q;
-  assign stalled = stalled_q;
-  assign exec_valid = xv_q;
-  assign exec_latch = xl_q;
+  // ------------------------------------------------------------ FIFOs
+  wire [31:0] txf_head, rxf_rdata;
+  wire        txf_empty, txf_full, rxf_empty, rxf_full_w;
+  wire [1:0]  txf_rd, rxf_rd;
+  wire [127:0] txf_store, rxf_store;
+  reg         txf_pop, rxf_push;
+  reg  [31:0] rxf_wdata;
+
+  nandseq_fifo #(.W(32)) txf (
+      .clk(clk), .rst_n(rst_n), .clear(restart),
+      .push(txf_push), .wdata(wdata), .pop(txf_pop), .rdata(txf_head),
+      .empty(txf_empty), .full(txf_full), .level(txf_level), .rd_ptr(txf_rd), .storage(txf_store)
+  );
+
+  nandseq_fifo #(.W(32)) rxf (
+      .clk(clk), .rst_n(rst_n), .clear(restart),
+      .push(rxf_push), .wdata(rxf_wdata), .pop(rxf_pop), .rdata(rxf_rdata),
+      .empty(rxf_empty), .full(rxf_full_w), .level(rxf_level), .rd_ptr(rxf_rd), .storage(rxf_store)
+  );
 
   // ------------------------------------------------------- helpers
   function automatic [31:0] rotl32(input [31:0] v, input [4:0] n);
@@ -149,11 +190,12 @@ module nandseq_lane #(
   reg        stalled_n, xv_n;
   reg [15:0] xl_n;
 
-  // instruction select (5.2)
-  wire        exec_now  = force_valid || (tick && delay_q == 5'd0);
-  wire        from_exec = !force_valid && xv_q;
-  wire [15:0] instr     = force_valid ? force_instr : (xv_q ? xl_q : imem_rdata);
-  wire        first     = force_valid || !stalled_q;
+  // instruction select (5.2); forced instructions only on a stopped lane (10.3)
+  wire        force_valid = force_we && !en_q;
+  wire        exec_now    = force_valid || (tick_q && delay_q == 5'd0);
+  wire        from_exec   = !force_valid && xv_q;
+  wire [15:0] instr       = force_valid ? wdata[15:0] : (xv_q ? xl_q : ir_q);
+  wire        first       = force_valid || !stalled_q;
 
   wire [2:0]  op = instr[15:13];
   wire [2:0]  a  = instr[7:5];
@@ -198,8 +240,7 @@ module nandseq_lane #(
   end
   wire [31:0] status_val = {32{status_hit}};
 
-  wire        txf_empty = (txf_level == 3'd0);
-  wire        rxf_full  = (rxf_level >= 3'd4);
+  wire        rxf_full = (rxf_level >= 3'd4);
 
   // per-instruction results, before the stall decision
   reg         stall, illegal;
@@ -218,6 +259,7 @@ module nandseq_lane #(
   reg         pop_r, push_r;
   reg  [31:0] push_data;
   reg  [7:0]  iset, iclr;
+  reg  [5:0]  lane_fd;
 
   always @(*) begin
     // defaults: nothing changes
@@ -225,7 +267,7 @@ module nandseq_lane #(
     isr_cnt_n = isr_cnt_q; osr_cnt_n = osr_cnt_q; delay_n = delay_q;
     stalled_n = stalled_q; xv_n = xv_q; xl_n = xl_q;
     pin_mask = 32'd0; pin_data = 32'd0; dir_mask = 32'd0; dir_data = 32'd0;
-    irq_set = 8'd0; irq_clr = 8'd0; fdebug_set = 6'd0;
+    irq_set = 8'd0; irq_clr = 8'd0; lane_fd = 6'd0;
     txf_pop = 1'b0; rxf_push = 1'b0; rxf_wdata = 32'd0;
 
     stall = 1'b0; illegal = 1'b0; jump = 1'b0; jump_to = 5'd0;
@@ -235,7 +277,7 @@ module nandseq_lane #(
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
 
-    if (tick && !force_valid && delay_q != 5'd0) begin
+    if (tick_q && !force_valid && delay_q != 5'd0) begin
       // ---------------------------------------------- delay tick (5.2)
       delay_n = delay_q - 5'd1;
     end else if (exec_now) begin
@@ -482,7 +524,7 @@ module nandseq_lane #(
         // a forced instruction that would stall is dropped (10.3)
         pc_n = pc_q; x_n = x_q; y_n = y_q; isr_n = isr_q; osr_n = osr_q;
         isr_cnt_n = isr_cnt_q; osr_cnt_n = osr_cnt_q;
-        fdebug_set[FD_FORCE_ERR] = 1'b1;
+        lane_fd[FD_FORCE_ERR] = 1'b1;
       end else begin
         // pin writes: main write first, then side-set over it (5.5)
         pin_mask = main_pmask;
@@ -500,8 +542,8 @@ module nandseq_lane #(
             pin_mask = pin_mask | rotl32(low_mask({3'd0, ss_n}), sideset_base);
           end
         end
-        fdebug_set = fd;
-        if (illegal) fdebug_set[FD_ILLEGAL] = 1'b1;
+        lane_fd = fd;
+        if (illegal) lane_fd[FD_ILLEGAL] = 1'b1;
         irq_set = iset;
 
         if (stall) begin
@@ -531,14 +573,55 @@ module nandseq_lane #(
     end
 
     // end-of-tick autopull refill (5.6); never on a forced instruction
-    if (tick && !force_valid && autopull && osr_cnt_n >= pull_thresh && !txf_empty && !txf_pop) begin
+    if (tick_q && !force_valid && autopull && osr_cnt_n >= pull_thresh && !txf_empty && !txf_pop) begin
       osr_n = txf_head;
       osr_cnt_n = 6'd0;
       txf_pop = 1'b1;
     end
   end
 
+  // ------------------------------------------------- fetch and divider
+  // The PC after this edge; RESTART sends it to 0. The core answers with the instruction there.
+  wire [4:0]  pc_next   = restart ? 5'd0 : pc_n;
+  assign fetch_addr = pc_next;
+
+  wire        en_next     = en_we ? en_val : en_q;
+  wire [15:0] clkdiv_next = wr_clkdiv ? wdata[31:16] : clkdiv_q;
+  wire [15:0] div_next    = (restart || div_restart) ? 16'd0
+                          : (en_q ? (tick_q ? 16'd0 : div_q + 16'd1) : div_q);
+  // INT = 0 means 65536, so "div == INT - 1" is "div + 1 == INT" in 16 bits
+  wire        tick_next   = en_next && (div_next + 16'd1 == clkdiv_next);
+
+  // ------------------------------------------------- sticky flags (10.4)
+  wire [5:0] fd_host = ({5'd0, txf_push && txf_full && !txf_pop} << FD_TXOVER)
+                     | ({5'd0, (rxf_pop && rxf_empty) || rxf_under} << FD_RXUNDER)
+                     | ({5'd0, force_we && en_q} << FD_FORCE_ERR);
+
   // ------------------------------------------------------- registers
+  always @(posedge clk) begin
+    if (!rst_n) begin
+      en_q        <= 1'b0;
+      clkdiv_q    <= 16'd1;
+      execctrl_q  <= 31'h0001_F000;
+      shiftctrl_q <= 32'h000C_0000;
+      pinctrl_q   <= 32'h1400_0000;
+      tick_q      <= 1'b0;
+      div_q       <= 16'd0;
+      fdebug_q    <= 6'd0;
+      ir_q        <= 16'd0;          // the memory resets to 0 and PC to 0
+    end else begin
+      en_q     <= en_next;
+      clkdiv_q <= clkdiv_next;
+      if (wr_execctrl)  execctrl_q  <= wdata[30:0] & 31'h7F01_FFFF;
+      if (wr_shiftctrl) shiftctrl_q <= wdata & 32'h3FFF_001F;
+      if (wr_pinctrl)   pinctrl_q   <= wdata;
+      tick_q   <= tick_next;
+      div_q    <= div_next;
+      fdebug_q <= restart ? 6'd0 : ((fdebug_q | lane_fd | fd_host) & ~fdebug_clr);
+      ir_q     <= fetch_data;
+    end
+  end
+
   always @(posedge clk) begin
     if (!rst_n || restart) begin
       pc_q      <= 5'd0;
@@ -566,5 +649,68 @@ module nandseq_lane #(
       xl_q      <= xl_n;
     end
   end
+
+  // ------------------------------------------------------- read-out
+  assign en            = en_q;
+  assign clkdiv_reg    = {clkdiv_q, 16'd0};
+  assign execctrl_reg  = {stalled_q, execctrl_q};
+  assign shiftctrl_reg = shiftctrl_q;
+  assign pinctrl_reg   = pinctrl_q;
+  assign pc            = pc_q;
+  assign instr_reg     = xv_q ? xl_q : ir_q;
+  assign ir            = ir_q;
+  assign x             = x_q;
+  assign y             = y_q;
+  assign isr           = isr_q;
+  assign osr           = osr_q;
+  assign isr_count     = isr_cnt_q;
+  assign osr_count     = osr_cnt_q;
+  assign state_reg     = {xv_q ? xl_q : 16'd0, 6'd0, xv_q, stalled_q, 3'd0, delay_q};
+  assign div           = div_q;
+  assign rxf_head      = rxf_empty ? 32'd0 : rxf_rdata;
+  assign fdebug        = fdebug_q;
+
+  assign dbg_state = {en_q, pc_q, delay_q, stalled_q, xv_q, xl_q, x_q, y_q, isr_q, isr_cnt_q, osr_q,
+                      osr_cnt_q, div_q, fdebug_q, clkdiv_q, execctrl_q, shiftctrl_q, pinctrl_q, ir_q,
+                      txf_level, txf_rd, txf_store, rxf_level, rxf_rd, rxf_store};
+
+  wire _unused = &{1'b0, rxf_full_w};
+
+`ifdef FORMAL
+  // formal/lane.sby proves these for every input sequence (k-induction); formal/README.md says why.
+  reg f_past_valid = 1'b0;
+  always @(posedge clk) f_past_valid <= 1'b1;
+  always @(*) if (!f_past_valid) assume(!rst_n);
+
+  // What the core guarantees a lane: one host bus write per cycle (CTRL carries EN, RESTART and
+  // CLKDIV_RESTART together), and a read either pops or reports an empty read.
+  always @(*) begin
+    assume($onehot0({en_we, wr_clkdiv, wr_execctrl, wr_shiftctrl, wr_pinctrl, force_we, txf_push, |fdebug_clr}));
+    assume(en_we || !(restart || div_restart));
+    assume(!(rxf_pop && rxf_under));
+  end
+
+  always @(*) begin
+    if (f_past_valid) begin
+      // the early tick is the tick (header): INT = 0 means 65536
+      assert(tick_q == (en_q && div_q + 16'd1 == clkdiv_q));
+      // the lane never pushes into a full RX FIFO; it stalls or flags RXSTALL instead
+      assert(!(rxf_push && rxf_full));
+      assert(txf_level <= 3'd4 && rxf_level <= 3'd4);
+    end
+  end
+
+  // a host push into a full TX FIFO is either taken (the lane pops on the same edge) or flagged
+  always @(posedge clk) begin
+    if (f_past_valid && $past(rst_n) && !$past(restart) && $past(txf_push) && $past(txf_full) && !$past(txf_pop))
+      assert(fdebug_q[FD_TXOVER]);
+  end
+
+`ifdef FORMAL_LANE
+  // the proof is not vacuous: these states are reachable (checked when the lane is the top)
+  always @(*) if (f_past_valid && rst_n) cover(fdebug_q[FD_TXOVER] && !restart);
+  always @(*) if (f_past_valid && rst_n) cover(tick_q && clkdiv_q == 16'd3 && delay_q == 5'd0);
+`endif
+`endif
 
 endmodule

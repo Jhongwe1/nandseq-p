@@ -55,7 +55,7 @@ def test_5_1_divider_zero_means_65536():
 
 def test_5_1_enable_takes_effect_on_the_next_edge():
     c = make("set x, 7\n", en=False)
-    c.bus_write(isa.REG_CTRL, isa.CTRL_EN)
+    c.bus_write(isa.REG_CTRL, isa.ctrl(enable=1))
     c.step()
     assert c.en == 1 and c.x == 0                # this edge only latched EN
     c.step()
@@ -338,7 +338,7 @@ def test_10_2_restart_keeps_config_pins_irq():
     c = make("set pins, 1\nset x, 5\nirq set 1\npull\n", pinctrl=isa.pinctrl(set_count=1, set_base=8))
     c.txf.extend([1, 2])
     run(c, 3)
-    c.bus_write(isa.REG_CTRL, isa.CTRL_RESTART | isa.CTRL_EN)
+    c.bus_write(isa.REG_CTRL, isa.ctrl(enable=1, restart=1))
     c.step()
     assert (c.pc, c.x, len(c.txf), c.fdebug) == (0, 0, 0, 0)
     assert c.pins >> 8 & 1 and c.irq == 2 and c.en == 1
@@ -369,7 +369,7 @@ def test_5_8_fifo_same_edge_rules():
         c.txf_push(v)
         c.step()
     assert list(c.txf) == [0, 1, 2, 3] and c.fdebug & isa.FDEBUG_TXOVER
-    assert c.rxf_pop() == 0
+    assert c.rxf_pop(0) == 0
     c.step()
     assert c.fdebug & isa.FDEBUG_RXUNDER
 
@@ -377,10 +377,16 @@ def test_5_8_fifo_same_edge_rules():
 def test_registers_read_back():
     c = Core()
     assert c.bus_read(isa.REG_ID) == isa.ID_VALUE
-    assert c.bus_read(isa.REG_EXECCTRL) == isa.RESET_EXECCTRL
-    c.bus_write(isa.REG_SHIFTCTRL, 0xFFFFFFFF)
+    assert c.bus_read(isa.REG_DBG_CFGINFO) == isa.CFGINFO_VALUE
+    for k in range(isa.LANES):
+        assert c.bus_read(isa.reg_sm(k, isa.SM_EXECCTRL)) == isa.RESET_EXECCTRL
+    c.bus_write(isa.reg_sm(2, isa.SM_SHIFTCTRL), 0xFFFFFFFF)
     c.step()
-    assert c.bus_read(isa.REG_SHIFTCTRL) == isa.MASK_SHIFTCTRL
+    assert c.bus_read(isa.reg_sm(2, isa.SM_SHIFTCTRL)) == isa.MASK_SHIFTCTRL
+    assert c.bus_read(isa.reg_sm(1, isa.SM_SHIFTCTRL)) == isa.RESET_SHIFTCTRL
+    c.bus_write(isa.reg_sm(1, isa.SM_ADDR), 7)   # ADDR is read-only
+    c.step()
+    assert c.bus_read(isa.reg_sm(1, isa.SM_ADDR)) == 0
 
 
 # a whole protocol
@@ -405,3 +411,123 @@ def test_pico_examples_uart_tx_runs_unchanged():
         pins.append(c.pins >> 8 & 1)
     data, errors = uart_decode([1] + pins, 16)
     assert data == b"OK" and errors == 0
+
+
+# ------------------------------------------------------------ several lanes (v1.1)
+def block(src, lanes, v1=False):
+    """A core with one program at address 0 and per-lane settings: {lane: dict(entry, pinctrl, ...)}."""
+    head = ".program t\n" + (".pio_version 1\n" if v1 else "")
+    p = asm.assemble_one(head + src)
+    c = Core(p.words)
+    regs = p.default_registers()
+    for k, cfg in lanes.items():
+        lane = c.lanes[k]
+        cfg = dict(cfg)
+        lane.pc = cfg.pop("entry", 0)
+        lane.execctrl = regs["execctrl"] | cfg.pop("execctrl", 0)
+        lane.pinctrl = cfg.pop("pinctrl", regs["pinctrl"])
+        lane.shiftctrl = cfg.pop("shiftctrl", regs["shiftctrl"])
+        lane.clkdiv = isa.clkdiv(cfg.pop("clkdiv", 1))
+        lane.en = int(cfg.pop("en", True))
+        assert not cfg, cfg
+    return c
+
+
+def test_5_8_higher_lane_wins_a_pin():
+    c = block("set pins, 1\nset pins, 0\n", {
+        0: dict(pinctrl=isa.pinctrl(set_count=1, set_base=8)),
+        1: dict(entry=1, pinctrl=isa.pinctrl(set_count=1, set_base=8))})
+    c.step()
+    assert c.pins >> 8 & 1 == 0                  # lane 0 wrote 1, lane 1 wrote 0 on the same edge
+    c.lanes[1].en = 0
+    c.step()                                     # lane 0 now runs `set pins, 0`, then wraps to `set pins, 1`
+    c.step()
+    assert c.pins >> 8 & 1 == 1
+
+
+def test_5_8_lanes_merge_different_pins():
+    c = block("set pins, 1\n", {k: dict(pinctrl=isa.pinctrl(set_count=1, set_base=8 + k)) for k in range(4)})
+    c.step()
+    assert (c.pins >> 8) & 15 == 15
+
+
+def test_irq_rel_adds_the_lane_number():
+    c = block("irq set 1 rel\n", {2: {}})
+    c.step()
+    assert c.irq == 1 << 3                      # (1 + 2) mod 4
+    c = block("irq set 6 rel\n", {3: {}})
+    c.step()
+    assert c.irq == 1 << 5                      # bit 2 kept: 4 | ((2 + 3) mod 4)
+
+
+def test_two_lanes_wait_for_each_other():
+    # lane 0 raises flag 0 and waits for flag 1; lane 1 waits for flag 0, then raises flag 1
+    src = "irq set 0\nwait 1 irq 1\nset x, 1\nwait 1 irq 0\nirq set 1\nset y, 2\n"
+    c = block(src, {0: {}, 1: dict(entry=3)})
+    for _ in range(8):
+        c.step()
+    l0, l1 = c.lanes[:2]
+    assert l0.x == 1 and l1.y == 2
+    # exact timing: lane 1 sees flag 0 one tick after lane 0 set it, and clears it when its wait ends
+    c = block(src, {0: {}, 1: dict(entry=3)})
+    pcs = []
+    for _ in range(5):
+        c.step()
+        pcs.append((c.lanes[0].pc, c.lanes[1].pc, c.irq))
+    # edge 5: lane 1 has wrapped to `irq set 0` and raises flag 0 again
+    assert pcs == [(1, 3, 1), (1, 4, 0), (1, 5, 2), (2, 0, 0), (3, 1, 1)], pcs
+
+
+def test_ctrl_starts_lanes_together_and_restarts_one():
+    c = block("set x, 1\nset x, 2\n", {k: dict(en=False, clkdiv=3) for k in range(4)})
+    c.bus_write(isa.REG_CTRL, isa.ctrl(enable=0b1011, clkdiv_restart=0b1011))
+    for _ in range(4):
+        c.step()
+    assert [l.x for l in c.lanes] == [1, 1, 0, 1] and [l.pc for l in c.lanes] == [1, 1, 0, 1]
+    c.lanes[1].txf.append(5)
+    c.bus_write(isa.REG_CTRL, isa.ctrl(enable=0b1011, restart=0b0010))
+    c.step()
+    assert c.lanes[1].pc == 0 and c.lanes[1].x == 0 and not c.lanes[1].txf
+    assert c.lanes[0].x == 1 and c.lanes[3].x == 1
+
+
+def test_fifo_registers_use_pio_layout():
+    c = block("nop\n", {k: dict(en=False) for k in range(4)})
+    for v in range(5):
+        c.txf_push(v, lane=2)
+        c.step()
+    c.lanes[1].rxf.extend([7, 8])
+    assert c.bus_read(isa.REG_FLEVEL) == (4 << 16) | (2 << 12)
+    fstat = c.bus_read(isa.REG_FSTAT)
+    assert fstat >> 16 & 15 == 0b0100 and fstat >> 24 & 15 == 0b1011     # TX full: lane 2; TX empty: others
+    assert fstat >> 8 & 15 == 0b1101                                     # RX empty: all but lane 1
+    assert c.bus_read(isa.REG_FDEBUG) == 1 << (16 + 2)                   # TXOVER, lane 2
+    assert c.bus_read(isa.reg_rxf(1)) == 7
+    c.rxf_pop(1)
+    c.step()
+    assert list(c.lanes[1].rxf) == [8]
+    assert c.status_byte() == (0b0010 << 4) | 0b0100
+    c.bus_write(isa.REG_FDEBUG, 1 << (16 + 2))
+    c.step()
+    assert c.bus_read(isa.REG_FDEBUG) == 0
+
+
+def test_force_goes_to_its_own_lane():
+    c = block("nop\n", {0: {}, 2: dict(en=False)})
+    c.force(0xE03F, lane=2)                      # set x, 31 on stopped lane 2 while lane 0 runs
+    c.step()
+    assert c.lanes[2].x == 31 and not c.lanes[0].fdebug
+    c.force(0xE03F, lane=0)                      # lane 0 runs: refused
+    c.step()
+    assert c.lanes[0].fdebug & isa.FDEBUG_FORCE_ERR
+    assert c.bus_read(isa.REG_NSDEBUG) == 1 << 8
+
+
+def test_sm_instr_reads_the_next_instruction():
+    c = block("set x, 1\nout exec, 16\n", {0: dict(shiftctrl=isa.shiftctrl(), en=False)})
+    assert c.bus_read(isa.reg_sm(0, isa.SM_INSTR)) == 0xE021
+    c.lanes[0].osr, c.lanes[0].osr_count = 0xE042, 0
+    c.lanes[0].pc = 1
+    c.en = 1
+    c.step()                                     # out exec, 16 latches `set y, 2`
+    assert c.bus_read(isa.reg_sm(0, isa.SM_INSTR)) == 0xE042

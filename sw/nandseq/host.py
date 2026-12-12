@@ -18,13 +18,13 @@ def write_imem(words, addr=0):
     return bytes(out)
 
 
-def push8(data):
-    """Each byte becomes one TX entry, copied to all four byte lanes."""
-    return bytes([CMD_TXF_PUSH8, *data])
+def push8(data, lane=0):
+    """Each byte becomes one TX entry of `lane`, copied to all four byte lanes."""
+    return bytes([CMD_TXF_PUSH8, lane, *data])
 
 
-def push32(words):
-    out = bytearray([CMD_TXF_PUSH32])
+def push32(words, lane=0):
+    out = bytearray([CMD_TXF_PUSH32, lane])
     for w in words:
         out += (w & 0xFFFFFFFF).to_bytes(4, "big")
     return bytes(out)
@@ -41,12 +41,12 @@ def read_regs(index, count=1):
     return bytes([CMD_READ_REG, index]) + bytes(4 * count)
 
 
-def pop32(count=1):
-    return bytes([CMD_RXF_POP32]) + bytes(4 * count)
+def pop32(count=1, lane=0):
+    return bytes([CMD_RXF_POP32, lane]) + bytes(4 * count)
 
 
-def force(instr):
-    return bytes([CMD_FORCE, (instr >> 8) & 0xFF, instr & 0xFF])
+def force(instr, lane=0):
+    return bytes([CMD_FORCE, lane, (instr >> 8) & 0xFF, instr & 0xFF])
 
 
 def status():
@@ -59,20 +59,25 @@ def words_from_reply(reply, skip):
     return [int.from_bytes(body[i:i + 4], "big") for i in range(0, len(body) - 3, 4)]
 
 
-def load_frames(program, clkdiv=1, execctrl=0, shiftctrl=None, pinctrl=0, offset=0):
-    """Frames that load an assembled program and configure the lane, PIO style: the program's default
-    registers (wrap, side-set) merged with the caller's pin and shift settings. Does not start the lane."""
+def load_frames(program, lane=0, clkdiv=1, execctrl=0, shiftctrl=None, pinctrl=0, offset=0, entry=None):
+    """Frames that load an assembled program into a stopped lane and configure it, PIO style: the
+    program's default registers (wrap, side-set) merged with the caller's pin and shift settings, then
+    a forced JMP to the entry point (the program's start, or the label `entry`). Does not start it."""
     from .asm import relocate
     regs = program.default_registers(offset)
     exe = regs["execctrl"] | execctrl
     pin = (regs["pinctrl"] & (7 << 29)) | (pinctrl & ~(7 << 29)) if pinctrl else regs["pinctrl"]
     sh = regs["shiftctrl"] if shiftctrl is None else shiftctrl
+    start = offset + (program.symbol(entry) if entry is not None else 0)
     return [
         write_imem(relocate(program.words, offset), offset),
-        write_regs(isa.REG_CLKDIV, isa.clkdiv(clkdiv), exe, sh, pin),
+        # CLKDIV, EXECCTRL, SHIFTCTRL in one burst; PINCTRL alone (the burst must not reach SMn_INSTR)
+        write_regs(isa.reg_sm(lane, isa.SM_CLKDIV), isa.clkdiv(clkdiv), exe, sh),
+        write_regs(isa.reg_sm(lane, isa.SM_PINCTRL), pin),
+        force(start & 31, lane),                         # JMP start: encoding 000 00000 000 aaaaa
     ]
 
 
 def status_bits(byte):
-    return {"txover": byte >> 7 & 1, "stalled": byte >> 6 & 1, "en": byte >> 5 & 1, "illegal": byte >> 4 & 1,
-            "rx_not_empty": byte >> 3 & 1, "tx_level": byte & 7}
+    """MISO status byte: RX not empty and TX full, one bit per lane."""
+    return {"rx_not_empty": (byte >> 4) & 15, "tx_full": byte & 15}

@@ -3,22 +3,39 @@
 """State traces for the differential test.
 
 Both sides produce the same record per clock cycle: a dict of every architectural field (see
-iss.state). The RTL side decodes nandseq_core's `dbg_state` bus; the layout below must match the
-concatenation at the end of src/nandseq_core.v. Traces are written as JSON lines.
+iss.state). The RTL side decodes nandseq_core's `dbg_state` bus; the layouts below must match the
+concatenations at the end of src/nandseq_lane.v and src/nandseq_core.v. The RTL record also carries
+each lane's prefetched instruction (`ir`), which is not architectural: the test checks it against the
+memory instead of against the model. Traces are written as JSON lines.
 """
 import json
 
-# MSB first, as in the Verilog concatenation
-DBG_FIELDS = [
+# One lane, MSB first, as in nandseq_lane's dbg_state
+LANE_FIELDS = [
     ("en", 1), ("pc", 5), ("delay", 5), ("stalled", 1), ("xv", 1), ("xl", 16),
-    ("x", 32), ("y", 32), ("isr", 32), ("ic", 6), ("osr", 32), ("oc", 6), ("div", 16),
-    ("pins", 15), ("dirs", 8), ("irq", 8), ("fdebug", 6),
+    ("x", 32), ("y", 32), ("isr", 32), ("ic", 6), ("osr", 32), ("oc", 6), ("div", 16), ("fdebug", 6),
+    ("clkdiv", 16), ("execctrl", 31), ("shiftctrl", 32), ("pinctrl", 32), ("ir", 16),
     ("txl", 3), ("txrd", 2), ("txmem", 128), ("rxl", 3), ("rxrd", 2), ("rxmem", 128),
 ]
-DBG_WIDTH = sum(w for _, w in DBG_FIELDS)            # 488
+LANE_WIDTH = sum(w for _, w in LANE_FIELDS)           # 584
+SHARED_FIELDS = [("imem", 512), ("pins", 15), ("dirs", 8), ("oeinv", 8), ("irq", 8)]
+SHARED_WIDTH = sum(w for _, w in SHARED_FIELDS)       # 551
 
-ORDER = ["en", "pc", "delay", "stalled", "xv", "xl", "x", "y", "isr", "ic", "osr", "oc", "div",
-         "pins", "dirs", "irq", "fdebug", "txf", "rxf"]
+LANE_ORDER = ["en", "pc", "delay", "stalled", "xv", "xl", "x", "y", "isr", "ic", "osr", "oc", "div",
+              "fdebug", "clkdiv", "execctrl", "shiftctrl", "pinctrl", "txf", "rxf"]
+HEX32 = ("x", "y", "isr", "osr", "execctrl", "shiftctrl", "pinctrl")
+
+
+def dbg_width(lanes):
+    return SHARED_WIDTH + LANE_WIDTH * lanes
+
+
+def _fields(value, layout, width):
+    f, pos = {}, width
+    for name, w in layout:
+        pos -= w
+        f[name] = (value >> pos) & ((1 << w) - 1)
+    return f
 
 
 def _fifo(level, rd, mem):
@@ -26,38 +43,53 @@ def _fifo(level, rd, mem):
     return [words[(rd + k) % 4] for k in range(level)]
 
 
-def decode_dbg(value):
-    """dbg_state (an int) -> the same dict iss.state() returns."""
-    f, pos = {}, DBG_WIDTH
-    for name, w in DBG_FIELDS:
-        pos -= w
-        f[name] = (value >> pos) & ((1 << w) - 1)
-    out = {k: f[k] for k in ORDER if k in f}
-    out["xl"] = f["xl"] if f["xv"] else 0
-    out["txf"] = _fifo(f["txl"], f["txrd"], f["txmem"])
-    out["rxf"] = _fifo(f["rxl"], f["rxrd"], f["rxmem"])
-    return out
+def decode_dbg(value, lanes):
+    """dbg_state (an int) -> the dict iss.state() returns, plus each lane's `ir`."""
+    lane_recs = []
+    for k in range(lanes):
+        f = _fields(value >> (LANE_WIDTH * k), LANE_FIELDS, LANE_WIDTH)
+        rec = {n: f[n] for n in LANE_ORDER if n in f}
+        rec["xl"] = f["xl"] if f["xv"] else 0
+        rec["txf"] = _fifo(f["txl"], f["txrd"], f["txmem"])
+        rec["rxf"] = _fifo(f["rxl"], f["rxrd"], f["rxmem"])
+        rec["ir"] = f["ir"]
+        lane_recs.append(rec)
+    s = _fields(value >> (LANE_WIDTH * lanes), SHARED_FIELDS, SHARED_WIDTH)
+    imem = [(s["imem"] >> (16 * a)) & 0xFFFF for a in range(32)]
+    return {"pins": s["pins"], "dirs": s["dirs"], "oeinv": s["oeinv"], "irq": s["irq"], "imem": imem,
+            "lanes": lane_recs}
+
+
+def architectural(rec):
+    """The record without RTL-only fields, for comparison with the model."""
+    return {**rec, "lanes": [{k: v for k, v in l.items() if k != "ir"} for l in rec["lanes"]]}
 
 
 def fmt(s):
-    """One line per state, hex, compact."""
-    parts = []
-    for k in ORDER:
-        v = s[k]
-        if isinstance(v, list):
-            parts.append(f"{k}=[{' '.join(f'{w:x}' for w in v)}]")
-        elif k in ("x", "y", "isr", "osr"):
-            parts.append(f"{k}={v:08x}")
-        else:
-            parts.append(f"{k}={v:x}")
-    return " ".join(parts)
+    """One line per state, hex, compact (the memory is left out: see the JSON traces)."""
+    parts = [f"pins={s['pins']:x} dirs={s['dirs']:x} oeinv={s['oeinv']:x} irq={s['irq']:x}"]
+    for k, l in enumerate(s["lanes"]):
+        items = []
+        for name in LANE_ORDER:
+            v = l[name]
+            if isinstance(v, list):
+                items.append(f"{name}=[{' '.join(f'{w:x}' for w in v)}]")
+            elif name in HEX32:
+                items.append(f"{name}={v:08x}")
+            else:
+                items.append(f"{name}={v:x}")
+        parts.append(f"L{k}: " + " ".join(items))
+    return "\n           ".join(parts)
 
 
 def diff_fields(a, b):
-    return [k for k in ORDER if a[k] != b[k]]
+    out = [k for k in ("pins", "dirs", "oeinv", "irq", "imem") if a[k] != b[k]]
+    for k, (la, lb) in enumerate(zip(a["lanes"], b["lanes"])):
+        out += [f"lane{k}.{n}" for n in LANE_ORDER if la[n] != lb[n]]
+    return out
 
 
-def context(rtl_hist, iss_hist, at, width=20):
+def context(rtl_hist, iss_hist, at, width=12):
     """Text showing `width` cycles before and after cycle `at` from both traces."""
     lines = []
     lo, hi = max(0, at - width), min(len(rtl_hist), at + width + 1)

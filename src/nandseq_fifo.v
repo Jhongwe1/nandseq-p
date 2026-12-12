@@ -65,4 +65,31 @@ module nandseq_fifo #(
     end
   end
 
+`ifdef FORMAL
+  // formal/fifo.sby proves these for every input sequence (k-induction); formal/README.md says why.
+  reg f_past_valid = 1'b0;
+  always @(posedge clk) f_past_valid <= 1'b1;
+  always @(*) if (!f_past_valid) assume(!rst_n);
+
+  always @(*) begin
+    if (f_past_valid) begin
+      assert(level_q <= 3'd4);
+      assert(wr_q == rd_q + level_q[1:0]);      // the pointers and the level agree
+    end
+  end
+
+  // every push is stored unless the FIFO is full and nothing leaves on the same edge
+  always @(posedge clk) begin
+    if (f_past_valid && $past(rst_n) && !$past(clear))
+      assert(level_q == $past(level_q) + ($past(push) && (!$past(full) || ($past(pop) && !$past(empty))))
+                                       - ($past(pop) && !$past(empty)));
+  end
+
+`ifdef FORMAL_FIFO
+  // the proof is not vacuous: these states are reachable (checked when the FIFO is the top)
+  always @(*) if (f_past_valid && rst_n) cover(full && push && pop);
+  always @(*) if (f_past_valid && rst_n) cover(full && push && !pop);
+`endif
+`endif
+
 endmodule

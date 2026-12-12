@@ -257,6 +257,11 @@ class Program:
     def sideset_total(self):
         return self.sideset_bits + (1 if self.sideset_opt else 0)
 
+    def symbol(self, name):
+        """The value of a label or .define in this program (a label is its address from the start)."""
+        v = self.symbols[name]
+        return v.eval(self.symbols) if isinstance(v, _Expr) else v
+
     def default_registers(self, offset=0):
         """Register values like pioasm's <name>_program_get_default_config(offset)."""
         exe = isa.RESET_EXECCTRL & ~((31 << 12) | (31 << 7))

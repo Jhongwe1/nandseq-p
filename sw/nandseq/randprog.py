@@ -65,75 +65,101 @@ def random_instruction(r, length):
 
 
 class Scenario:
-    """setup: list of host events; then per cycle: (events, ui_in, uio_ext)."""
+    """setup: list of host events; then per cycle: (events, ui_in, uio_ext).
 
-    def __init__(self, seed, cycles=1500):
+    Host events are ("w", register index, value), at most one per cycle, and ("pop", lane), at most one
+    per cycle, as the SPI port can issue them. All lanes share one random program; each lane has its own
+    random configuration, wrap range and start address, so lanes meet on pins and IRQ flags.
+    """
+
+    def __init__(self, seed, cycles=1500, lanes=isa.LANES):
         r = self.r = random.Random(seed)
-        self.seed, self.cycles = seed, cycles
+        self.seed, self.cycles, self.lanes = seed, cycles, lanes
         n = r.randint(2, 32)
         self.program = [random_instruction(r, n) for _ in range(n)]
-        lo = r.randrange(n)
-        hi = r.randrange(lo, n)
-        self.regs = {
-            isa.REG_CLKDIV: isa.clkdiv(r.choices([1, 2, 3, 5, 0], weights=[70, 12, 8, 6, 0])[0]),
-            isa.REG_EXECCTRL: isa.execctrl(
+        self.regs = {}
+        for k in range(lanes):
+            lo = r.randrange(n)
+            hi = r.randrange(lo, n)
+            self.regs[isa.reg_sm(k, isa.SM_CLKDIV)] = isa.clkdiv(r.choices([1, 2, 3, 5], weights=[70, 12, 8, 6])[0])
+            self.regs[isa.reg_sm(k, isa.SM_EXECCTRL)] = isa.execctrl(
                 side_en=r.getrandbits(1), side_pindir=r.getrandbits(1) if r.random() < 0.3 else 0,
                 jmp_pin=pin_base(r), wrap_top=hi, wrap_bottom=lo,
-                status_sel=r.randrange(4), status_n=r.choice([r.randrange(6), r.randrange(6), r.randrange(32)])),
-            isa.REG_SHIFTCTRL: isa.shiftctrl(
+                status_sel=r.randrange(4), status_n=r.choice([r.randrange(6), r.randrange(6), r.randrange(32)]))
+            self.regs[isa.reg_sm(k, isa.SM_SHIFTCTRL)] = isa.shiftctrl(
                 pull_thresh=r.getrandbits(5), push_thresh=r.getrandbits(5),
                 out_shiftdir=r.getrandbits(1), in_shiftdir=r.getrandbits(1),
                 autopull=r.getrandbits(1), autopush=r.getrandbits(1),
-                in_count=r.getrandbits(5) if r.random() < 0.3 else 0),
-            isa.REG_PINCTRL: isa.pinctrl(
+                in_count=r.getrandbits(5) if r.random() < 0.3 else 0)
+            self.regs[isa.reg_sm(k, isa.SM_PINCTRL)] = isa.pinctrl(
                 sideset_count=r.randrange(8), set_count=r.randrange(8),
                 out_count=r.choice([r.randrange(1, 9), r.randrange(40)]),
-                in_base=pin_base(r), sideset_base=pin_base(r), set_base=pin_base(r), out_base=pin_base(r)),
-        }
+                in_base=pin_base(r), sideset_base=pin_base(r), set_base=pin_base(r), out_base=pin_base(r))
+        self.start = [r.randrange(n) for _ in range(lanes)]
+        self.en = r.randrange(1, 1 << lanes)                      # lanes running at the start
         self.p_push = r.choice([0.05, 0.2, 0.5])
         self.p_pop = r.choice([0.05, 0.2, 0.5])
         self.p_pin = r.choice([0.01, 0.05, 0.2])
         self.ui = r.getrandbits(8)
         self.uio = r.getrandbits(8)
-        self.en = True
 
     def setup(self):
-        ev = [("imem", a, w) for a, w in enumerate(self.program)]
-        ev += [("reg", k, v) for k, v in self.regs.items()]
-        if self.r.random() < 0.3:                             # a forced instruction before the start
-            ev.append(("force", random_instruction(self.r, len(self.program))))
-        ev.append(("reg", isa.REG_CTRL, isa.CTRL_EN))
+        r = self.r
+        ev = [("w", isa.REG_INSTR_MEM0 + a, w) for a, w in enumerate(self.program)]
+        ev += [("w", k, v) for k, v in self.regs.items()]
+        for k in range(self.lanes):
+            if r.random() < 0.7:                                  # a forced JMP to the lane's start
+                ev.append(("w", isa.reg_sm(k, isa.SM_INSTR), self.start[k]))
+        if r.random() < 0.3:                                      # some other forced instruction
+            ev.append(("w", isa.reg_sm(r.randrange(self.lanes), isa.SM_INSTR),
+                       random_instruction(r, len(self.program))))
+        sync = self.en if r.random() < 0.5 else 0
+        ev.append(("w", isa.REG_CTRL, isa.ctrl(enable=self.en, clkdiv_restart=sync)))
         return ev
 
+    def _ctrl(self, restart=0, clkdiv_restart=0):
+        return ("w", isa.REG_CTRL, isa.ctrl(enable=self.en, restart=restart, clkdiv_restart=clkdiv_restart))
+
     def cycle(self, cyc):
-        """Host events (at most one bus write, one push, one pop) and pin inputs for one cycle."""
+        """Host events (at most one register write and one pop) and pin inputs for one cycle."""
         r = self.r
         ev = []
-        if r.random() < self.p_push:
-            ev.append(("push", r.choice([r.getrandbits(32), r.getrandbits(8), 0xFFFFFFFF, 0])))
-        if r.random() < self.p_pop:
-            ev.append(("pop",))
+        lane = r.randrange(self.lanes)
         x = r.random()
-        if x < 0.02:
-            ev.append(("reg", isa.REG_IRQ, r.getrandbits(8)))         # host clears flags
-        elif x < 0.025:
-            ev.append(("reg", isa.REG_IRQ_FORCE, 1 << r.randrange(8)))
-        elif x < 0.027:
-            ev.append(("reg", isa.REG_FDEBUG, r.getrandbits(6)))
-        elif x < 0.029:
-            k = r.choice([isa.REG_EXECCTRL, isa.REG_SHIFTCTRL, isa.REG_PINCTRL])
-            ev.append(("reg", k, self.regs[k] ^ (1 << r.randrange(32))))
-        elif x < 0.031:
-            self.en = not self.en                                     # stop or start the lane
-            ev.append(("reg", isa.REG_CTRL, int(self.en)))
-        elif x < 0.032:
-            ev.append(("reg", isa.REG_CTRL, isa.CTRL_RESTART | int(self.en)))
-        elif x < 0.034:
-            ev.append(("reg", isa.REG_CTRL, isa.CTRL_CLKDIV_RESTART | int(self.en)))
-        elif x < 0.036:
-            ev.append(("imem", r.randrange(32), random_instruction(r, len(self.program))))
-        elif x < 0.05 and not self.en:
-            ev.append(("force", random_instruction(r, len(self.program))))
+        if x < self.p_push:
+            ev.append(("w", isa.reg_txf(lane), r.choice([r.getrandbits(32), r.getrandbits(8), 0xFFFFFFFF, 0])))
+        else:
+            x = r.random()
+            if x < 0.02:
+                ev.append(("w", isa.REG_IRQ, r.getrandbits(8)))               # host clears flags
+            elif x < 0.025:
+                ev.append(("w", isa.REG_IRQ_FORCE, 1 << r.randrange(8)))
+            elif x < 0.027:
+                ev.append(("w", isa.REG_FDEBUG, r.getrandbits(32)))
+            elif x < 0.028:
+                ev.append(("w", isa.REG_NSDEBUG, r.getrandbits(16)))
+            elif x < 0.029:
+                ev.append(("w", isa.REG_PAD_OEINV, r.getrandbits(8)))
+            elif x < 0.032:
+                k = isa.reg_sm(lane, r.choice([isa.SM_EXECCTRL, isa.SM_SHIFTCTRL, isa.SM_PINCTRL, isa.SM_CLKDIV]))
+                ev.append(("w", k, self.regs[k] ^ (1 << r.randrange(32))))
+            elif x < 0.035:
+                self.en ^= 1 << lane                                          # stop or start one lane
+                ev.append(self._ctrl())
+            elif x < 0.036:
+                ev.append(self._ctrl(restart=1 << lane))
+            elif x < 0.038:
+                ev.append(self._ctrl(clkdiv_restart=r.randrange(1 << self.lanes)))
+            elif x < 0.040:
+                ev.append(("w", isa.REG_INSTR_MEM0 + r.randrange(32), random_instruction(r, len(self.program))))
+            elif x < 0.055 and not (self.en >> lane) & 1:
+                ev.append(("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program))))
+            elif x < 0.057:
+                ev.append(("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program))))
+            elif x < 0.060:
+                ev.append(("w", r.randrange(256), r.getrandbits(32)))            # any register at all
+        if r.random() < self.p_pop:
+            ev.append(("pop", r.randrange(self.lanes)))
         if r.random() < self.p_pin:
             self.ui ^= 1 << r.randrange(8)
         if r.random() < self.p_pin:
@@ -141,15 +167,16 @@ class Scenario:
         return ev, self.ui, self.uio
 
 
+def track_enables(sc, events):
+    """Keep the scenario's idea of which lanes run in step with writes it did not plan (any register)."""
+    for e in events:
+        if e[0] == "w" and e[1] == isa.REG_CTRL:
+            sc.en = e[2] & ((1 << sc.lanes) - 1)
+
+
 def apply_to_model(core, events):
     for e in events:
-        if e[0] == "imem":
-            core.imem_write(e[1], e[2])
-        elif e[0] == "reg":
+        if e[0] == "w":
             core.bus_write(e[1], e[2])
-        elif e[0] == "push":
-            core.txf_push(e[1])
         elif e[0] == "pop":
-            core.rxf_pop()
-        elif e[0] == "force":
-            core.force(e[1])
+            core.rxf_pop(e[1])

@@ -11,5 +11,6 @@ designed for.
 | `uart_tx.pio` | UART transmit, 8N1 | `test/test.py::test_uart_tx_*` |
 | `uart_rx.pio` | UART receive, 8N1, with framing check (`uart_rx`) | `test/test.py::test_uart_rx` |
 | `spi.pio` | SPI controller, CPHA 0 and 1 (`spi_cpha0`, `spi_cpha1`) | `test/test.py::test_spi_*` |
+| `i2c.pio` | I2C controller with clock stretching, NAK detection, and START/STOP from an instruction table (`i2c`, `set_scl_sda`). Needs the output enables of SDA and SCL inverted, as the RP2040 does in its GPIO block: `PAD_OEINV` here | `test/test.py::test_i2c_*` |
 
 Assemble with `python -m nandseq.asm <file>` (from `sw/`). NAND flash (ONFI) programs follow in v1.2.
