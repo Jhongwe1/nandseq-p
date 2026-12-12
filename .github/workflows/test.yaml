@@ -47,7 +47,7 @@ jobs:
           python -m cocotb_tools.check_results results.xml
 
       - name: Mutation test (the differential test must catch 10 known model bugs)
-        run: cd test/mutation && python run_mutants.py 40
+        run: cd test/mutation && python run_mutants.py 60
 
       - name: Test Summary
         uses: test-summary/action@v2.6

@@ -16,7 +16,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, os.environ.get("NANDSEQ_SW", str(HERE.parents[1] / "sw")))   # NANDSEQ_SW: mutation tests
+sys.path.insert(0, str(HERE.parents[1] / "sw"))
 from nandseq import isa, randprog, trace  # noqa: E402
 from nandseq.iss import Core, state  # noqa: E402
 

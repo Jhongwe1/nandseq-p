@@ -1,7 +1,14 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """Check the checker: put one known bug at a time into a copy of the model and run the differential
-test against the unchanged RTL. Every mutant must be caught. Usage: python run_mutants.py [seeds]"""
+test against the unchanged RTL. Every mutant must be caught.
+
+Each mutant runs in its own temporary copy of src/, sw/ and test/lane/, so the real test directory
+and its results.xml are never touched. A run that neither passes nor reports a mismatch is an ERROR,
+not a miss, and its output is printed.
+
+Usage: python run_mutants.py [seeds]
+"""
 import os
 import shutil
 import subprocess
@@ -17,9 +24,11 @@ MUTANTS = [
      "            out.delay = self.delay - 1"),
     ("IRQ clear wins over set", "self.irq = ((self.irq & ~irq_clr) | irq_set) & 0xFF",
      "self.irq = ((self.irq | irq_set) & ~irq_clr) & 0xFF"),
-    ("JMP X-- decrements only when X != 0", "            if a == 2:\n                out.x", "            if a == 2 and x:\n                out.x"),
+    ("JMP X-- decrements only when X != 0", "            if a == 2:\n                out.x",
+     "            if a == 2 and x:\n                out.x"),
     ("ISR count saturates at 31", "new_cnt = min(self.isr_count + n, 32)", "new_cnt = min(self.isr_count + n, 31)"),
-    ("PULL fence on count 1", 'elif c["autopull"] and self.osr_count == 0:', 'elif c["autopull"] and self.osr_count == 1:'),
+    ("PULL fence on count 1", 'elif c["autopull"] and self.osr_count == 0:',
+     'elif c["autopull"] and self.osr_count == 1:'),
     ("STATUS uses <=", "hit = len(self.txf) < n", "hit = len(self.txf) <= n"),
     ("EXEC keeps the delay", "out.delay = 0 if (is_exec or forced) else delay_val", "out.delay = delay_val"),
     ("pads ignore the lane's own drive", "uio_pad = ((self.dirs & self.pins) | (~self.dirs & uio_ext)) & 0xFF",
@@ -27,28 +36,45 @@ MUTANTS = [
 ]
 
 
+def run_one(name, old, new, seeds):
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        shutil.copytree(ROOT / "src", tmp / "src")
+        shutil.copytree(ROOT / "sw", tmp / "sw", ignore=shutil.ignore_patterns("__pycache__"))
+        lane = tmp / "test" / "lane"
+        shutil.copytree(ROOT / "test" / "lane", lane,
+                        ignore=shutil.ignore_patterns("sim_build", "results.xml", "diff_*", "__pycache__"))
+        f = tmp / "sw" / "nandseq" / "iss.py"
+        src = f.read_text()
+        if src.count(old) != 1:
+            return "ERROR", f"pattern for mutant '{name}' not found exactly once"
+        f.write_text(src.replace(old, new))
+        # PWD too: a child process keeps the parent's PWD even with a different cwd
+        env = dict(os.environ, PWD=str(lane))
+        env.pop("NANDSEQ_SW", None)
+        r = subprocess.run(["make", f"SEEDS={seeds}", "CYCLES=1500"], cwd=lane, env=env,
+                           capture_output=True, text=True)
+        out = r.stdout + r.stderr
+        if "first mismatch" in out:
+            seed = next(ln.split("seed ")[1].split(":")[0] for ln in out.splitlines() if "first mismatch" in ln)
+            return "CAUGHT", f"first failing seed {seed}"
+        if "FAIL=0" in out and "PASS=1" in out:
+            return "MISSED", "the differential test passed"
+        return "ERROR", "\n".join(out.splitlines()[-25:])
+
+
 def main():
     seeds = sys.argv[1] if len(sys.argv) > 1 else "40"
-    caught = 0
+    counts = {"CAUGHT": 0, "MISSED": 0, "ERROR": 0}
     for name, old, new in MUTANTS:
-        with tempfile.TemporaryDirectory() as tmp:
-            sw = Path(tmp) / "sw"
-            shutil.copytree(ROOT / "sw", sw)
-            f = sw / "nandseq" / "iss.py"
-            src = f.read_text()
-            assert src.count(old) == 1, f"mutant '{name}': pattern not found exactly once"
-            f.write_text(src.replace(old, new))
-            env = dict(os.environ, NANDSEQ_SW=str(sw), SEEDS=seeds, CYCLES="1500")
-            r = subprocess.run(["make", "-s"], cwd=ROOT / "test" / "lane", env=env, capture_output=True, text=True)
-            out = r.stdout + r.stderr
-            hit = "first mismatch" in out
-            seed = next((ln.split("seed ")[1].split(":")[0] for ln in out.splitlines() if "first mismatch" in ln), "-")
-            caught += hit
-            print(f"{'CAUGHT' if hit else 'MISSED'}  {name}  (first failing seed {seed})", flush=True)
-    for p in (ROOT / "test" / "lane").glob("diff_*.jsonl"):
-        p.unlink()
-    print(f"{caught}/{len(MUTANTS)} mutants caught")
-    return 0 if caught == len(MUTANTS) else 1
+        verdict, detail = run_one(name, old, new, seeds)
+        counts[verdict] += 1
+        if verdict == "ERROR":
+            print(f"ERROR   {name}\n{detail}", flush=True)
+        else:
+            print(f"{verdict}  {name}  ({detail})", flush=True)
+    print(f"{counts['CAUGHT']}/{len(MUTANTS)} mutants caught, {counts['MISSED']} missed, {counts['ERROR']} errors")
+    return 0 if counts["CAUGHT"] == len(MUTANTS) else 1
 
 
 if __name__ == "__main__":
