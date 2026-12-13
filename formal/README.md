@@ -14,6 +14,11 @@ happen.
 | `core.sby` | **P4. Quiet until told.** Until the host enables a lane, forces an instruction or inverts a pad's output enable, no bidirectional pin is driven and every lane output stays 0. | The chip loses all state when Tiny Tapeout deselects it, and comes back from reset every time. Whatever is wired to its pins (a NAND chip, a sensor) must never see the chip fight it before the host has set it up. |
 | `host_spi.sby` | **P5. No write unless selected.** No register write and no RX pop happens unless CS_N was low on the cycle before. | Noise on SCK or MOSI while the chip is not selected cannot change its state. |
 
+The resets are asynchronous (`src/project.v`, `docs/isa.md` D10). SymbiYosys's default `async2sync`
+models a low `rst_n` as clearing a flop's output in the same step, so the two properties that compare
+a value with the step before (P3: the FIFO level, and TXOVER) also require `rst_n` high in the step
+they check.
+
 The lane proof assumes what the core guarantees every lane: at most one host write per cycle
 (CTRL carries EN, RESTART and CLKDIV_RESTART together), and an RX read either pops or reports an
 empty read. The core proof uses no such assumption: there the bus inputs are free.

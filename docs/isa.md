@@ -410,8 +410,10 @@ as `sw/nandseq/host.py` does.
 
 ### 10.2 Reset and RESTART
 
-`rst_n` resets everything to the values in section 3 and 10.1. The instruction memory becomes all 0, so
-a lane that starts too early spins on `JMP 0`.
+`rst_n` resets everything to the values in section 3 and 10.1, at once, without waiting for a clock
+edge. The chip leaves reset on the second rising edge of `clk` after `rst_n` rises (D10), so the host
+starts its first SPI frame no earlier than that; the whole-chip tests wait exactly two cycles. The
+instruction memory becomes all 0, so a lane that starts too early spins on `JMP 0`.
 
 RESTART returns a lane to its reset state: PC, X, Y, ISR, OSR and their counts, the delay, the stall
 flag, the EXEC latch, the divider and both FIFOs, and it clears the lane's sticky flags. It keeps the
@@ -469,9 +471,10 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 - **D2** (2026-12-11): 32-bit registers and FIFO entries. Kept.
 - **D3** (2026-12-11, revised in v1.1): four lanes sharing one 32-word memory, like one PIO block.
   The second bank of 32 words is not built: area goes to lanes first, and a second bank can be added
-  in v1.2 if the four-lane layout leaves room. Layout of 2026-12-13: four lanes use 51 % of the 8×4
-  tiles and meet timing at 40 MHz at all three corners; Metal3, the only horizontal routing layer,
-  is already 84 % used, so the second bank stays out. Measurements are in the README's results table.
+  in v1.2 if the four-lane layout leaves room. Layout of 2026-12-13, with the reset of D10: four
+  lanes use 49 % of the 8×4 tiles and meet timing at 40 MHz at all three corners; Metal3, the only
+  horizontal routing layer, is already 80 % used in global routing, so the second bank stays out.
+  Measurements are in the README's results table.
 - **D4** (open since v0): integer or 16.8 fractional divider. v1.1 is integer only; the FRAC field
   exists and reads 0. Decide in v1.2 with the four-lane area. PIO programs do not encode the divider,
   so either choice keeps compatibility.
@@ -488,6 +491,14 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   differential test checks it every cycle, and `formal/` proves it (P1, P2).
 - **D9** (v1.1): `PAD_OEINV`, the pad-level output-enable inversion that RP2040 has in its GPIO block.
   Raspberry Pi's `i2c.pio` relies on it to drive an open-drain bus without extra instructions.
+- **D10** (v1.1, 2026-12-13): reset asserted asynchronously and released synchronously, by two flops
+  in `project.v` (10.2). Every flop now takes its reset value through its own reset pin. Before, the
+  reset was synchronous, and synthesis merged it into each flop's D logic. For one flop (lane 3's TX
+  FIFO level, bit 1) the merged logic gives 0 during reset whatever the flop holds, so the silicon
+  would have reset correctly. In gate-level simulation, though, it gives X while the flop is X, so
+  the flop stayed X from power-up to the end. The gate-level test caught this. `rst_n` also comes from
+  the demo board's microcontroller, not in step with `clk`, and the two flops make every flop leave
+  reset on the same edge.
 
 ## 13. How this page is checked
 

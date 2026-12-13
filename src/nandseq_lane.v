@@ -598,7 +598,8 @@ module nandseq_lane #(
                      | ({5'd0, force_we && en_q} << FD_FORCE_ERR);
 
   // ------------------------------------------------------- registers
-  always @(posedge clk) begin
+  // rst_n is asynchronous (project.v); RESTART is synchronous
+  always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       en_q        <= 1'b0;
       clkdiv_q    <= 16'd1;
@@ -622,8 +623,10 @@ module nandseq_lane #(
     end
   end
 
-  always @(posedge clk) begin
-    if (!rst_n || restart) begin
+  // RESTART sets the same values as rst_n (10.2): the list is written twice because rst_n acts
+  // at once and RESTART on the clock edge
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
       pc_q      <= 5'd0;
       x_q       <= 32'd0;
       y_q       <= 32'd0;
@@ -631,6 +634,18 @@ module nandseq_lane #(
       osr_q     <= 32'd0;
       isr_cnt_q <= 6'd0;
       osr_cnt_q <= 6'd32;      // the OSR starts empty
+      delay_q   <= 5'd0;
+      stalled_q <= 1'b0;
+      xv_q      <= 1'b0;
+      xl_q      <= 16'd0;
+    end else if (restart) begin
+      pc_q      <= 5'd0;
+      x_q       <= 32'd0;
+      y_q       <= 32'd0;
+      isr_q     <= 32'd0;
+      osr_q     <= 32'd0;
+      isr_cnt_q <= 6'd0;
+      osr_cnt_q <= 6'd32;
       delay_q   <= 5'd0;
       stalled_q <= 1'b0;
       xv_q      <= 1'b0;
@@ -701,8 +716,9 @@ module nandseq_lane #(
   end
 
   // a host push into a full TX FIFO is either taken (the lane pops on the same edge) or flagged
+  // (unless rst_n is low now: the reset is asynchronous and clears the flag at once)
   always @(posedge clk) begin
-    if (f_past_valid && $past(rst_n) && !$past(restart) && $past(txf_push) && $past(txf_full) && !$past(txf_pop))
+    if (f_past_valid && rst_n && $past(rst_n) && !$past(restart) && $past(txf_push) && $past(txf_full) && !$past(txf_pop))
       assert(fdebug_q[FD_TXOVER]);
   end
 

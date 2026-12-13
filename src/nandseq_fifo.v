@@ -41,15 +41,14 @@ module nandseq_fifo #(
   wire do_pop  = pop && !empty;
   wire do_push = push && (!full || do_pop);
 
-  always @(posedge clk) begin
-    if (!rst_n || clear) begin
-      rd_q    <= 2'd0;
-      wr_q    <= 2'd0;
-      level_q <= 3'd0;
-      mem0    <= {W{1'b0}};
-      mem1    <= {W{1'b0}};
-      mem2    <= {W{1'b0}};
-      mem3    <= {W{1'b0}};
+  // rst_n is asynchronous (project.v); clear is synchronous and sets the same values
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      {rd_q, wr_q, level_q}    <= 7'd0;
+      {mem3, mem2, mem1, mem0} <= {4 * W{1'b0}};
+    end else if (clear) begin
+      {rd_q, wr_q, level_q}    <= 7'd0;
+      {mem3, mem2, mem1, mem0} <= {4 * W{1'b0}};
     end else begin
       if (do_push) begin
         case (wr_q)
@@ -79,8 +78,9 @@ module nandseq_fifo #(
   end
 
   // every push is stored unless the FIFO is full and nothing leaves on the same edge
+  // (rst_n now as well: the reset is asynchronous, so a low rst_n clears level_q at once)
   always @(posedge clk) begin
-    if (f_past_valid && $past(rst_n) && !$past(clear))
+    if (f_past_valid && rst_n && $past(rst_n) && !$past(clear))
       assert(level_q == $past(level_q) + ($past(push) && (!$past(full) || ($past(pop) && !$past(empty))))
                                        - ($past(pop) && !$past(empty)));
   end

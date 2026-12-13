@@ -34,8 +34,25 @@ module tt_um_jhongwe1_nandseq #(
   wire [6:0]  uo_lane;
   wire [551 + 584 * LANES - 1:0] dbg_state;
 
+  // Reset (docs/isa.md 10.2). rst_n comes from the demo board's microcontroller and is not in
+  // step with clk. It clears every flop at once through the flops' asynchronous reset pins, and
+  // it is released on a clock edge, the second one after rst_n rises, so that no flop leaves
+  // reset a cycle before another. The reset value never depends on a flop's D logic, so a
+  // gate-level simulation cannot keep an X through reset either.
+  reg  rst_meta_q, rst_core_q;      // two flops: the first may go metastable when rst_n rises
+  wire rst_core_n = rst_core_q;
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      rst_meta_q <= 1'b0;
+      rst_core_q <= 1'b0;
+    end else begin
+      rst_meta_q <= 1'b1;
+      rst_core_q <= rst_meta_q;
+    end
+  end
+
   nandseq_host_spi host (
-      .clk(clk), .rst_n(rst_n),
+      .clk(clk), .rst_n(rst_core_n),
       .sck_in(ui_in[0]), .mosi_in(ui_in[1]), .cs_n_in(ui_in[2]), .miso(miso),
       .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
       .bus_rdata(bus_rdata), .rx_pop(rx_pop), .rx_under(rx_under), .rx_lane(rx_lane),
@@ -43,7 +60,7 @@ module tt_um_jhongwe1_nandseq #(
   );
 
   nandseq_core #(.LANES(LANES)) core (
-      .clk(clk), .rst_n(rst_n),
+      .clk(clk), .rst_n(rst_core_n),
       .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
       .bus_rdata(bus_rdata), .rx_pop(rx_pop), .rx_under(rx_under), .rx_lane(rx_lane),
       .rx_nonempty(rx_nonempty), .status_byte(status),

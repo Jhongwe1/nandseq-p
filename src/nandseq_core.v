@@ -53,9 +53,23 @@ module nandseq_core #(
   localparam [3:0]  NLANES = LANES[3:0];
 
   // ------------------------------------------------- instruction memory
-  reg  [15:0] imem [0:31];
-  wire        imem_we    = bus_we && bus_addr >= REG_INSTR_MEM0 && bus_addr < REG_INSTR_MEM0 + 8'd32;
-  wire [4:0]  imem_waddr = bus_addr[4:0] - REG_INSTR_MEM0[4:0];
+  // 32 words of 16 flops (docs/isa.md D3). Each word is a register with its own write enable, so
+  // its reset is the flops' asynchronous reset (project.v), not a memory with a reset port.
+  wire         imem_we    = bus_we && bus_addr >= REG_INSTR_MEM0 && bus_addr < REG_INSTR_MEM0 + 8'd32;
+  wire [4:0]   imem_waddr = bus_addr[4:0] - REG_INSTR_MEM0[4:0];
+  wire [511:0] imem_flat;                         // word w at [16 w +: 16]
+
+  genvar w;
+  generate
+    for (w = 0; w < 32; w = w + 1) begin : imem
+      reg [15:0] word_q;
+      always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)                               word_q <= 16'd0;
+        else if (imem_we && imem_waddr == w[4:0]) word_q <= bus_wdata[15:0];
+      end
+      assign imem_flat[16 * w +: 16] = word_q;
+    end
+  endgenerate
 
   // ------------------------------------------------- pins and synchronizer (section 4)
   reg  [14:0] pins_q;
@@ -127,7 +141,8 @@ module nandseq_core #(
       );
 
       // the instruction at the lane's next PC, with this edge's host write forwarded
-      assign fetch_data[g] = (imem_we && imem_waddr == fetch_addr[g]) ? bus_wdata[15:0] : imem[fetch_addr[g]];
+      assign fetch_data[g] = (imem_we && imem_waddr == fetch_addr[g]) ? bus_wdata[15:0]
+                                                                      : imem_flat[{fetch_addr[g], 4'd0} +: 16];
     end
   endgenerate
 
@@ -152,8 +167,7 @@ module nandseq_core #(
     end
   end
 
-  integer i;
-  always @(posedge clk) begin
+  always @(posedge clk or negedge rst_n) begin      // rst_n is asynchronous (project.v)
     if (!rst_n) begin
       pins_q  <= 15'd0;
       dirs_q  <= 8'd0;
@@ -161,12 +175,10 @@ module nandseq_core #(
       sync1_q <= 32'd0;
       sync2_q <= 32'd0;
       irq_q   <= 8'd0;
-      for (i = 0; i < 32; i = i + 1) imem[i] <= 16'd0;
     end else begin
       pins_q  <= pins_n;
       dirs_q  <= dirs_n;
       irq_q   <= (irq_q & ~irq_clr_all) | irq_set_all;      // set wins (5.8)
-      if (imem_we) imem[imem_waddr] <= bus_wdata[15:0];
       if (bus_we && bus_addr == REG_PAD_OEINV) oeinv_q <= bus_wdata[7:0];
       sync1_q <= raw_in;
       sync2_q <= sync1_q;
@@ -242,11 +254,7 @@ module nandseq_core #(
   end
 
   // ------------------------------------------------- differential-test view
-  wire [511:0] imem_flat;
   generate
-    for (g = 0; g < 32; g = g + 1) begin : flat
-      assign imem_flat[16 * g +: 16] = imem[g];
-    end
     for (g = 0; g < LANES; g = g + 1) begin : dbg
       assign dbg_state[584 * g +: 584] = l_dbg[g];
     end
@@ -262,7 +270,7 @@ module nandseq_core #(
   // P1: the prefetch is invisible. Each lane's prefetched word is the memory word at its PC.
   generate
     for (g = 0; g < LANES; g = g + 1) begin : f_prefetch
-      always @(*) if (f_past_valid) assert(l_ir[g] == imem[l_pc[g]]);
+      always @(*) if (f_past_valid) assert(l_ir[g] == imem_flat[{l_pc[g], 4'd0} +: 16]);
     end
   endgenerate
 

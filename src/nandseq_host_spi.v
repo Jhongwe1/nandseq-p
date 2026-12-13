@@ -63,7 +63,7 @@ module nandseq_host_spi (
   // ------------------------------------------------------ synchronizers
   reg [2:0] sck_s, cs_s;
   reg [1:0] mosi_s;
-  always @(posedge clk) begin
+  always @(posedge clk or negedge rst_n) begin      // rst_n is asynchronous (project.v)
     if (!rst_n) begin
       sck_s  <= 3'b000;
       cs_s   <= 3'b111;
@@ -105,7 +105,7 @@ module nandseq_host_spi (
   wire       idx_is_rxf = idx_q[7:2] == REG_RXF0[7:2];     // RXF0..RXF3
   assign bus_raddr = idx_q;
 
-  always @(posedge clk) begin
+  always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       bit_q      <= 3'd0;
       rx_q       <= 7'd0;
