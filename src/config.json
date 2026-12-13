@@ -17,11 +17,51 @@
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "CLOCK_PERIOD": 16.667,
+  "//": "NANDseq-P: 40 MHz, the demo board's 120 MHz divided by 3. With four lanes the slow corner",
+  "//": "missed setup by 1.66 ns at 60 MHz and by 1.32 ns at 50 MHz, on paths from the host bus",
+  "//": "registers (the register-read mux, and forced instructions into the prefetch and the pins).",
+  "CLOCK_PERIOD": 25,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
+  "//": "NANDseq-P: with 0.1 / 0.05 the fast corner missed hold by 0.24 ns after routing: clock skew",
+  "//": "that the estimate after global routing put 0.29 ns too low. Only the repair after global",
+  "//": "routing gets more margin. Raising both (0.2 / 0.4) added 6,900 delay buffers, congested Metal3",
+  "//": "and made detailed routing fail.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.3,
+
+  "//": "NANDseq-P: wire RC for the estimates during placement and routing. The IHP sg13cmos5l PDK",
+  "//": "leaves LAYERS_RC empty, so the flow takes wire capacitance from the tech LEF, about half of",
+  "//": "what OpenRCX extracts (IHP-Open-PDK issue 1282). The repair steps then see no problem and",
+  "//": "signoff fails. Capacitance below: least-squares fit of this design's routed wires (DEF length",
+  "//": "per layer) against its SPEF. Resistance: the tech LEF value, which signoff uses (-lef_res).",
+  "//": "Every routing layer must be listed: a layer left out of the table gets no wire RC at all.",
+  "LAYERS_RC": {
+    "nom_*": {
+      "Metal1":    {"res": 8.4375e-04, "cap": 1.4101e-04},
+      "Metal2":    {"res": 5.15e-04,   "cap": 1.7295e-04},
+      "Metal3":    {"res": 5.15e-04,   "cap": 2.0769e-04},
+      "Metal4":    {"res": 5.15e-04,   "cap": 1.5493e-04},
+      "TopMetal1": {"res": 1.2805e-05, "cap": 1.1085e-04}
+    }
+  },
+
+  "//": "NANDseq-P: repair setup again after global routing, and place for timing. Before routing the",
+  "//": "estimate is ~10 ns too optimistic on the worst paths (congested Metal3 makes routes long), so",
+  "//": "the repair after CTS aims 4 ns above zero; the hold repair there also keeps that much setup",
+  "//": "slack, so it does not slow down the long paths. After global routing, 1 ns is enough.",
+  "RUN_POST_GRT_RESIZER_TIMING": true,
+  "PL_TIMING_DRIVEN": true,
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 4.0,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.0,
+
+  "//": "NANDseq-P: the IHP cells allow 2.5 ns of slew, and the repair before routing left minimum-size",
+  "//": "gates on long wires: after routing one a221oi_1 had 4.9 ns of slew and 4 ns of delay. A 1 ns",
+  "//": "limit makes the design repair upsize or buffer them while there is still room.",
+  "MAX_TRANSITION_CONSTRAINT": 1.0,
+
+  "//": "NANDseq-P: the IHP default synthesis strategy (DELAY 4) doubles the area of the four lanes.",
+  "SYNTH_STRATEGY": "AREA 0",
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,

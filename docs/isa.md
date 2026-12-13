@@ -469,7 +469,9 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 - **D2** (2026-12-11): 32-bit registers and FIFO entries. Kept.
 - **D3** (2026-12-11, revised in v1.1): four lanes sharing one 32-word memory, like one PIO block.
   The second bank of 32 words is not built: area goes to lanes first, and a second bank can be added
-  in v1.2 if the four-lane layout leaves room. Measurements are in the README's results table.
+  in v1.2 if the four-lane layout leaves room. Layout of 2026-12-13: four lanes use 51 % of the 8×4
+  tiles and meet timing at 40 MHz at all three corners; Metal3, the only horizontal routing layer,
+  is already 84 % used, so the second bank stays out. Measurements are in the README's results table.
 - **D4** (open since v0): integer or 16.8 fractional divider. v1.1 is integer only; the FRAC field
   exists and reads 0. Decide in v1.2 with the four-lane area. PIO programs do not encode the divider,
   so either choice keeps compatibility.

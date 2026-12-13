@@ -58,19 +58,24 @@ NANDseq-P's own: 0x80 ID (`0x4E530101`), 0x81 NSDEBUG, 0x82 PAD_OEINV, 0x90 + 8*
 
 ## How to test
 
-UART transmit at 115200 baud from a 60 MHz clock on lane 0, with Raspberry Pi's own `uart_tx` PIO
-program:
+The chip is timed for 40 MHz. The Tiny Tapeout demo board clocks projects at 60 MHz by default (its
+RP2350 at 120 MHz, divided by 2). For 40 MHz, divide by 3 instead: set the board's `config.ini` to
+`rp_clock_frequency = 120e6` and `clock_frequency = 40e6`. Not tried on hardware yet: there is no
+CMOS5L silicon so far.
+
+UART transmit at 115200 baud from the 40 MHz clock on lane 0, with Raspberry Pi's own `uart_tx` PIO
+program. The divider is an integer, so the rate is 40 MHz / (8 × 43) = 116279 baud, 0.94 % fast:
 
 1. Load the program: `01 00 9f a0 f7 27 60 01 06 42`
-2. Configure lane 0, from SM0_CLKDIV (CLKDIV 65, wrap 0-3 with optional side-set, shift right):
-   `03 32 00 41 00 00 40 00 30 00 00 0c 00 00`
+2. Configure lane 0, from SM0_CLKDIV (CLKDIV 43, wrap 0-3 with optional side-set, shift right):
+   `03 32 00 2b 00 00 40 00 30 00 00 0c 00 00`
 3. Set lane 0's pins (TX on lane pin 8 = `uo_out[0]`): `03 37 44 10 21 08`
 4. Point lane 0 at the program's start (a forced `jmp 0`): `08 00 00 00`
 5. Push bytes, for example "Hi": `02 00 48 69`
 6. Start lane 0: `03 00 00 00 01 01`
 7. Read the bytes on `uo_out[0]` with a 3.3 V USB-UART adapter (115200 8N1).
 
-`sw/nandseq/host.py` builds these frames for any program and lane; `python -m nandseq.asm` assembles PIO
+`sw/nandseq/host.py` builds these frames for any program and lane; `python3 -m nandseq.asm` assembles PIO
 source. The other lanes can run other programs at the same time: `test/test.py` runs UART and SPI
 together, and Raspberry Pi's I2C program on a third lane.
 

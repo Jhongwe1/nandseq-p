@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT / "sw"))
 from nandseq import asm, host, isa  # noqa: E402
 from nandseq.iss import Core, uart_decode  # noqa: E402
 
-CLK_HZ = 60_000_000
-CLK_NS = 16.666          # 60 MHz demo-board clock (cocotb needs an even period in ps)
+CLK_HZ = 40_000_000      # info.yaml clock_hz
+CLK_NS = 25              # cocotb needs an even period in ps
 SPI_HALF = 6             # clock cycles per SCK half period: reads need > 3 (MISO latency)
 SCK, MOSI, CS_N = 0, 1, 2
 UART_PIN = 8             # uo_out[0]
@@ -170,9 +170,10 @@ async def test_uart_tx_fast(dut):
 
 @cocotb.test()
 async def test_uart_tx_115200(dut):
-    """clkdiv 65 at 60 MHz: 115385 baud (+0.16 %), 520 clock cycles per bit."""
-    _, trace = await run_uart_tx(dut, 65, b"OK!")
-    data, errors = uart_decode(trace, 8 * 65)
+    """The nearest integer divider: at 40 MHz clkdiv 43, 116279 baud (+0.94 %), 344 cycles per bit."""
+    clkdiv = round(CLK_HZ / (8 * 115200))
+    _, trace = await run_uart_tx(dut, clkdiv, b"OK!")
+    data, errors = uart_decode(trace, 8 * clkdiv)
     assert data == b"OK!" and errors == 0, f"decoded {data!r}, {errors} framing errors"
 
 
@@ -653,12 +654,12 @@ async def run_i2c(dut, freq, stretch=0):
 
 @cocotb.test()
 async def test_i2c_100k(dut):
-    """pico-examples i2c.pio, unchanged, at 98.7 kHz (clkdiv 19): write, read back, NAK and recover."""
+    """pico-examples i2c.pio, unchanged, at 96.2 kHz (clkdiv 13): write, read back, NAK and recover."""
     await run_i2c(dut, 100_000)
 
 
 @cocotb.test()
 async def test_i2c_400k_with_clock_stretching(dut):
-    """The same program at 375 kHz (clkdiv 5), with a target that stretches SCL over every write ACK."""
+    """The same program at 312.5 kHz (clkdiv 4), with a target that stretches SCL over every write ACK."""
     target = await run_i2c(dut, 400_000, stretch=300)
     assert target.starts >= 5
