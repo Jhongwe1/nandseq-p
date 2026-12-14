@@ -1,0 +1,75 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; ONFI NAND flash, asynchronous (SDR) interface, timing mode 0, on one lane at 40 MHz (25 ns a cycle).
+; NANDseq-P only: it uses `in ts` and the WAIT timeout (docs/isa.md section 9).
+;
+; The host sends one word per step. Bits 4:0 pick the step (`out pc, 5`); the rest is its operand.
+; sw/nandseq/onfi.py (ProgramWords) builds the words.
+;
+;   cmd    operand {ALE, CLE, DQ[7:0]}: one command or address cycle
+;   cmdb   the same cycle, then `busy`: for the cycles that make the NAND busy (FFh, 30h, 10h, D0h,
+;          ECh's address), so the wait starts before R/B# falls
+;   din    operand: bytes - 1. The bytes follow in the next words, 4 to a word, first byte lowest
+;   dout   operand: bytes - 1. Bytes go to the RX FIFO, 4 to a word, first byte lowest
+;   busy   waits for R/B# low, then high. Pushes TS when it falls, X left, TS when it rises, X left.
+;          X starts at Y each time (the host sets Y); X left = 0 means that wait timed out
+;
+; Pins: out 0-9 = DQ0-7, CLE, ALE (uio[7:0], uo_out[0..1]); side-set 10-11 = WE#, RE# (uo_out[2..3]);
+; set 12-13 = CE#, WP# (uo_out[4..5], set by forced instructions); in 0-7 = DQ; R/B# = pin 19
+; (ui_in[3]). The power-cut pin (14, uo_out[6]) belongs to the trigger, which the match unit fires on
+; the 10h cycle (docs/isa.md 9.3, 9.4): no instruction here.
+; Shift right both ways, autopush at 32, no autopull. NSCTRL WAIT_TIMEOUT on for this lane.
+;
+; Timing, in cycles of 25 ns, against ONFI mode 0 (ns):
+;   write cycle  WE# low 3 (tWP 50); CLE, ALE and DQ change as WE# falls (tCLS, tALS 50; tDS 40);
+;                WE# high >= 3 (tWH 30), cycle >= 6 (tWC 100), CLE/ALE/DQ held >= 2 (tCLH, tALH, tDH 20)
+;   read cycle   RE# low 5 (tRP 50), high 2 (tREH 30), cycle 7 (tRC 100). DQ is read through the
+;                2-flop synchronizer, so `in pins` sees DQ as it was 50 ns after RE# fell (tREA 40)
+;   last address to first data latch 17 (tADL 400); last WE# high to RE# low >= 7 (tWHR 120);
+;   CLE, ALE low and DQ released >= 1-2 before RE# falls (tCLR 20, tAR 25, tIR 10); last RE# high to
+;   DQ driven or WE# low >= 12 (tRHZ 200, tRHW 200)
+
+.program onfi
+.pio_version 1
+.side_set 2                         ; bit 0 WE#, bit 1 RE#
+
+.wrap_target
+dispatch:
+    pull block            side 3
+    out pc, 5             side 3
+public cmd:
+    mov pindirs, ~null    side 3
+    out pins, 10          side 2 [2] ; WE# falls as CLE, ALE and DQ change
+    jmp dispatch          side 3 [1] ; WE# rises: the NAND latches
+public din:
+    out x, 27             side 3
+    mov pins, null        side 3     ; CLE = ALE = 0
+    mov pindirs, ~null    side 3 [6] ; tADL
+din_byte:
+    pull ifempty block    side 3
+    out pins, 8           side 2 [2]
+    jmp x--, din_byte     side 3 [1]
+    jmp dispatch          side 3
+public dout:
+    out x, 27             side 3
+    mov pins, null        side 3     ; CLE = ALE = 0
+    mov pindirs, null     side 3     ; release DQ
+dout_byte:
+    nop                   side 1 [3] ; RE# low
+    in pins, 8            side 1
+    jmp x--, dout_byte    side 3 [1]
+    jmp dispatch          side 3 [7] ; tRHZ, tRHW
+public cmdb:
+    mov pindirs, ~null    side 3
+    out pins, 10          side 2 [2] ; WE# rises on the next instruction, which starts the wait
+public busy:
+    mov x, y              side 3
+    wait 0 gpio 19        side 3
+    in ts, 32             side 3
+    in x, 32              side 3
+    mov x, y              side 3
+    wait 1 gpio 19        side 3
+    in ts, 32             side 3
+    in x, 32              side 3
+.wrap
