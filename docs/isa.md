@@ -509,7 +509,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 12 | IRQ | read: flags 7:0; write: 1 clears a flag | 0 |
 | 13 | IRQ_FORCE | write: 1 sets a flag | |
 | 14 | INPUT_SYNC_BYPASS | not implemented: every input is synchronized; reads 0 | |
-| 15 | DBG_PADOUT | read only: pin output levels 14:0 | |
+| 15 | DBG_PADOUT | read only: pin output levels 14:0, as the lanes set them (the trigger's pin is not included, 9.3) | |
 | 16 | DBG_PADOE | read only: the lanes' pin directions 7:0; pins 8-14 always read 1 | |
 | 17 | DBG_CFGINFO | read only: 21:16 IMEM_SIZE = 32; 11:8 SM_COUNT = 4; 5:0 FIFO_DEPTH = 4; 31:28 VERSION = 0 | |
 | 18-49 | INSTR_MEM0-31 | write only: instruction memory, 15:0 | 0 |
@@ -627,21 +627,49 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   the flop stayed X from power-up to the end. The gate-level test caught this. `rst_n` also comes from
   the demo board's microcontroller, not in step with `clk`, and the two flops make every flop leave
   reset on the same edge.
+- **D11** (v1.2, 2026-12-15): the storage extensions use encodings PIO leaves reserved only where a
+  lane must name the feature (source 100, `TS`); everything else is a shared unit the host sets up, and
+  lanes reach it through PIO's own IRQ flags. A lane fires the power cut with `irq set`, waits for it
+  with `irq wait`, and the bus match needs no lane at all. Nothing new is decoded in the lanes' hot
+  path, and a PIO program cannot reach any of it by accident.
+- **D12** (v1.2): the `WAIT` timeout spends X instead of adding a counter and a flag (9.2). X already
+  has a 32-bit decrementer for `JMP X--`; `JMP !X` is the timeout branch, and X tells how long the
+  wait took. The cost: a timed wait uses X, and "the condition came true on the last tick" looks like
+  a timeout unless the program tests the pin again.
+- **D13** (v1.2): one trigger, counted in clock cycles, firing once per arming (9.3). Clock cycles,
+  not lane ticks, so a 25 ns cut resolution does not depend on any lane's divider. Once per arming,
+  because a looping program that cut power twice would ruin an experiment; `formal/` proves it (P6).
+  The pin wins over the lanes, and the reset value (PIN = 7) drives nothing, so a chip that was never
+  told about the trigger behaves as v1.1 (P4).
+- **D14** (v1.2): the match unit samples the synchronized pins at the clock rate (9.4). It costs one
+  comparator and one flop, and it can watch the chip's own bus or another controller's. The price is
+  that it only sees a strobe edge with the data of the next clock edge after it, so it needs data held
+  25 ns at 40 MHz; ONFI timing mode 0 asks for 20. The other controller's tDH decides.
+- **D15** (v1.2): CRC-32C in one shared engine on one selected lane's `IN PINS` or `OUT PINS` bytes,
+  with a one-byte input stage (9.5). The stage keeps the 8-bit CRC network off the lane's path, which
+  is the path that limits the clock. CRC-32C, because NVMe/TCP, iSCSI and ext4 use it, so a host can
+  compare against a value it already computes. The host reads it; `MOV` op 11 stays reserved (9.6).
+  An LFSR scrambler was considered for the same engine and left out until the layout shows room.
 
 ## 13. How this page is checked
 
 1. `sw/tests/`: unit tests for the assembler (every encoding) and the model (every rule above has at
    least one test).
 2. `test/lane/`: the differential test. Random programs, random configuration, random pins and FIFO
-   traffic; the RTL and the model are compared on every register, pin and FIFO entry, every cycle.
+   traffic, random settings of the storage extensions; the RTL and the model are compared on every
+   register, pin, output and FIFO entry and every extension's state, every cycle.
 3. `test/`: whole-chip tests through the SPI port: UART TX and RX, SPI modes 0 and 1, I2C at 100 and
    400 kHz with clock stretching, two lanes running UART and SPI at once, four lanes started on one
    edge, two lanes that wait for each other, and a pin-by-pin lockstep against the model. The same
    tests run on the gate-level netlist (`make GATES=yes`).
 4. `formal/`: properties proven by k-induction for every input sequence (prefetch, divider, FIFOs,
-   quiet pins until set up, the SPI port).
+   quiet pins until set up, the SPI port, one power cut per arming).
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
    every one.
+6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0
+   parameter on every edge (`sw/nandseq/onfi.py`), on the model (`sw/tests/test_onfi_program.py`) and on
+   the whole chip through the SPI port (`test/test_onfi.py`). `sw/tests/test_onfi.py` shows that the
+   NAND model catches each timing violation alone.
 
 If the model and the RTL disagree, the usual cause is a rule this page did not state clearly. The fix
 starts here.

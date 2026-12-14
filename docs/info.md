@@ -16,6 +16,13 @@ and eight IRQ flags; each lane has its own clock divider and 4-entry TX and RX F
 Every instruction takes an exact number of cycles, so protocol timing comes from the program, and a
 Python model predicts every pin on every cycle. The full contract is [docs/isa.md](isa.md).
 
+For storage devices, NANDseq-P adds what PIO lacks (ISA v1.2): a 32-bit timestamp a lane can read
+(`in ts`), a timeout for `WAIT`, a power-cut trigger that drives a pin an exact number of cycles after
+an IRQ flag, a match unit that sets a flag when a strobe edge carries a given byte (on the chip's own
+bus or another controller's), and a CRC-32C engine on one lane's pin data. `programs/onfi.pio` drives
+an ONFI NAND flash in timing mode 0 with them: it measures busy times to the cycle and cuts the
+NAND's power a set time after a program command.
+
 A host (the demo board's microcontroller) loads programs and data over SPI. The register map is
 PIO's (offsets divided by 4), so values the Pico SDK computes are written unchanged. The chip loses all
 state when it is deselected, so the host reloads after every selection; until it has set the chip up,
@@ -26,7 +33,7 @@ no bidirectional pin is driven.
 | Lane pin | Chip pin | Direction |
 |---|---|---|
 | 0-7 | `uio[0]`..`uio[7]` | set by the programs (inputs after reset); open drain with `PAD_OEINV` |
-| 8-14 | `uo_out[0]`..`uo_out[6]` | output |
+| 8-14 | `uo_out[0]`..`uo_out[6]` | output; the trigger can drive one of them (the power-cut pin) |
 | 16-23 | `ui_in[0]`..`ui_in[7]` | input (16-18 are also the host SPI pins) |
 
 Inputs pass through a 2-flop synchronizer (2 clock cycles of latency). When two lanes write the same
@@ -53,8 +60,9 @@ Status byte: bits 7:4 RX not empty for lanes 3-0, bits 3:0 TX full for lanes 3-0
 Main registers (32 bits, PIO layout): 0 CTRL (3:0 enable, 7:4 restart, 11:8 clock divider restart,
 one bit per lane), 1 FSTAT, 2 FDEBUG, 3 FLEVEL, 4-7 TXF0-3, 8-11 RXF0-3, 12 IRQ, 13 IRQ_FORCE,
 18-49 INSTR_MEM0-31, and for lane *n* at 50 + 6*n*: CLKDIV, EXECCTRL, SHIFTCTRL, ADDR, INSTR, PINCTRL.
-NANDseq-P's own: 0x80 ID (`0x4E530101`), 0x81 NSDEBUG, 0x82 PAD_OEINV, 0x90 + 8*n* lane *n* debug
-(X, Y, ISR, OSR, shift counts, state, divider).
+NANDseq-P's own: 0x80 ID (`0x4E530102`), 0x81 NSDEBUG, 0x82 PAD_OEINV, 0x83 TS, 0x84 NSCTRL (WAIT
+timeouts), 0x85-0x87 TRIG_CTRL, TRIG_DELAY, TRIG_WIDTH, 0x88 MATCH_CTRL, 0x89-0x8A CRC_CTRL, CRC,
+0x90 + 8*n* lane *n* debug (X, Y, ISR, OSR, shift counts, state, divider).
 
 ## How to test
 
