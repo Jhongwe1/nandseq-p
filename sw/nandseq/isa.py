@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""NANDseq-P ISA v1.1: field encodings, register layout, and a disassembler.
+"""NANDseq-P ISA v1.2: field encodings, register layout, and a disassembler.
 
-The instruction set is the RP2040 PIO instruction set plus three RP2350 additions (docs/isa.md).
-Everything that knows a bit position imports it from here.
+The instruction set is the RP2040 PIO instruction set plus three RP2350 additions and NANDseq-P's
+storage extensions (docs/isa.md section 9). Everything that knows a bit position imports it from here.
 """
 
 # ---------------------------------------------------------------- opcodes
@@ -11,11 +11,11 @@ OP_JMP, OP_WAIT, OP_IN, OP_OUT, OP_PUSHPULL, OP_MOV, OP_IRQ, OP_SET = range(8)
 
 JMP_CONDS = ["", "!x", "x--", "!y", "y--", "x!=y", "pin", "!osre"]
 WAIT_SRCS = ["gpio", "pin", "irq", "jmppin"]
-IN_SRCS = ["pins", "x", "y", "null", None, "status", "isr", "osr"]     # 100 reserved; pioasm encodes `in status` as 101
+IN_SRCS = ["pins", "x", "y", "null", "ts", "status", "isr", "osr"]    # 100 is TS (9.1); pioasm encodes `in status` as 101
 OUT_DSTS = ["pins", "x", "y", "null", "pindirs", "pc", "isr", "exec"]
 MOV_DSTS = ["pins", "x", "y", "pindirs", "exec", "pc", "isr", "osr"]
 MOV_OPS = ["", "!", "::", None]                                          # 11 reserved
-MOV_SRCS = ["pins", "x", "y", "null", None, "status", "isr", "osr"]     # 100 reserved
+MOV_SRCS = ["pins", "x", "y", "null", "ts", "status", "isr", "osr"]    # 100 is TS (9.1)
 SET_DSTS = ["pins", "x", "y", None, "pindirs", None, None, None]        # 011, 101-111 reserved
 IRQ_MODES = ["", "prev", "rel", "next"]
 
@@ -36,6 +36,15 @@ SM_CLKDIV, SM_EXECCTRL, SM_SHIFTCTRL, SM_ADDR, SM_INSTR, SM_PINCTRL = range(6)
 REG_ID = 0x80
 REG_NSDEBUG = 0x81               # sticky, write 1 to clear: ILLEGAL[3:0], FORCE_ERR[11:8]
 REG_PAD_OEINV = 0x82             # bit i inverts the output enable of uio[i] (like RP2040's GPIO OEOVER)
+REG_TS = 0x83                    # read only: clock edges since reset (9.1)
+REG_NSCTRL = 0x84                # 3:0 WAIT_TIMEOUT, one bit per lane (9.2)
+REG_TRIG_CTRL = 0x85             # 0 ARM, 6:4 FLAG, 10:8 PIN, 11 INVERT; 18:16 STATE read only (9.3)
+REG_TRIG_DELAY = 0x86            # 23:0, clock cycles
+REG_TRIG_WIDTH = 0x87            # 23:0, clock cycles; 0 holds the pulse
+REG_MATCH_CTRL = 0x88            # 0 EN, 3:1 FLAG, 8:4 STROBE, 9 FALL, 14:10 QUAL, 15 QUAL_LEVEL,
+                                 # 23:16 PATTERN, 31:24 MASK (9.4)
+REG_CRC_CTRL = 0x89              # 0 EN, 2:1 LANE, 3 OUT (9.5)
+REG_CRC = 0x8A                   # the CRC-32C of the bytes since the last write; a write sets it
 REG_LANE_DBG0 = 0x90             # per lane, 8 apart: X, Y, ISR, OSR, SHIFTCNT, STATE, DIV
 LANE_DBG_STRIDE = 8
 DBG_X, DBG_Y, DBG_ISR, DBG_OSR, DBG_SHIFTCNT, DBG_STATE, DBG_DIV = range(7)
@@ -66,7 +75,7 @@ RESET_CLKDIV = 0x00010000
 RESET_EXECCTRL = 0x0001F000
 RESET_SHIFTCTRL = 0x000C0000
 RESET_PINCTRL = 0x14000000
-ID_VALUE = 0x4E530101            # "NS", ISA 1.1
+ID_VALUE = 0x4E530102            # "NS", ISA 1.2
 CFGINFO_VALUE = (32 << 16) | (LANES << 8) | 4    # IMEM_SIZE, SM_COUNT, FIFO_DEPTH; VERSION 0
 
 # Writable bits of each configuration register (the rest read 0)
@@ -74,6 +83,14 @@ MASK_CLKDIV = 0xFFFF0000
 MASK_EXECCTRL = 0x7F01FFFF       # SIDE_EN, SIDE_PINDIR, JMP_PIN, WRAP_TOP, WRAP_BOTTOM, STATUS_SEL, STATUS_N
 MASK_SHIFTCTRL = 0x3FFF001F      # thresholds, shift dirs, autopull, autopush, IN_COUNT
 MASK_PINCTRL = 0xFFFFFFFF
+MASK_NSCTRL = 0xF
+MASK_TRIG_CTRL = 0x00000F71      # ARM, FLAG, PIN, INVERT
+MASK_COUNT24 = 0x00FFFFFF        # TRIG_DELAY, TRIG_WIDTH and the trigger's counter
+MASK_CRC_CTRL = 0xF
+RESET_TRIG_CTRL = 0x00000700     # off, PIN = 7: drives no pin
+# Trigger states, as TRIG_CTRL bits 18:16 read them (9.3)
+TRIG_OFF, TRIG_ARMED, TRIG_DELAY, TRIG_PULSE, TRIG_DONE = range(5)
+CRC32C_POLY_REFLECTED = 0x82F63B78
 
 # Sticky per-lane flags, as the model keeps them (bit positions in a lane's 6-bit fdebug)
 FDEBUG_TXSTALL, FDEBUG_TXOVER, FDEBUG_RXUNDER = 1 << 0, 1 << 1, 1 << 2
@@ -112,6 +129,38 @@ def pinctrl(sideset_count=0, set_count=5, out_count=0, in_base=0, sideset_base=0
 
 def clkdiv(integer):
     return (integer & 0xFFFF) << 16
+
+
+def trig_ctrl(arm=1, flag=0, pin=7, invert=0):
+    """TRIG_CTRL value (9.3). pin 0-6 drives pin 8 + pin (uo_out[pin]); 7 drives no pin."""
+    return (arm & 1) | ((flag & 7) << 4) | ((pin & 7) << 8) | ((invert & 1) << 11)
+
+
+def match_ctrl(en=1, flag=0, strobe=0, fall=0, qual=31, qual_level=0, pattern=0, mask=0xFF):
+    """MATCH_CTRL value (9.4). The defaults compare all 8 bits and need no qualifier (pin 31 reads 0)."""
+    return ((en & 1) | ((flag & 7) << 1) | ((strobe & 31) << 4) | ((fall & 1) << 9) | ((qual & 31) << 10)
+            | ((qual_level & 1) << 15) | ((pattern & 0xFF) << 16) | ((mask & 0xFF) << 24))
+
+
+def crc_ctrl(en=1, lane=0, out=0):
+    """CRC_CTRL value (9.5): out=0 takes the bytes the lane reads with IN PINS, out=1 those it writes."""
+    return (en & 1) | ((lane & 3) << 1) | ((out & 1) << 3)
+
+
+def crc32c_byte(state, byte):
+    """One byte into the CRC-32C register (reflected, least significant bit first)."""
+    state ^= byte & 0xFF
+    for _ in range(8):
+        state = (state >> 1) ^ (CRC32C_POLY_REFLECTED if state & 1 else 0)
+    return state
+
+
+def crc32c(data, crc=0):
+    """CRC-32C of `data`, continuing from a previous CRC value (0 starts a new one)."""
+    state = ~crc & 0xFFFFFFFF
+    for b in data:
+        state = crc32c_byte(state, b)
+    return ~state & 0xFFFFFFFF
 
 
 # --------------------------------------------------------- disassembler

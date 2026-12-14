@@ -18,8 +18,12 @@ LANE_FIELDS = [
     ("txl", 3), ("txrd", 2), ("txmem", 128), ("rxl", 3), ("rxrd", 2), ("rxmem", 128),
 ]
 LANE_WIDTH = sum(w for _, w in LANE_FIELDS)           # 584
-SHARED_FIELDS = [("imem", 512), ("pins", 15), ("dirs", 8), ("oeinv", 8), ("irq", 8)]
-SHARED_WIDTH = sum(w for _, w in SHARED_FIELDS)       # 551
+SHARED_FIELDS = [("imem", 512), ("pins", 15), ("dirs", 8), ("oeinv", 8), ("irq", 8)] + [
+    # storage extensions (docs/isa.md section 9), as in iss.ext_state
+    ("ts", 32), ("nsctrl", 4), ("tctrl", 12), ("tdelay", 24), ("twidth", 24), ("tstate", 3), ("tcnt", 24),
+    ("mctrl", 32), ("mlast", 1), ("cctrl", 4), ("crc", 32), ("cvalid", 1), ("cbyte", 8)]
+SHARED_WIDTH = sum(w for _, w in SHARED_FIELDS)       # 752
+EXT_ORDER = [name for name, _ in SHARED_FIELDS[5:]]
 
 LANE_ORDER = ["en", "pc", "delay", "stalled", "xv", "xl", "x", "y", "isr", "ic", "osr", "oc", "div",
               "fdebug", "clkdiv", "execctrl", "shiftctrl", "pinctrl", "txf", "rxf"]
@@ -43,8 +47,8 @@ def _fifo(level, rd, mem):
     return [words[(rd + k) % 4] for k in range(level)]
 
 
-def decode_dbg(value, lanes):
-    """dbg_state (an int) -> the dict iss.state() returns, plus each lane's `ir`."""
+def decode_dbg(value, lanes, uo=None):
+    """dbg_state (an int) and the uo_lane output -> the dict iss.state() returns, plus each lane's `ir`."""
     lane_recs = []
     for k in range(lanes):
         f = _fields(value >> (LANE_WIDTH * k), LANE_FIELDS, LANE_WIDTH)
@@ -57,7 +61,7 @@ def decode_dbg(value, lanes):
     s = _fields(value >> (LANE_WIDTH * lanes), SHARED_FIELDS, SHARED_WIDTH)
     imem = [(s["imem"] >> (16 * a)) & 0xFFFF for a in range(32)]
     return {"pins": s["pins"], "dirs": s["dirs"], "oeinv": s["oeinv"], "irq": s["irq"], "imem": imem,
-            "lanes": lane_recs}
+            "uo": uo, "ext": {n: s[n] for n in EXT_ORDER}, "lanes": lane_recs}
 
 
 def architectural(rec):
@@ -67,7 +71,8 @@ def architectural(rec):
 
 def fmt(s):
     """One line per state, hex, compact (the memory is left out: see the JSON traces)."""
-    parts = [f"pins={s['pins']:x} dirs={s['dirs']:x} oeinv={s['oeinv']:x} irq={s['irq']:x}"]
+    parts = [f"pins={s['pins']:x} dirs={s['dirs']:x} oeinv={s['oeinv']:x} irq={s['irq']:x} uo={s['uo']:x}",
+             "ext: " + " ".join(f"{n}={s['ext'][n]:x}" for n in EXT_ORDER)]
     for k, l in enumerate(s["lanes"]):
         items = []
         for name in LANE_ORDER:
@@ -83,7 +88,8 @@ def fmt(s):
 
 
 def diff_fields(a, b):
-    out = [k for k in ("pins", "dirs", "oeinv", "irq", "imem") if a[k] != b[k]]
+    out = [k for k in ("pins", "dirs", "oeinv", "irq", "imem", "uo") if a[k] != b[k]]
+    out += [f"ext.{n}" for n in EXT_ORDER if a["ext"][n] != b["ext"][n]]
     for k, (la, lb) in enumerate(zip(a["lanes"], b["lanes"])):
         out += [f"lane{k}.{n}" for n in LANE_ORDER if la[n] != lb[n]]
     return out

@@ -48,7 +48,7 @@ jobs:
           make SEEDS=200 CYCLES=1500
           python -m cocotb_tools.check_results results.xml
 
-      - name: Mutation test (the differential test must catch 15 known model bugs)
+      - name: Mutation test (the differential test must catch 25 known model bugs)
         run: cd test/mutation && python run_mutants.py 60
 
       - name: Test Summary

@@ -24,7 +24,7 @@ module lane_tb #(
   reg  [7:0]  uio_ext;
   wire [7:0]  uio_out, uio_oe;
   wire [6:0]  uo_lane;
-  wire [551 + 584 * LANES - 1:0] dbg_state;
+  wire [752 + 584 * LANES - 1:0] dbg_state;
   wire [7:0]  uio_in = (uio_oe & uio_out) | (~uio_oe & uio_ext);
 
   nandseq_core #(.LANES(LANES)) core (

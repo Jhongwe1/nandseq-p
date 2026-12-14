@@ -2,9 +2,11 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P core, ISA v1.1 (docs/isa.md): the shared 32-word instruction
+ * NANDseq-P core, ISA v1.2 (docs/isa.md): the shared 32-word instruction
  * memory, LANES lanes (nandseq_lane), the pin registers, the input
- * synchronizer, the IRQ flags and the register map. Register indexes are the
+ * synchronizer, the IRQ flags, the storage extensions (timestamp, WAIT
+ * timeout switches, trigger, match, CRC engine; section 9) and the register
+ * map. Register indexes are the
  * RP2040 PIO register offsets divided by 4, so values the Pico SDK computes
  * are written unchanged. The host reaches the core through a simple
  * synchronous bus (one write and one RX pop per cycle at most), which the SPI
@@ -41,15 +43,18 @@ module nandseq_core #(
     output wire [6:0]  uo_lane,
 
     // whole state, for the differential test only (unused on the chip)
-    output wire [551 + 584 * LANES - 1:0] dbg_state
+    output wire [752 + 584 * LANES - 1:0] dbg_state
 );
 
   localparam [7:0] REG_CTRL = 8'd0, REG_FSTAT = 8'd1, REG_FDEBUG = 8'd2, REG_FLEVEL = 8'd3,
                    REG_TXF0 = 8'd4, REG_RXF0 = 8'd8, REG_IRQ = 8'd12, REG_IRQ_FORCE = 8'd13,
                    REG_DBG_PADOUT = 8'd15, REG_DBG_PADOE = 8'd16, REG_DBG_CFGINFO = 8'd17,
                    REG_INSTR_MEM0 = 8'd18, REG_SM0 = 8'd50, REG_ID = 8'h80, REG_NSDEBUG = 8'h81,
-                   REG_PAD_OEINV = 8'h82, REG_LANE_DBG0 = 8'h90;
-  localparam [31:0] ID_VALUE = 32'h4E53_0101;
+                   REG_PAD_OEINV = 8'h82, REG_TS = 8'h83, REG_NSCTRL = 8'h84, REG_TRIG_CTRL = 8'h85,
+                   REG_TRIG_DELAY = 8'h86, REG_TRIG_WIDTH = 8'h87, REG_MATCH_CTRL = 8'h88,
+                   REG_CRC_CTRL = 8'h89, REG_CRC = 8'h8A, REG_LANE_DBG0 = 8'h90;
+  localparam [31:0] ID_VALUE = 32'h4E53_0102;
+  localparam [2:0]  T_OFF = 3'd0, T_ARMED = 3'd1, T_DELAY = 3'd2, T_PULSE = 3'd3, T_DONE = 3'd4;
   localparam [3:0]  NLANES = LANES[3:0];
 
   // ------------------------------------------------- instruction memory
@@ -76,13 +81,32 @@ module nandseq_core #(
   reg  [7:0]  dirs_q;
   reg  [7:0]  oeinv_q;            // PAD_OEINV: inverts uio_oe per pin, as RP2040's GPIO OEOVER can
   reg  [31:0] sync1_q, sync2_q;
-  wire [31:0] raw_in = {8'd0, ui_in, 1'b0, pins_q[14:8], uio_in};
+  reg  [7:0]  irq_q;
+
+  // ------------------------------------------------- storage extensions: state (section 9)
+  reg  [31:0] ts_q;               // 9.1: clock edges since reset
+  reg  [3:0]  nsctrl_q;           // 9.2: WAIT_TIMEOUT, one bit per lane
+  reg  [11:0] trig_ctrl_q;        // 9.3: ARM 0, FLAG 6:4, PIN 10:8, INVERT 11 (the other bits are 0)
+  reg  [23:0] trig_delay_q, trig_width_q, trig_cnt_q;
+  reg  [2:0]  trig_state_q;
+  reg  [31:0] match_ctrl_q;       // 9.4
+  reg         match_last_q;       // the strobe pin on the edge before
+  reg  [3:0]  crc_ctrl_q;         // 9.5: EN 0, LANE 2:1, OUT 3
+  reg  [31:0] crc_q;              // the CRC register; the host reads ~crc_q
+  reg         crc_valid_q;        // crc_byte_q is folded in on the next edge
+  reg  [7:0]  crc_byte_q;
+
+  // The trigger's pin wins over the lanes' level, and lanes read it back like any output (9.3)
+  wire [2:0]  trig_pin   = trig_ctrl_q[10:8];
+  wire        trig_level = (trig_state_q == T_PULSE) ^ trig_ctrl_q[11];
+  wire [6:0]  trig_sel   = (trig_pin == 3'd7) ? 7'd0 : (7'd1 << trig_pin);
+  wire [6:0]  uo_pins    = (pins_q[14:8] & ~trig_sel) | ({7{trig_level}} & trig_sel);
+
+  wire [31:0] raw_in = {8'd0, ui_in, 1'b0, uo_pins, uio_in};
 
   assign uio_out = pins_q[7:0];
   assign uio_oe  = dirs_q ^ oeinv_q;
-  assign uo_lane = pins_q[14:8];
-
-  reg  [7:0]  irq_q;
+  assign uo_lane = uo_pins;
 
   // ------------------------------------------------- host write decode
   wire        wr_ctrl = bus_we && bus_addr == REG_CTRL;
@@ -108,6 +132,8 @@ module nandseq_core #(
   wire [31:0] l_rxhead [0:LANES-1];
   wire [5:0]  l_fd [0:LANES-1];
   wire [583:0] l_dbg [0:LANES-1];
+  wire        l_tap_in [0:LANES-1], l_tap_out [0:LANES-1];
+  wire [7:0]  l_tap_byte [0:LANES-1];
 
   genvar g;
   generate
@@ -130,9 +156,10 @@ module nandseq_core #(
           .rxf_pop(rx_pop && rx_lane == g), .rxf_under(rx_under && rx_lane == g),
           .fdebug_clr(clr_fdebug | clr_nsdebug),
           .fetch_addr(fetch_addr[g]), .fetch_data(fetch_data[g]),
-          .pins_in(sync2_q), .irq_q(irq_q),
+          .pins_in(sync2_q), .irq_q(irq_q), .ts(ts_q), .wait_timeout(nsctrl_q[g]),
           .pin_mask(l_pmask[g]), .pin_data(l_pdata[g]), .dir_mask(l_dmask[g]), .dir_data(l_ddata[g]),
           .irq_set(l_iset[g]), .irq_clr(l_iclr[g]),
+          .tap_in(l_tap_in[g]), .tap_out(l_tap_out[g]), .tap_byte(l_tap_byte[g]),
           .en(l_en[g]), .clkdiv_reg(l_clkdiv[g]), .execctrl_reg(l_execctrl[g]),
           .shiftctrl_reg(l_shiftctrl[g]), .pinctrl_reg(l_pinctrl[g]), .pc(l_pc[g]), .instr_reg(l_instr[g]), .ir(l_ir[g]),
           .x(l_x[g]), .y(l_y[g]), .isr(l_isr[g]), .osr(l_osr[g]), .isr_count(l_ic[g]), .osr_count(l_oc[g]),
@@ -146,6 +173,79 @@ module nandseq_core #(
     end
   endgenerate
 
+  // ------------------------------------------------- storage extensions: next state (section 9)
+  // Every decision uses the state from before the edge; a host write to a unit's register wins.
+  wire wr_trig = bus_we && bus_addr == REG_TRIG_CTRL;
+
+  // 9.3 trigger: armed -> (flag FLAG set) -> delay -> pulse (clears FLAG) -> done
+  reg  [2:0]  trig_state_n;
+  reg  [23:0] trig_cnt_n;
+  reg         trig_clr;
+  always @(*) begin
+    trig_state_n = trig_state_q;
+    trig_cnt_n   = trig_cnt_q;
+    trig_clr     = 1'b0;
+    case (trig_state_q)
+      T_ARMED: if (irq_q[trig_ctrl_q[6:4]]) begin
+        trig_state_n = T_DELAY;
+        trig_cnt_n   = trig_delay_q;
+      end
+      T_DELAY: if (trig_cnt_q == 24'd0) begin
+        trig_state_n = T_PULSE;
+        trig_cnt_n   = trig_width_q;
+        trig_clr     = 1'b1;
+      end else begin
+        trig_cnt_n = trig_cnt_q - 24'd1;
+      end
+      T_PULSE: if (trig_width_q != 24'd0) begin       // WIDTH 0 holds the pulse
+        if (trig_cnt_q == 24'd1) trig_state_n = T_DONE;
+        trig_cnt_n = trig_cnt_q - 24'd1;
+      end
+      default: ;                                       // off and done stay
+    endcase
+    if (wr_trig) begin
+      trig_state_n = bus_wdata[0] ? T_ARMED : T_OFF;
+      trig_cnt_n   = 24'd0;
+      trig_clr     = 1'b0;
+    end
+  end
+
+  // 9.4 match: an edge of the strobe pin, the qualifier at its level, pins 7:0 equal to the pattern
+  wire       m_strobe = sync2_q[match_ctrl_q[8:4]];
+  wire       m_hit    = match_ctrl_q[0] && m_strobe != match_last_q && m_strobe == !match_ctrl_q[9]
+                     && sync2_q[match_ctrl_q[14:10]] == match_ctrl_q[15]
+                     && ((sync2_q[7:0] ^ match_ctrl_q[23:16]) & match_ctrl_q[31:24]) == 8'd0;
+
+  // 9.5 CRC engine: the selected lane's byte goes into a one-byte stage and is folded in on the next
+  // edge. CRC-32C, reflected: polynomial 0x82F63B78, least significant bit first.
+  function automatic [31:0] crc32c_byte(input [31:0] c, input [7:0] d);
+    integer i;
+    reg [31:0] v;
+    begin
+      v = c ^ {24'd0, d};
+      for (i = 0; i < 8; i = i + 1) v = (v >> 1) ^ (v[0] ? 32'h82F6_3B78 : 32'd0);
+      crc32c_byte = v;
+    end
+  endfunction
+
+  wire [3:0]  tap_in_v, tap_out_v;    // padded to four lanes; a lane restarted on this edge has none
+  wire [31:0] tap_byte_v;
+  generate
+    for (g = 0; g < 4; g = g + 1) begin : tap
+      if (g < LANES) begin : on
+        assign tap_in_v[g]          = l_tap_in[g] && !restart[g];
+        assign tap_out_v[g]         = l_tap_out[g] && !restart[g];
+        assign tap_byte_v[8 * g +: 8] = l_tap_byte[g];
+      end else begin : off
+        assign tap_in_v[g]          = 1'b0;
+        assign tap_out_v[g]         = 1'b0;
+        assign tap_byte_v[8 * g +: 8] = 8'd0;
+      end
+    end
+  endgenerate
+  wire [1:0]  crc_lane = crc_ctrl_q[2:1];
+  wire        crc_tap  = crc_ctrl_q[0] && (crc_ctrl_q[3] ? tap_out_v[crc_lane] : tap_in_v[crc_lane]);
+
   // ------------------------------------------------- shared state updates
   // Pins: lanes in order, so the highest-numbered lane wins a pin written by several (5.8).
   reg [14:0] pins_n;
@@ -155,8 +255,10 @@ module nandseq_core #(
   always @(*) begin
     pins_n = pins_q;
     dirs_n = dirs_q;
-    irq_set_all = (bus_we && bus_addr == REG_IRQ_FORCE) ? bus_wdata[7:0] : 8'd0;
-    irq_clr_all = (bus_we && bus_addr == REG_IRQ) ? bus_wdata[7:0] : 8'd0;
+    irq_set_all = ((bus_we && bus_addr == REG_IRQ_FORCE) ? bus_wdata[7:0] : 8'd0)
+                | (m_hit ? (8'd1 << match_ctrl_q[3:1]) : 8'd0);
+    irq_clr_all = ((bus_we && bus_addr == REG_IRQ) ? bus_wdata[7:0] : 8'd0)
+                | (trig_clr ? (8'd1 << trig_ctrl_q[6:4]) : 8'd0);
     for (k = 0; k < LANES; k = k + 1) begin
       if (!restart[k]) begin                           // a RESTART edge discards the lane's results
         pins_n = (pins_n & ~l_pmask[k][14:0]) | (l_pdata[k][14:0] & l_pmask[k][14:0]);
@@ -175,6 +277,19 @@ module nandseq_core #(
       sync1_q <= 32'd0;
       sync2_q <= 32'd0;
       irq_q   <= 8'd0;
+      ts_q         <= 32'd0;
+      nsctrl_q     <= 4'd0;
+      trig_ctrl_q  <= 12'h700;          // PIN 7: the trigger drives no pin
+      trig_delay_q <= 24'd0;
+      trig_width_q <= 24'd0;
+      trig_state_q <= T_OFF;
+      trig_cnt_q   <= 24'd0;
+      match_ctrl_q <= 32'd0;
+      match_last_q <= 1'b0;
+      crc_ctrl_q   <= 4'd0;
+      crc_q        <= 32'hFFFF_FFFF;    // the CRC of nothing reads 0
+      crc_valid_q  <= 1'b0;
+      crc_byte_q   <= 8'd0;
     end else begin
       pins_q  <= pins_n;
       dirs_q  <= dirs_n;
@@ -182,6 +297,20 @@ module nandseq_core #(
       if (bus_we && bus_addr == REG_PAD_OEINV) oeinv_q <= bus_wdata[7:0];
       sync1_q <= raw_in;
       sync2_q <= sync1_q;
+      ts_q    <= ts_q + 32'd1;
+      if (bus_we && bus_addr == REG_NSCTRL)     nsctrl_q     <= bus_wdata[3:0];
+      if (wr_trig)                              trig_ctrl_q  <= bus_wdata[11:0] & 12'hF71;
+      if (bus_we && bus_addr == REG_TRIG_DELAY) trig_delay_q <= bus_wdata[23:0];
+      if (bus_we && bus_addr == REG_TRIG_WIDTH) trig_width_q <= bus_wdata[23:0];
+      trig_state_q <= trig_state_n;
+      trig_cnt_q   <= trig_cnt_n;
+      if (bus_we && bus_addr == REG_MATCH_CTRL) match_ctrl_q <= bus_wdata;
+      match_last_q <= m_strobe;
+      if (bus_we && bus_addr == REG_CRC_CTRL)   crc_ctrl_q   <= bus_wdata[3:0];
+      if (bus_we && bus_addr == REG_CRC)        crc_q        <= ~bus_wdata;
+      else if (crc_valid_q)                     crc_q        <= crc32c_byte(crc_q, crc_byte_q);
+      crc_valid_q <= crc_tap;
+      if (crc_tap) crc_byte_q <= tap_byte_v[{crc_lane, 3'd0} +: 8];
     end
   end
 
@@ -233,6 +362,14 @@ module nandseq_core #(
       REG_ID:          bus_rdata = ID_VALUE;
       REG_NSDEBUG:     bus_rdata = {20'd0, fd_forceerr, 4'd0, fd_illegal};
       REG_PAD_OEINV:   bus_rdata = {24'd0, oeinv_q};
+      REG_TS:          bus_rdata = ts_q;
+      REG_NSCTRL:      bus_rdata = {28'd0, nsctrl_q};
+      REG_TRIG_CTRL:   bus_rdata = {13'd0, trig_state_q, 4'd0, trig_ctrl_q};
+      REG_TRIG_DELAY:  bus_rdata = {8'd0, trig_delay_q};
+      REG_TRIG_WIDTH:  bus_rdata = {8'd0, trig_width_q};
+      REG_MATCH_CTRL:  bus_rdata = match_ctrl_q;
+      REG_CRC_CTRL:    bus_rdata = {28'd0, crc_ctrl_q};
+      REG_CRC:         bus_rdata = ~crc_q;
       default: ;
     endcase
     for (s = 0; s < LANES; s = s + 1) begin
@@ -259,7 +396,10 @@ module nandseq_core #(
       assign dbg_state[584 * g +: 584] = l_dbg[g];
     end
   endgenerate
-  assign dbg_state[584 * LANES +: 551] = {imem_flat, pins_q, dirs_q, oeinv_q, irq_q};
+  assign dbg_state[584 * LANES +: 752] = {imem_flat, pins_q, dirs_q, oeinv_q, irq_q, ts_q, nsctrl_q,
+                                          trig_ctrl_q, trig_delay_q, trig_width_q, trig_state_q,
+                                          trig_cnt_q, match_ctrl_q, match_last_q, crc_ctrl_q, crc_q,
+                                          crc_valid_q, crc_byte_q};
 
 `ifdef FORMAL
   // formal/core.sby proves these for every input sequence (k-induction); formal/README.md says why.
@@ -282,7 +422,8 @@ module nandseq_core #(
     for (k = 0; k < LANES; k = k + 1)
       if (bus_addr == REG_SM0 + 8'd6 * k[7:0] + 8'd4) f_force = 1'b1;
   end
-  wire f_wakes = bus_we && ((bus_addr == REG_CTRL && bus_wdata[3:0] != 4'd0) || bus_addr == REG_PAD_OEINV || f_force);
+  wire f_wakes = bus_we && ((bus_addr == REG_CTRL && bus_wdata[3:0] != 4'd0) || bus_addr == REG_PAD_OEINV || f_force
+                            || bus_addr == REG_TRIG_CTRL);
   reg f_awake = 1'b0;
   always @(posedge clk) begin
     if (!rst_n) f_awake <= 1'b0;
@@ -294,6 +435,18 @@ module nandseq_core #(
     end
   endgenerate
   always @(*) if (f_past_valid && !f_awake) assert(uio_oe == 8'd0 && pins_q == 15'd0);
+  always @(*) if (f_past_valid && !f_awake) assert(trig_ctrl_q == 12'h700 && uo_lane == 7'd0);
+
+  // P6: one cut per arming. Once the trigger's pulse has ended, the trigger stays done, its pin
+  // inactive, until the host writes TRIG_CTRL: a program that loops cannot cut power twice.
+  reg f_cut_ended = 1'b0;
+  always @(posedge clk) begin
+    if (!rst_n || wr_trig)                                 f_cut_ended <= 1'b0;
+    else if (trig_state_q == T_PULSE && trig_state_n != T_PULSE) f_cut_ended <= 1'b1;
+  end
+  always @(*) if (f_past_valid) assert(trig_state_q <= T_DONE);
+  always @(*) if (f_past_valid && rst_n && f_cut_ended) assert(trig_state_q == T_DONE);
+  always @(*) if (f_past_valid && rst_n) cover(f_cut_ended);
 
   // the proofs are not vacuous: a program can be loaded and fetched, and a pin can be driven
   always @(*) if (f_past_valid && rst_n) cover(l_ir[0] != 16'd0);

@@ -2,7 +2,9 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P lane, ISA v1.1 (docs/isa.md): one PIO-style state machine.
+ * NANDseq-P lane, ISA v1.2 (docs/isa.md): one PIO-style state machine, with
+ * the lane's part of the storage extensions: the TS source, the WAIT timeout,
+ * and the byte that a completed IN PINS or OUT PINS hands to the CRC engine.
  *
  * A lane holds its configuration registers, its clock divider, its execution
  * state (PC, X, Y, ISR, OSR, counts, delay, stall flag, EXEC latch), its TX
@@ -56,6 +58,8 @@ module nandseq_lane #(
     // shared state
     input  wire [31:0] pins_in,         // synchronized pins (section 4)
     input  wire [7:0]  irq_q,
+    input  wire [31:0] ts,              // the timestamp, IN and MOV source 100 (9.1)
+    input  wire        wait_timeout,    // NSCTRL WAIT_TIMEOUT bit of this lane (9.2)
 
     // pin writes as mask + data (side-set already merged in), IRQ changes
     output reg  [31:0] pin_mask,
@@ -64,6 +68,11 @@ module nandseq_lane #(
     output reg  [31:0] dir_data,
     output reg  [7:0]  irq_set,
     output reg  [7:0]  irq_clr,
+
+    // the byte a completed IN PINS (tap_in) or OUT PINS (tap_out) moved, for the CRC engine (9.5)
+    output reg         tap_in,
+    output reg         tap_out,
+    output reg  [7:0]  tap_byte,
 
     // register reads
     output wire        en,
@@ -260,6 +269,8 @@ module nandseq_lane #(
   reg  [31:0] push_data;
   reg  [7:0]  iset, iclr;
   reg  [5:0]  lane_fd;
+  reg         wait_dec;           // a WAIT with the timeout spends X on a stalled tick (9.2)
+  reg         tap_in_r, tap_out_r;
 
   always @(*) begin
     // defaults: nothing changes
@@ -276,6 +287,7 @@ module nandseq_lane #(
     data = 32'd0; mv = 32'd0; src = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
+    wait_dec = 1'b0; tap_in_r = 1'b0; tap_out_r = 1'b0; tap_in = 1'b0; tap_out = 1'b0;
 
     if (tick_q && !force_valid && delay_q != 5'd0) begin
       // ---------------------------------------------- delay tick (5.2)
@@ -320,6 +332,10 @@ module nandseq_lane #(
             end
           endcase
           stall = (bitv != pol);
+          if (stall && wait_timeout) begin              // X is the budget (9.2)
+            if (x_q == 32'd0) stall = 1'b0;             // timed out
+            else              wait_dec = 1'b1;
+          end
         end
 
         OP_IN: begin
@@ -328,33 +344,30 @@ module nandseq_lane #(
             3'd1: src = x_q;
             3'd2: src = y_q;
             3'd3: src = 32'd0;
+            3'd4: src = ts;
             3'd5: src = status_val;
             3'd6: src = isr_q;
-            3'd7: src = osr_q;
-            default: src = 32'd0;
+            default: src = osr_q;
           endcase
-          if (a == 3'd4) begin
-            illegal = 1'b1;
-          end else begin
-            data = src & low_mask(n);
-            if (in_right) shifted = (isr_q >> n) | (data << (6'd32 - n));
-            else          shifted = (isr_q << n) | data;
-            sum7 = {1'b0, isr_cnt_q} + {1'b0, n};
-            cnt_sum = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
-            if (autopush && cnt_sum >= push_thresh) begin
-              if (rxf_full) begin
-                stall = 1'b1;
-                fd[FD_RXSTALL] = 1'b1;
-              end else begin
-                push_r = 1'b1;
-                push_data = shifted;
-                isr_n = 32'd0;
-                isr_cnt_n = 6'd0;
-              end
+          data = src & low_mask(n);
+          tap_in_r = (a == 3'd0);
+          if (in_right) shifted = (isr_q >> n) | (data << (6'd32 - n));
+          else          shifted = (isr_q << n) | data;
+          sum7 = {1'b0, isr_cnt_q} + {1'b0, n};
+          cnt_sum = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
+          if (autopush && cnt_sum >= push_thresh) begin
+            if (rxf_full) begin
+              stall = 1'b1;
+              fd[FD_RXSTALL] = 1'b1;
             end else begin
-              isr_n = shifted;
-              isr_cnt_n = cnt_sum;
+              push_r = 1'b1;
+              push_data = shifted;
+              isr_n = 32'd0;
+              isr_cnt_n = 6'd0;
             end
+          end else begin
+            isr_n = shifted;
+            isr_cnt_n = cnt_sum;
           end
         end
 
@@ -376,6 +389,7 @@ module nandseq_lane #(
               3'd0: begin
                 main_pmask = rotl32(low_mask(out_count), out_base);
                 main_pdata = rotl32(data, out_base);
+                tap_out_r = 1'b1;
               end
               3'd1: x_n = data;
               3'd2: y_n = data;
@@ -442,7 +456,7 @@ module nandseq_lane #(
         end
 
         OP_MOV: begin
-          if (instr[4:3] == 2'b11 || instr[2:0] == 3'd4) begin
+          if (instr[4:3] == 2'b11) begin
             illegal = 1'b1;
           end else begin
             case (instr[2:0])
@@ -450,6 +464,7 @@ module nandseq_lane #(
               3'd1: mv = x_q;
               3'd2: mv = y_q;
               3'd3: mv = 32'd0;
+              3'd4: mv = ts;
               3'd5: mv = status_val;
               3'd6: mv = isr_q;
               default: mv = osr_q;
@@ -547,13 +562,16 @@ module nandseq_lane #(
         irq_set = iset;
 
         if (stall) begin
-          // a stalled instruction changes nothing else
+          // a stalled instruction changes nothing else, but a WAIT with the timeout spends X
           stalled_n = 1'b1;
-          x_n = x_q; y_n = y_q; isr_n = isr_q; osr_n = osr_q;
+          x_n = wait_dec ? x_q - 32'd1 : x_q;
+          y_n = y_q; isr_n = isr_q; osr_n = osr_q;
           isr_cnt_n = isr_cnt_q; osr_cnt_n = osr_cnt_q;
         end else begin
           stalled_n = 1'b0;
           irq_clr = iclr;
+          tap_in = tap_in_r;
+          tap_out = tap_out_r;
           txf_pop = pop_r;
           rxf_push = push_r;
           rxf_wdata = push_data;
@@ -571,6 +589,8 @@ module nandseq_lane #(
         end
       end
     end
+
+    tap_byte = data[7:0];
 
     // end-of-tick autopull refill (5.6); never on a forced instruction
     if (tick_q && !force_valid && autopull && osr_cnt_n >= pull_thresh && !txf_empty && !txf_pop) begin

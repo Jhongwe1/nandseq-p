@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P top level, ISA v1.1 with four lanes (docs/isa.md, docs/info.md).
+ * NANDseq-P top level, ISA v1.2 with four lanes (docs/isa.md, docs/info.md).
  *
  * Pins
  *   ui_in[0]  HOST_SCK    ui_in[1]  HOST_MOSI    ui_in[2]  HOST_CS_N
@@ -32,7 +32,7 @@ module tt_um_jhongwe1_nandseq #(
   wire [1:0]  rx_lane;
   wire [3:0]  rx_nonempty;
   wire [6:0]  uo_lane;
-  wire [551 + 584 * LANES - 1:0] dbg_state;
+  wire [752 + 584 * LANES - 1:0] dbg_state;
 
   // Reset (docs/isa.md 10.2). rst_n comes from the demo board's microcontroller and is not in
   // step with clk. It clears every flop at once through the flops' asynchronous reset pins, and

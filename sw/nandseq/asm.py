@@ -35,6 +35,12 @@ _TOKEN = re.compile(r"""
   | (?P<op>::|--|!=|<<|>>|[,:\[\]()+\-*/|&^!~<=])
 """, re.VERBOSE)
 
+def _is_ts(tok):
+    """NANDseq-P's `ts` source (isa.md 9.1). Not a keyword, so programs may still use `ts` as a name:
+    a source position takes only keywords, so the two cannot be confused."""
+    return tok.kind == "id" and tok.text.lower() == "ts"
+
+
 KEYWORDS = {
     "jmp", "wait", "in", "out", "push", "pull", "mov", "irq", "set", "nop", "public", "optional", "opt",
     "side", "sideset", "side_set", "pin", "gpio", "osre", "pins", "null", "pindirs", "x", "y", "pc",
@@ -561,10 +567,14 @@ class Assembler:
             table = {"in": {"pins": 0, "x": 1, "y": 2, "null": 3, "status": 5, "isr": 6, "osr": 7},
                      "out": {"pins": 0, "x": 1, "y": 2, "null": 3, "pindirs": 4, "pc": 5, "isr": 6, "exec": 7}}[m]
             t2 = ln.next()
-            if t2.kind != "kw" or t2.text not in table:
+            if m == "in" and _is_ts(t2):
+                sel = 4                                        # TS, NANDseq-P's source 100 (isa.md 9.1)
+            elif t2.kind != "kw" or t2.text not in table:
                 raise AsmError(f"{where}: invalid {m} {'source' if m == 'in' else 'destination'} {t2.text!r}")
+            else:
+                sel = table[t2.text]
             ln.comma()
-            ins.update(sel=table[t2.text], count=ln.value())
+            ins.update(sel=sel, count=ln.value())
         elif m in ("push", "pull"):
             flag = ln.accept("kw", "iffull" if m == "push" else "ifempty") is not None
             block = True
@@ -592,9 +602,13 @@ class Assembler:
             t3 = ln.next()
             if t3.kind == "kw" and t3.text == "rxfifo":
                 raise AsmError(f"{where}: mov from rxfifo[] is not in NANDseq-P ISA v1")
-            if t3.kind != "kw" or t3.text not in srcs:
+            if _is_ts(t3):
+                src = 4                                        # TS (isa.md 9.1)
+            elif t3.kind != "kw" or t3.text not in srcs:
                 raise AsmError(f"{where}: invalid mov source {t3.text!r}")
-            ins.update(dst=dsts[t2.text], op=op, src=srcs[t3.text])
+            else:
+                src = srcs[t3.text]
+            ins.update(dst=dsts[t2.text], op=op, src=src)
         elif m == "irq":
             mode = 0
             if ln.accept("kw", "prev"):

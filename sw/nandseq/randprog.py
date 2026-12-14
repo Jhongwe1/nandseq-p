@@ -38,7 +38,7 @@ def random_instruction(r, length):
             idx = r.choice([r.randrange(32), r.randrange(16, 24), r.randrange(8)])
         return (isa.OP_WAIT << 13) | (dss << 8) | (pol << 7) | (src << 5) | idx
     if kind == "in":
-        src = r.choice([0, 0, 1, 2, 3, 5, 5, 6, 7])
+        src = r.choice([0, 0, 1, 2, 3, 4, 5, 5, 6, 7])
         return (isa.OP_IN << 13) | (dss << 8) | (src << 5) | r.getrandbits(5)
     if kind == "out":
         return (isa.OP_OUT << 13) | (dss << 8) | (r.randrange(8) << 5) | r.getrandbits(5)
@@ -46,16 +46,14 @@ def random_instruction(r, length):
         return (isa.OP_PUSHPULL << 13) | (dss << 8) | (r.getrandbits(3) << 5)
     if kind == "mov":
         return (isa.OP_MOV << 13) | (dss << 8) | (r.choice([0, 1, 2, 3, 3, 4, 5, 6, 7]) << 5) | (
-            r.randrange(3) << 3) | r.choice([0, 0, 1, 2, 3, 5, 5, 6, 7])
+            r.randrange(3) << 3) | r.choice([0, 0, 1, 2, 3, 4, 5, 5, 6, 7])
     if kind == "irq":
         return (isa.OP_IRQ << 13) | (dss << 8) | (r.getrandbits(2) << 5) | (r.randrange(4) << 3) | r.randrange(8)
     if kind == "set":
         return (isa.OP_SET << 13) | (dss << 8) | (r.choice([0, 1, 2, 4, 4]) << 5) | r.getrandbits(5)
     if kind == "reserved":
         return r.choice([
-            (isa.OP_IN << 13) | (4 << 5) | r.getrandbits(5),                 # IN source 100
             (isa.OP_MOV << 13) | (r.randrange(8) << 5) | (3 << 3) | r.randrange(8),   # MOV op 11
-            (isa.OP_MOV << 13) | (r.randrange(8) << 5) | 4,                  # MOV source 100
             (isa.OP_IRQ << 13) | 0x80 | r.getrandbits(7),                    # IRQ bit 7
             (isa.OP_SET << 13) | (r.choice([3, 5, 6, 7]) << 5) | r.getrandbits(5),
             (isa.OP_PUSHPULL << 13) | (r.getrandbits(3) << 5) | r.randrange(1, 32),
@@ -102,11 +100,46 @@ class Scenario:
         self.p_pin = r.choice([0.01, 0.05, 0.2])
         self.ui = r.getrandbits(8)
         self.uio = r.getrandbits(8)
+        self.ext = {}                                             # storage extensions (isa.md 9)
+        if r.random() < 0.6:
+            self.ext[isa.REG_NSCTRL] = r.getrandbits(4)
+        if r.random() < 0.6:
+            self.ext[isa.REG_TRIG_DELAY] = self.trig_count(r)
+            self.ext[isa.REG_TRIG_WIDTH] = self.trig_count(r)
+            self.ext[isa.REG_TRIG_CTRL] = self.trig_ctrl(r)
+        if r.random() < 0.6:
+            self.ext[isa.REG_MATCH_CTRL] = self.match_ctrl(r)
+        if r.random() < 0.7:                                      # mostly a lane that runs
+            running = [k for k in range(lanes) if (self.en >> k) & 1]
+            lane = r.choice(running) if r.random() < 0.8 else r.randrange(4)
+            # the direction the program has more of: IN PINS or OUT PINS (opcode, then field 7:5 = 0)
+            n_in = sum(1 for w in self.program if w >> 13 == isa.OP_IN and (w >> 5) & 7 == 0)
+            n_out = sum(1 for w in self.program if w >> 13 == isa.OP_OUT and (w >> 5) & 7 == 0)
+            out = int(r.random() < (n_out + 1) / (n_in + n_out + 2))
+            self.ext[isa.REG_CRC_CTRL] = isa.crc_ctrl(en=1, lane=lane, out=out)
+
+    @staticmethod
+    def trig_count(r):
+        return r.choice([0, 1, 2, r.randrange(3, 40), r.randrange(40, 400), r.getrandbits(24)])
+
+    @staticmethod
+    def trig_ctrl(r):
+        return isa.trig_ctrl(arm=int(r.random() < 0.85), flag=r.randrange(8), pin=r.randrange(8),
+                             invert=r.getrandbits(1)) | (r.getrandbits(32) & ~isa.MASK_TRIG_CTRL
+                                                         if r.random() < 0.1 else 0)
+
+    @staticmethod
+    def match_ctrl(r):
+        return isa.match_ctrl(en=int(r.random() < 0.9), flag=r.randrange(8), strobe=pin_base(r),
+                              fall=r.getrandbits(1), qual=pin_base(r), qual_level=r.getrandbits(1),
+                              pattern=r.getrandbits(8),
+                              mask=r.choice([0, 0x01, 0x80, r.getrandbits(8), r.getrandbits(8) & r.getrandbits(8)]))
 
     def setup(self):
         r = self.r
         ev = [("w", isa.REG_INSTR_MEM0 + a, w) for a, w in enumerate(self.program)]
         ev += [("w", k, v) for k, v in self.regs.items()]
+        ev += [("w", k, v) for k, v in self.ext.items()]
         for k in range(self.lanes):
             if r.random() < 0.7:                                  # a forced JMP to the lane's start
                 ev.append(("w", isa.reg_sm(k, isa.SM_INSTR), self.start[k]))
@@ -158,6 +191,23 @@ class Scenario:
                 ev.append(("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program))))
             elif x < 0.060:
                 ev.append(("w", r.randrange(256), r.getrandbits(32)))            # any register at all
+            elif x < 0.064:                                                    # storage extensions (9)
+                which = r.randrange(8)
+                if which == 0:
+                    ev.append(("w", isa.REG_NSCTRL, r.getrandbits(4)))
+                elif which == 1:
+                    ev.append(("w", isa.REG_TRIG_CTRL, self.trig_ctrl(r)))       # re-arm, or stop
+                elif which == 2:
+                    ev.append(("w", r.choice([isa.REG_TRIG_DELAY, isa.REG_TRIG_WIDTH]), self.trig_count(r)))
+                elif which == 3:
+                    ev.append(("w", isa.REG_MATCH_CTRL, self.match_ctrl(r)))
+                elif which == 4:
+                    ev.append(("w", isa.REG_CRC_CTRL, isa.crc_ctrl(en=r.getrandbits(1), lane=r.randrange(4),
+                                                                   out=r.getrandbits(1))))
+                elif which == 5:
+                    ev.append(("w", isa.REG_CRC, r.getrandbits(32)))
+                else:
+                    ev.append(("w", isa.REG_IRQ_FORCE, 1 << r.randrange(8)))     # fire a trigger
         if r.random() < self.p_pop:
             ev.append(("pop", r.randrange(self.lanes)))
         if r.random() < self.p_pin:

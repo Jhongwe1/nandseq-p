@@ -7,7 +7,7 @@ Each mutant runs in its own temporary copy of src/, sw/ and test/lane/, so the r
 and its results.xml are never touched. A run that neither passes nor reports a mismatch is an ERROR,
 not a miss, and its output is printed.
 
-Usage: python run_mutants.py [seeds]
+Usage: python run_mutants.py [seeds] [name filter]
 """
 import os
 import shutil
@@ -41,6 +41,27 @@ MUTANTS = [
      "            if restart_mask:\n                lane.restart()"),
     ("PAD_OEINV ignored", "return (self.dirs ^ self.oeinv) & 0xFF", "return self.dirs & 0xFF"),
     ("TX FIFO takes a fifth word", "if len(lane.txf) < FIFO_DEPTH:", "if len(lane.txf) <= FIFO_DEPTH:"),
+    # storage extensions (v1.2, docs/isa.md section 9)
+    ("TS read after the edge", "src = [self._in_pins(c), x, y, 0, self.ts,", "src = [self._in_pins(c), x, y, 0, self.ts + 1,"),
+    ("WAIT timeout does not spend X",
+     'for k in ("y", "isr", "isr_count", "osr", "osr_count") + (() if keep_x else ("x",)):',
+     'for k in ("x", "y", "isr", "isr_count", "osr", "osr_count"):'),
+    ("WAIT timeout never gives up", "stall = False                              # timed out",
+     "stall = True                               # timed out"),
+    ("every lane uses lane 0's timeout bit", "if stall and (self.nsctrl >> lane.index) & 1:",
+     "if stall and self.nsctrl & 1:"),
+    ("trigger delay one cycle short", "            if cnt == 0:\n                st, cnt = isa.TRIG_PULSE",
+     "            if cnt <= 1:\n                st, cnt = isa.TRIG_PULSE"),
+    ("trigger keeps its flag", "                irq_clr |= 1 << flag\n", "                pass\n"),
+    ("trigger pin ignores INVERT",
+     "level = int(self.trig_state == isa.TRIG_PULSE) ^ ((self.trig_ctrl >> 11) & 1)",
+     "level = int(self.trig_state == isa.TRIG_PULSE)"),
+    ("match on both edges", "edge = strobe != self.match_last and strobe == (0 if (m >> 9) & 1 else 1)",
+     "edge = strobe != self.match_last"),
+    ("match ignores the qualifier", "if m & 1 and edge and qual and data:", "if m & 1 and edge and data:"),
+    ("CRC takes bits most significant first",
+     "isa.crc32c_byte(self.crc_state, self.crc_byte) if self.crc_valid",
+     "isa.crc32c_byte(self.crc_state, int(f'{self.crc_byte:08b}'[::-1], 2)) if self.crc_valid"),
 ]
 
 
@@ -73,16 +94,18 @@ def run_one(name, old, new, seeds):
 
 def main():
     seeds = sys.argv[1] if len(sys.argv) > 1 else "40"
+    only = sys.argv[2] if len(sys.argv) > 2 else ""
+    mutants = [m for m in MUTANTS if only in m[0]]
     counts = {"CAUGHT": 0, "MISSED": 0, "ERROR": 0}
-    for name, old, new in MUTANTS:
+    for name, old, new in mutants:
         verdict, detail = run_one(name, old, new, seeds)
         counts[verdict] += 1
         if verdict == "ERROR":
             print(f"ERROR   {name}\n{detail}", flush=True)
         else:
             print(f"{verdict}  {name}  ({detail})", flush=True)
-    print(f"{counts['CAUGHT']}/{len(MUTANTS)} mutants caught, {counts['MISSED']} missed, {counts['ERROR']} errors")
-    return 0 if counts["CAUGHT"] == len(MUTANTS) else 1
+    print(f"{counts['CAUGHT']}/{len(mutants)} mutants caught, {counts['MISSED']} missed, {counts['ERROR']} errors")
+    return 0 if counts["CAUGHT"] == len(mutants) else 1
 
 
 if __name__ == "__main__":

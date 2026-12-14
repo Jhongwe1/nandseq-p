@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""Cycle-accurate model of the NANDseq-P core (ISA v1.1: four lanes).
+"""Cycle-accurate model of the NANDseq-P core (ISA v1.2: four lanes and the storage extensions).
 
 `Core` models src/nandseq_core.v edge by edge: the shared instruction memory, pins, input synchronizer
-and IRQ flags, and the lanes. Each `Lane` is one PIO-style state machine: its configuration registers,
+and IRQ flags, the storage extensions (timestamp, WAIT timeout, trigger, match, CRC; section 9), and
+the lanes. Each `Lane` is one PIO-style state machine: its configuration registers,
 clock divider, execution state and its TX and RX FIFOs. docs/isa.md is the contract; section numbers in
 comments point there.
 
@@ -115,6 +116,16 @@ class Core:
         self.sync2 = 0
         self.lanes = [Lane(k) for k in range(self.nlanes)]
         self._events = []
+        # storage extensions (section 9)
+        self.ts = 0
+        self.nsctrl = 0
+        self.trig_ctrl = isa.RESET_TRIG_CTRL
+        self.trig_delay = self.trig_width = 0
+        self.trig_state, self.trig_cnt = isa.TRIG_OFF, 0
+        self.match_ctrl, self.match_last = 0, 0
+        self.crc_ctrl = 0
+        self.crc_state = M32              # the CRC register; CRC reads its inverse, so 0 at reset
+        self.crc_valid, self.crc_byte = 0, 0
 
     # ------------------------------------------------------- host side
     def bus_write(self, index, value):
@@ -183,6 +194,22 @@ class Core:
                        for f, b in isa.NSDEBUG_REG_BIT.items())
         if index == isa.REG_PAD_OEINV:
             return self.oeinv
+        if index == isa.REG_TS:
+            return self.ts
+        if index == isa.REG_NSCTRL:
+            return self.nsctrl
+        if index == isa.REG_TRIG_CTRL:
+            return self.trig_ctrl | (self.trig_state << 16)
+        if index == isa.REG_TRIG_DELAY:
+            return self.trig_delay
+        if index == isa.REG_TRIG_WIDTH:
+            return self.trig_width
+        if index == isa.REG_MATCH_CTRL:
+            return self.match_ctrl
+        if index == isa.REG_CRC_CTRL:
+            return self.crc_ctrl
+        if index == isa.REG_CRC:
+            return ~self.crc_state & M32
         if isa.REG_LANE_DBG0 <= index < isa.REG_LANE_DBG0 + isa.LANE_DBG_STRIDE * self.nlanes:
             l = L[(index - isa.REG_LANE_DBG0) // isa.LANE_DBG_STRIDE]
             r = (index - isa.REG_LANE_DBG0) % isa.LANE_DBG_STRIDE
@@ -219,7 +246,7 @@ class Core:
         """The 32-bit pin input vector before the synchronizer (section 4)."""
         oe = self.uio_oe
         uio_pad = ((oe & self.pins) | (~oe & uio_ext)) & 0xFF
-        return (uio_pad | (((self.pins >> 8) & 0x7F) << 8) | ((ui_in & 0xFF) << 16)) & M32
+        return (uio_pad | (self.uo_lane << 8) | ((ui_in & 0xFF) << 16)) & M32
 
     @property
     def uio_out(self):
@@ -231,8 +258,13 @@ class Core:
 
     @property
     def uo_lane(self):
-        """uo_out[6:0]."""
-        return (self.pins >> 8) & 0x7F
+        """uo_out[6:0]: the lanes' levels of pins 8-14, with the trigger's pin over them (9.3)."""
+        v = (self.pins >> 8) & 0x7F
+        pin = (self.trig_ctrl >> 8) & 7
+        if pin != 7:
+            level = int(self.trig_state == isa.TRIG_PULSE) ^ ((self.trig_ctrl >> 11) & 1)
+            v = (v & ~(1 << pin)) | (level << pin)
+        return v
 
     # --------------------------------------------------------- one edge
     def step(self, ui_in=0, uio_ext=0):
@@ -303,6 +335,11 @@ class Core:
             lane.fdebug |= fdebug_set
         self.pins, self.dirs = pins & PINS_MASK, dirs & DIRS_MASK
 
+        # ---------------- storage extensions, from the state before the edge (section 9)
+        ext_set, ext_clr = self._extensions(outs, restart_mask, windex, wvalue)
+        irq_set |= ext_set
+        irq_clr |= ext_clr
+
         # ---------------- the host register write (pushes and forces were handled above)
         if windex is not None:
             self._host_write(windex, wvalue, restart_mask)
@@ -311,9 +348,60 @@ class Core:
             elif windex == isa.REG_IRQ_FORCE:
                 irq_set |= wvalue & 0xFF
         self.irq = ((self.irq & ~irq_clr) | irq_set) & 0xFF   # set wins (section 5.8)
+        self.ts = (self.ts + 1) & M32
 
         # ---------------- input synchronizer
         self.sync2, self.sync1 = self.sync1, raw
+
+    def _extensions(self, outs, restart_mask, windex, wvalue):
+        """Trigger (9.3), match (9.4) and CRC engine (9.5) for one edge. Every decision uses the state
+        from before the edge; a host write to a unit's control register wins. Returns the IRQ flags the
+        units set and clear."""
+        irq_set = irq_clr = 0
+
+        # trigger
+        st, cnt = self.trig_state, self.trig_cnt
+        flag = (self.trig_ctrl >> 4) & 7
+        if st == isa.TRIG_ARMED:
+            if (self.irq >> flag) & 1:
+                st, cnt = isa.TRIG_DELAY, self.trig_delay
+        elif st == isa.TRIG_DELAY:
+            if cnt == 0:
+                st, cnt = isa.TRIG_PULSE, self.trig_width
+                irq_clr |= 1 << flag
+            else:
+                cnt = (cnt - 1) & isa.MASK_COUNT24
+        elif st == isa.TRIG_PULSE and self.trig_width:
+            if cnt == 1:
+                st = isa.TRIG_DONE
+            cnt = (cnt - 1) & isa.MASK_COUNT24
+        if windex == isa.REG_TRIG_CTRL:
+            st, cnt, irq_clr = (isa.TRIG_ARMED if wvalue & 1 else isa.TRIG_OFF), 0, 0
+        self.trig_state, self.trig_cnt = st, cnt
+
+        # match
+        m = self.match_ctrl
+        strobe = (self.sync2 >> ((m >> 4) & 31)) & 1
+        edge = strobe != self.match_last and strobe == (0 if (m >> 9) & 1 else 1)
+        qual = ((self.sync2 >> ((m >> 10) & 31)) & 1) == (m >> 15) & 1
+        data = (((self.sync2 ^ (m >> 16)) & (m >> 24)) & 0xFF) == 0
+        if m & 1 and edge and qual and data:
+            irq_set |= 1 << ((m >> 1) & 7)
+        self.match_last = strobe
+
+        # CRC engine: fold the byte taken on the edge before; take the selected lane's byte of this edge
+        crc = isa.crc32c_byte(self.crc_state, self.crc_byte) if self.crc_valid else self.crc_state
+        c = self.crc_ctrl
+        lane = (c >> 1) & 3
+        tap = None
+        if c & 1 and lane < self.nlanes and not (restart_mask >> lane) & 1:
+            o = outs[lane][0]
+            tap = o.tap_out if (c >> 3) & 1 else o.tap_in
+        self.crc_state = (~wvalue & M32) if windex == isa.REG_CRC else crc
+        self.crc_valid = int(tap is not None)
+        if tap is not None:
+            self.crc_byte = tap
+        return irq_set, irq_clr
 
     def _host_write(self, index, v, restart_mask):
         L = self.lanes
@@ -333,6 +421,18 @@ class Core:
                         l.fdebug &= ~f
         elif index == isa.REG_PAD_OEINV:
             self.oeinv = v & 0xFF
+        elif index == isa.REG_NSCTRL:
+            self.nsctrl = v & isa.MASK_NSCTRL
+        elif index == isa.REG_TRIG_CTRL:
+            self.trig_ctrl = v & isa.MASK_TRIG_CTRL          # the state was set in _extensions
+        elif index == isa.REG_TRIG_DELAY:
+            self.trig_delay = v & isa.MASK_COUNT24
+        elif index == isa.REG_TRIG_WIDTH:
+            self.trig_width = v & isa.MASK_COUNT24
+        elif index == isa.REG_MATCH_CTRL:
+            self.match_ctrl = v
+        elif index == isa.REG_CRC_CTRL:
+            self.crc_ctrl = v & isa.MASK_CRC_CTRL
         elif isa.REG_INSTR_MEM0 <= index < isa.REG_INSTR_MEM0 + isa.IMEM_WORDS:
             self.imem[index - isa.REG_INSTR_MEM0] = v & 0xFFFF
         elif isa.REG_SM0 <= index < isa.REG_SM0 + isa.SM_STRIDE * self.nlanes:
@@ -408,6 +508,8 @@ class Core:
 
         x, y, osr, isr = lane.x, lane.y, lane.osr, lane.isr
         stall = False
+        keep_x = False                    # a WAIT with a timeout spends X while it stalls (9.2)
+        tap = None                        # the byte an IN PINS or OUT PINS moves, for the CRC (9.5)
         illegal = False
         jump = None                       # new PC from JMP, OUT PC or MOV PC
         new_exec = None                   # value for the EXEC latch
@@ -442,27 +544,32 @@ class Core:
                 else:
                     bit = (self.sync2 >> ((c["jmp_pin"] + b) & 31)) & 1
             stall = bit != pol
+            if stall and (self.nsctrl >> lane.index) & 1:     # timeout on: X is the budget (9.2)
+                if x == 0:
+                    stall = False                              # timed out
+                else:
+                    out.x = (x - 1) & M32
+                    keep_x = True
 
         elif op == isa.OP_IN:
-            src = [self._in_pins(c), x, y, 0, None, self._status(lane, c), isr, osr][a]
-            if src is None:
-                illegal = True
+            src = [self._in_pins(c), x, y, 0, self.ts, self._status(lane, c), isr, osr][a]
+            data = src & ((1 << n) - 1)
+            if a == 0:
+                tap = ("in", data & 0xFF)
+            if c["in_right"]:
+                new_isr = data if n == 32 else ((isr >> n) | (data << (32 - n))) & M32
             else:
-                data = src & ((1 << n) - 1)
-                if c["in_right"]:
-                    new_isr = data if n == 32 else ((isr >> n) | (data << (32 - n))) & M32
+                new_isr = data if n == 32 else ((isr << n) | data) & M32
+            new_cnt = min(lane.isr_count + n, 32)
+            if c["autopush"] and new_cnt >= c["push_thresh"]:
+                if len(lane.rxf) >= FIFO_DEPTH:
+                    stall = True
+                    fd |= FDEBUG_RXSTALL
                 else:
-                    new_isr = data if n == 32 else ((isr << n) | data) & M32
-                new_cnt = min(lane.isr_count + n, 32)
-                if c["autopush"] and new_cnt >= c["push_thresh"]:
-                    if len(lane.rxf) >= FIFO_DEPTH:
-                        stall = True
-                        fd |= FDEBUG_RXSTALL
-                    else:
-                        out.rx_push = new_isr
-                        out.isr, out.isr_count = 0, 0
-                else:
-                    out.isr, out.isr_count = new_isr, new_cnt
+                    out.rx_push = new_isr
+                    out.isr, out.isr_count = 0, 0
+            else:
+                out.isr, out.isr_count = new_isr, new_cnt
 
         elif op == isa.OP_OUT:
             if c["autopull"] and lane.osr_count >= c["pull_thresh"]:
@@ -480,6 +587,7 @@ class Core:
                 if a == 0:
                     pmask = range_mask(c["out_base"], c["out_count"])
                     pdata = write_range(0, c["out_base"], c["out_count"], data)
+                    tap = ("out", data & 0xFF)
                 elif a == 1:
                     out.x = data
                 elif a == 2:
@@ -527,10 +635,10 @@ class Core:
 
         elif op == isa.OP_MOV:
             mop, srcsel = (word >> 3) & 3, word & 7
-            if mop == 3 or srcsel == 4:
+            if mop == 3:
                 illegal = True
             else:
-                v = [self._in_pins(c), x, y, 0, None, self._status(lane, c), isr, osr][srcsel]
+                v = [self._in_pins(c), x, y, 0, self.ts, self._status(lane, c), isr, osr][srcsel]
                 if mop == 1:
                     v = ~v & M32
                 elif mop == 2:
@@ -601,13 +709,18 @@ class Core:
         if stall:
             out.stalled = 1
             # a stalled instruction changes nothing else (IRQ wait has set its flag above)
-            for k in ("x", "y", "isr", "isr_count", "osr", "osr_count"):
+            for k in ("y", "isr", "isr_count", "osr", "osr_count") + (() if keep_x else ("x",)):
                 setattr(out, k, getattr(lane, k))
             out.rx_push = None
             out.tx_pop = False
             out.irq_clr = 0
         else:
             out.stalled = 0
+            if tap is not None:
+                if tap[0] == "in":
+                    out.tap_in = tap[1]
+                else:
+                    out.tap_out = tap[1]
             if jump is not None:
                 out.pc = jump
             elif from_exec or forced:
@@ -638,6 +751,7 @@ class _Outcome:
         self.fdebug = 0
         self.tx_pop = False
         self.rx_push = None
+        self.tap_in = self.tap_out = None     # byte for the CRC engine (9.5)
 
     def drop_all(self):
         self.__init__(self._lane)
@@ -664,10 +778,18 @@ def lane_state(lane):
     }
 
 
+def ext_state(core):
+    """The storage extensions' state (section 9), as compared by the differential test."""
+    return {"ts": core.ts, "nsctrl": core.nsctrl, "tctrl": core.trig_ctrl, "tdelay": core.trig_delay,
+            "twidth": core.trig_width, "tstate": core.trig_state, "tcnt": core.trig_cnt,
+            "mctrl": core.match_ctrl, "mlast": core.match_last, "cctrl": core.crc_ctrl,
+            "crc": core.crc_state, "cvalid": core.crc_valid, "cbyte": core.crc_byte}
+
+
 def state(core):
     """All architectural state, as compared by the differential test."""
     return {"pins": core.pins, "dirs": core.dirs, "oeinv": core.oeinv, "irq": core.irq, "imem": list(core.imem),
-            "lanes": [lane_state(lane) for lane in core.lanes]}
+            "uo": core.uo_lane, "ext": ext_state(core), "lanes": [lane_state(lane) for lane in core.lanes]}
 
 
 def uart_decode(samples, bit_cycles, pin=0):

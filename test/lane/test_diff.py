@@ -75,7 +75,7 @@ async def run_seed(dut, seed):
         await RisingEdge(dut.clk)
         core.step(ui_in=ui, uio_ext=uio)
         await FallingEdge(dut.clk)
-        rec = trace.decode_dbg(dut.dbg_state.value.to_unsigned(), LANES)
+        rec = trace.decode_dbg(dut.dbg_state.value.to_unsigned(), LANES, uo=dut.uo_lane.value.to_unsigned())
         rtl_hist.append(trace.architectural(rec))
         iss_hist.append(state(core))
         return rec
