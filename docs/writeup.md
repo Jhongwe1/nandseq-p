@@ -84,11 +84,11 @@ Five layers, each catching what the others cannot:
 
 | Layer | What it checks | Result |
 |---|---|---|
-| Model rule tests (`sw/tests/`) | every rule in the ISA against hand-computed outcomes | 129 tests |
+| Model rule tests (`sw/tests/`) | every rule in the ISA against hand-computed outcomes, and the datasheet's demo frames against the frame builder | 130 tests |
 | Differential test (`test/lane/`) | random programs, configurations, pins and host traffic on all four lanes; RTL and model compared on every register, pin and FIFO entry, every cycle; the prefetch invariant checked every cycle | 200 seeds × 1,500 cycles, 0 differences (CI also runs 2,000 new seeds every night) |
 | Mutation test (`test/mutation/`) | the checker itself: 15 known bugs put into the model one at a time | 15/15 caught |
 | Formal proofs (`formal/`) | five properties proven by k-induction for every input sequence: the prefetch is invisible, the early tick is the tick, FIFOs never overflow and data loss is never silent, the pins stay quiet until the host sets the chip up, no write unless the host selects the chip | 4/4 proofs and their cover tasks |
-| Whole-chip tests (`test/`) | through the pins only, as the demo board will: UART TX and RX, SPI modes 0 and 1, I2C at 100 and 400 kHz with clock stretching, two lanes running UART and SPI at once, lane synchronization | 15/15 on the RTL; gate level (to do) |
+| Whole-chip tests (`test/`) | through the pins only, as the demo board will: UART TX and RX, SPI modes 0 and 1, I2C at 100 and 400 kHz with clock stretching, two lanes running UART and SPI at once, lane synchronization | 15/15 on the RTL and 15/15 on the routed gate-level netlist |
 
 An example of the layers working together: the first port of Raspberry Pi's I2C driver read back
 bytes shifted by one bit. The expected wrong bytes could be computed by hand from PIO's rules (the
@@ -96,20 +96,49 @@ ISR's shift count saturates at 32 while autopush is off), and the chip returned 
 port, not the chip, was wrong: it had missed the `mov isr, null` that Raspberry Pi's current driver
 sends after START for exactly this reason.
 
-## 5. Results (to do: final numbers)
+A second example, which no RTL test could have found: in the first four-lane GDS run, the gate-level
+test read X from a register where the RTL read the FIFO levels. The test's waveform holds every net
+of the netlist, and in it one flop, bit 1 of lane 3's TX FIFO level, was X from power-up to the end.
+The reset was synchronous, and synthesis had merged it into the flop's D logic as
+D = ~((a & A2) | ~(a | e)), where a depends on the flop's own output. During reset A2 = 1 and e = 0,
+so D is 0 whatever the flop holds: the silicon would have reset. A simulator, though, gets X for D
+while a is X. Whether a synchronous reset survives simulation depends on how synthesis shapes the
+logic, so the reset became asynchronous, released on a clock edge by two flops (D10). Each flop now
+resets through its own reset pin, and [flow/gl_xcheck.py](../flow/gl_xcheck.py), the script that
+traced the X, checks that no flop resets any other way and that no net is X after reset.
+
+## 5. Results
 
 | | v1 (one lane) | v1.1 (four lanes) |
 |---|---|---|
-| Standard cells, flip-flops | 17,865, 1,346 | (to do) |
-| Utilization of 8×4 tiles | 19.8% | (to do) |
-| Setup slack at the slow corner (1.08 V, 125 °C), 60 MHz | −4.90 ns | (to do) |
+| Clock | 60 MHz | 40 MHz |
+| Standard cells, flip-flops | 17,865, 1,346 | 43,789, 3,029 |
+| Utilization of 8×4 tiles | 19.8% | 48.8% |
+| Setup slack at the slow corner (1.08 V, 125 °C) | −4.90 ns | +1.41 ns |
+| Setup slack at the typical and fast corners | +3.05 ns (typical) | +9.79 ns (typical), +14.63 ns (fast) |
+| Hold slack, worst of three corners | | +0.15 ns (fast) |
+| Gate-level test | | 15/15 |
+| GDS run | [48963830017](https://github.com/Jhongwe1/nandseq-p/actions/runs/48963830017) | [49143411588](https://github.com/Jhongwe1/nandseq-p/actions/runs/49143411588) |
 
-Why v1 failed timing, and what fixed it (to do: final numbers). The Tiny Tapeout flow repaired setup
-timing only against wire-length estimates made before routing, and never buffered long wires. Before
-routing, v1 had +8.3 ns of slack at the slow corner; after routing, −4.9 ns. The fix has two halves:
-the design (the prefetch and early tick above take the instruction memory's read multiplexer and a
-16-bit compare off the critical path) and the flow (repair after global routing, timing-driven
-placement, long-wire buffering, margins).
+Why v1 failed timing, and what fixed it. v1 had +8.3 ns of setup slack at the slow corner before
+routing and −4.9 ns after. The flow's settings were not the main cause. IHP's sg13cmos5l PDK leaves
+LibreLane's per-layer wire RC empty, so the estimates made during placement and routing take wire
+capacitance from the tech LEF: about half of what OpenRCX, the extractor signoff uses, finds. The
+repair steps worked on wires that were too light. A least-squares fit of each routed net's extracted
+capacitance against its length on each layer ([flow/rc_fit.py](../flow/rc_fit.py), 44,609 nets) put
+the factor at 2.05, the same for short and long nets; resistance matched the LEF within 1.4 %.
+IHP-Open-PDK issue 1282 reports the same gap. With the fitted values the repair saw the real
+problem: four lanes at 60 MHz went from −8.10 to −1.66 ns.
+
+Two more measurements finished the job. IHP's cells allow 2.5 ns of slew, and the repair before
+routing, still seeing short wires, left minimum-size gates on long ones: after routing, one
+`a221oi_1` had 4.9 ns of slew and 4 ns of delay. A 1 ns slew limit fixed that. What remained at 60
+and 50 MHz sat on paths from the host bus registers: the register-read multiplexer, and forced
+instructions through execution into the prefetch and the pins. That is logic depth, not wires, so
+the clock became 40 MHz, which the demo board makes by dividing its 120 MHz by 3; section 8 lists
+the two RTL changes that would bring 50 MHz back. Inside each lane, the prefetched instruction
+register and the early divider tick (section 2) had already taken the instruction memory's read
+multiplexer and a 16-bit compare off the lanes' own critical paths.
 
 ## 6. Protocols demonstrated (to do: grows each week)
 
@@ -135,4 +164,13 @@ happened, with how each step was checked.
 - No FIFO joining, and no RP2350 `MOV RXFIFO[]`.
 - Forced instructions run only on a stopped lane (D5); PIO also allows them on a running state machine.
 - RESTART resets more state than PIO's does (D5).
-- Timing numbers are from the slow corner of the IHP CMOS5L libraries; no silicon exists yet.
+- The clock is 40 MHz. At 50 MHz, paths from the host bus registers miss the slow corner by 1.3 ns:
+  the register-read multiplexer, and forced instructions into the prefetch and the pins. Reading
+  registers one cycle later, and running forced instructions one cycle later, would remove them;
+  the second changes the ISA's timing rules.
+- The setup margin at the slow corner is +1.41 ns, 6 % of the 25 ns period, and the extraction
+  rules are SG13G2's, not yet made for CMOS5L (IHP-Open-PDK issues 1151 and 1237). The typical
+  corner has +9.79 ns.
+- After routing, 19 pins at the slow corner are above the library's 2.5 ns slew limit (the worst
+  3.43 ns); none at the typical and fast corners.
+- Timing numbers are from the IHP CMOS5L libraries; no silicon exists yet.
