@@ -1,21 +1,22 @@
-# NANDseq-P ISA v1.1
+# NANDseq-P ISA v1.2
 
-Status: v1.1, four lanes. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
+Status: v1.2, four lanes and the storage extensions. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
 (`sw/nandseq/iss.py`) and the RTL (`src/`) all implement this page, and the differential test checks
 that the model and the RTL agree on every register, pin and FIFO entry of every lane, every clock cycle.
 Version 0 (the spike) is kept in [isa-v0.md](isa-v0.md) for history.
 
-Scope of v1.1: four lanes that share one 32-word instruction memory, the pins and eight IRQ flags, as
-the four state machines of one RP2040 PIO block do; the register map is PIO's. v1.0 was the same lane
-alone. FIFO joining is still left out. The storage extensions (timeouts, timestamps, CRC, cross-lane
-triggers) come in v1.2; their encodings are reserved here (section 9).
+Scope of v1.2: four lanes that share one 32-word instruction memory, the pins and eight IRQ flags, as
+the four state machines of one RP2040 PIO block do; the register map is PIO's. On top of PIO, the
+storage extensions (section 9): a timestamp, a timeout for `WAIT`, a delayed pulse for cutting power,
+a byte comparator that watches a bus, and a CRC-32C engine. v1.1 was the four lanes alone, v1.0 one
+lane. FIFO joining is still left out.
 
 ## 1. Goals
 
 1. **Flexibility.** A protocol nobody planned for needs a new program, not new silicon.
 2. **Determinism.** Every instruction takes an exact number of lane ticks. A model predicts every pin
    on every cycle, so timing is a property of the program that can be checked on paper and in tests.
-3. **Storage features** for NAND flash (ONFI) and power-loss experiments (v1.2).
+3. **Storage features** for NAND flash (ONFI) and power-loss experiments (section 9).
 4. **Fits 8×4 Tiny Tapeout tiles** with room for several lanes.
 
 ## 2. Compatibility
@@ -29,7 +30,7 @@ because this chip has its own pins (section 4).
 Why this matters: flexibility becomes a measurement instead of a claim. Programs written by other
 people, for another chip, for protocols this design never considered, either run or they do not.
 
-| Feature | v1.1 |
+| Feature | v1.2 |
 |---|---|
 | JMP, WAIT, IN, OUT, PUSH, PULL, MOV, IRQ, SET; side-set; delay | yes, RP2040 semantics |
 | Autopush, autopull, shift directions, thresholds | yes |
@@ -49,6 +50,7 @@ people, for another chip, for protocols this design never considered, either run
 | `OUT_STICKY`, `INLINE_OUT_EN` | no; the fields are ignored |
 | Input synchronizer bypass | no; every input has a 2-flop synchronizer |
 | `SM_RESTART` | different: RESTART resets the whole lane (section 10.2) |
+| Storage extensions: timestamp, `WAIT` timeout, power-cut trigger, bus match, CRC-32C | NANDseq-P only (section 9); PIO programs never reach them |
 
 ## 3. Machine model
 
@@ -81,6 +83,11 @@ Shared by all lanes:
 | Output-enable inversion | 8 | 0 | `PAD_OEINV`, pins 0-7 (section 4) |
 | IRQ flags | 8 | 0 | |
 | Input synchronizer | 2 × 32 | 0 | |
+| Timestamp | 32 | 0 | clock edges since reset (9.1) |
+| `NSCTRL` | 4 | 0 | `WAIT` timeout, one bit per lane (9.2) |
+| Trigger | state, 24-bit counter, `TRIG_*` registers | off, no pin | 9.3 |
+| Match | `MATCH_CTRL`, last strobe level | off | 9.4 |
+| CRC engine | `CRC_CTRL`, 32-bit CRC, a one-byte input stage | off, CRC of nothing | 9.5 |
 
 ## 4. Pins
 
@@ -205,6 +212,9 @@ is a taken `JMP` or writes the PC. A latched instruction that stalls stays latch
 | Several lanes write the same pin level or direction on the same edge | the highest-numbered lane wins; within a lane, side-set wins (5.5) |
 | A lane sets an IRQ flag another lane waits for | the waiting lane sees it on the next tick: one lane's write is never seen by another on the same edge |
 | The host | one register write and one RX pop per edge at most, as the SPI port issues them |
+| The trigger clears its flag while a lane, the match unit or the host sets it | set wins, as for any flag |
+| The trigger and a lane write the trigger's pin | the trigger wins (9.3) |
+| The host writes `CRC` while the engine folds in a byte | the write wins; the byte is lost (9.5) |
 
 ## 6. Encoding
 
@@ -249,7 +259,8 @@ Jump to the address if the condition holds. The delay applies whether or not it 
 
 ### WAIT
 
-Stall until the selected bit equals the polarity.
+Stall until the selected bit equals the polarity. With the lane's timeout on, X is a budget: the
+`WAIT` gives up when it runs out (9.2).
 
 | Source | Bit |
 |---|---|
@@ -262,9 +273,9 @@ Stall until the selected bit equals the polarity.
 
 Shift `n` bits (1-32) of the source into the ISR. The ISR count grows by `n` and saturates at 32.
 
-- Sources: 000 `PINS`, 001 `X`, 010 `Y`, 011 `NULL` (zeros), 101 `STATUS`, 110 `ISR`, 111 `OSR`.
-  100 is reserved (section 9). Both datasheets list 101 as reserved, but the official `pioasm`
-  accepts `in status` and encodes it as 101, so NANDseq-P runs it with `MOV`'s meaning of `STATUS`.
+- Sources: 000 `PINS`, 001 `X`, 010 `Y`, 011 `NULL` (zeros), 100 `TS` (9.1), 101 `STATUS`, 110 `ISR`,
+  111 `OSR`. Both datasheets list 100 and 101 as reserved, but the official `pioasm` accepts
+  `in status` and encodes it as 101, so NANDseq-P runs it with `MOV`'s meaning of `STATUS`.
 - The source's `n` least significant bits are used, in the same order for both shift directions.
 - Shift right (`IN_SHIFTDIR = 1`): `ISR = (ISR >> n) | (data << (32 - n))`. Shift left:
   `ISR = (ISR << n) | data`. With `n = 32`, `ISR = data`.
@@ -305,9 +316,9 @@ Copy the source to the destination, with an optional operation.
 
 - Destinations: 000 `PINS` (OUT pin range), 001 `X`, 010 `Y`, 011 `PINDIRS` (OUT pin range; RP2350),
   100 `EXEC`, 101 `PC`, 110 `ISR` (count becomes 0), 111 `OSR` (count becomes 0).
-- Operations: 00 none, 01 invert (`!` or `~`), 10 bit-reverse (`::`). 11 is reserved (section 9).
-- Sources: 000 `PINS`, 001 `X`, 010 `Y`, 011 `NULL`, 101 `STATUS`, 110 `ISR`, 111 `OSR`. 100 is
-  reserved (section 9).
+- Operations: 00 none, 01 invert (`!` or `~`), 10 bit-reverse (`::`). 11 is reserved (9.6).
+- Sources: 000 `PINS`, 001 `X`, 010 `Y`, 011 `NULL`, 100 `TS` (9.1), 101 `STATUS`, 110 `ISR`,
+  111 `OSR`.
 - `STATUS` is all ones or all zeros: `STATUS_SEL` 0: TX level < `STATUS_N`; 1: RX level < `STATUS_N`;
   2: IRQ flag `STATUS_N` mod 8 is set; 3: always zero.
 - `nop` assembles to `mov y, y`.
@@ -321,7 +332,7 @@ Set or clear one IRQ flag.
 - `clear`: clear the flag; `wait` has no effect.
 - Otherwise set the flag. With `wait`, the instruction then stalls until the flag is 0 again, cleared
   by the host or another lane. The flag is set once, on the first tick.
-- Bit 7 = 1 is reserved (section 9).
+- Bit 7 = 1 is reserved (9.6).
 
 ### SET
 
@@ -353,21 +364,130 @@ pin, bit 1 to the next one, and so on, wrapping after pin 31. Pins outside the r
 | `PUSH` non-blocking into a full FIFO | word lost, ISR and count cleared, `RXSTALL` set |
 | Reserved encoding | a no-op that still side-sets and takes `1 + delay` ticks; sets the sticky `ILLEGAL` bit |
 
-## 9. Reserved encodings and the extension space
+## 9. Storage extensions (v1.2)
 
-Extensions use only encodings that both RP2040 and RP2350 leave reserved, so a PIO program can never
-hit one by accident. In v1.1 each of them is a no-op that sets `ILLEGAL` (section 8). v1.2 assigns them:
+Everything in this section is either a source in an encoding that both RP2040 and RP2350 leave
+reserved, or a unit the host sets up through NANDseq-P's own registers (10.1), which reset to off. A
+PIO program never reaches any of it and runs as before. The units talk to the lanes and to each other
+through the IRQ flags, so a lane fires the power-cut trigger with PIO's own `irq set`, and the bus
+match can fire it with no lane involved.
 
-| Encoding | Planned use (v1.2) |
+### 9.1 TS: the timestamp
+
+`IN` and `MOV` source 100 read TS: a 32-bit count of clock edges since reset, shared by all lanes. An
+instruction reads the count from before the edge it runs on, like every value (5.2), so two
+instructions that run k edges apart read values k apart. TS wraps after 2^32 edges (107 s at 40 MHz).
+RESTART does not change it. The host reads it at `TS` (0x83). `MOV` can invert or bit-reverse it like
+any source.
+
+Use: `in ts, 32` with autopush puts one timestamp in the RX FIFO; two of them around a `WAIT` on a
+NAND's ready pin measure its busy time (tR, tPROG, tBERS) to the clock edge.
+
+### 9.2 WAIT timeout
+
+Bit *n* of `NSCTRL` (0x84) turns on the timeout for lane *n*. Then a `WAIT` uses X as a budget of lane
+ticks. On a tick where the `WAIT` runs:
+
+| Condition | X | Result |
+|---|---|---|
+| holds | any | the `WAIT` completes as without the timeout; X is unchanged |
+| does not hold | 0 | the `WAIT` completes anyway: it has timed out; X stays 0 |
+| does not hold | not 0 | X decreases by 1 and the `WAIT` stalls |
+
+So a `WAIT` stalls for at most X ticks. Afterwards `JMP !X` branches on a timeout, and the starting X
+minus the final X is the number of ticks the `WAIT` stalled. X is also 0 when the condition came true
+on the tick the budget ran out; a program that must tell the two apart tests the pin again. Side-set,
+delay and the flag clear of `WAIT 1 IRQ` (only when the condition holds) are as without the timeout.
+Other stalls (`PULL`, `PUSH`, `IRQ` with wait, autopull) are not affected. A forced `WAIT` that would
+stall is dropped as before (10.3), and X does not change.
+
+Why X: a lane that waits for a device that never answers would hang, and only the host could tell.
+With a budget the program handles the failure itself, and X is already a 32-bit register with a
+decrementer, so the timeout costs no counter.
+
+### 9.3 Trigger: a pulse a set number of cycles after an IRQ flag
+
+The trigger turns an IRQ flag into a pulse on a pin, a set number of clock cycles later. With the pin
+driving a power switch, a lane cuts a device's power at an exact time after a command, for example
+37 µs into a NAND page program. Lanes fire it with PIO's own `irq set`.
+
+| Register | Fields |
 |---|---|
-| `MOV` with op 11 | moves to and from extension registers: timeout, CRC (updated by bits shifted through the ISR or OSR), trigger, match mask |
-| `IN` and `MOV` source 100 | `TS`: a free-running timestamp, to measure tR, tPROG, tBERS |
-| `IRQ` with bit 7 = 1 | cross-lane trigger: fire a pin an exact number of ticks after an event |
-| `SET` destinations 011, 101-111 | spare |
+| `TRIG_CTRL` (0x85) | 0 ARM: a write with 1 arms the trigger, with 0 turns it off; any write restarts it. 6:4 FLAG: the IRQ flag that fires it. 10:8 PIN: 0-6 drive pin 8 + PIN (`uo_out[PIN]`), 7 drives no pin. 11 INVERT: the pin is 0 during the pulse and 1 otherwise. 18:16 STATE, read only: 0 off, 1 armed, 2 delay, 3 pulse, 4 done |
+| `TRIG_DELAY` (0x86) | 23:0 DELAY, in clock cycles |
+| `TRIG_WIDTH` (0x87) | 23:0 WIDTH, in clock cycles; 0 holds the pulse until the host writes `TRIG_CTRL` |
 
-A `WAIT` with a timeout keeps the `WAIT` encoding. The timeout is a lane setting: while a wait stalls,
-a timeout register counts down, and on 0 the wait ends and sets a flag that `JMP` can test. Existing
-programs never enable it, so they still behave the same.
+On each edge, from the state before it:
+
+| State | Condition | Next state |
+|---|---|---|
+| off | | off |
+| armed | flag FLAG is set | delay, counter = DELAY |
+| delay | counter = 0 | pulse, counter = WIDTH; the trigger clears flag FLAG |
+| delay | counter ≠ 0 | delay, counter − 1 |
+| pulse | WIDTH ≠ 0 and counter = 1 | done |
+| pulse | otherwise | pulse, counter − 1 if WIDTH ≠ 0 |
+| done | | done |
+
+A host write to `TRIG_CTRL` wins over all of these. While PIN is not 7 the trigger drives pin
+8 + PIN: active (1, or 0 with INVERT) in the pulse state, inactive otherwise. It wins over lanes that
+write the same pin, and lanes read the level it drives (section 4).
+
+Timing: when a lane's `irq set FLAG` runs on edge E, the flag is set after E, the trigger sees it on
+E + 1, and the pulse starts on edge E + DELAY + 2 and lasts WIDTH cycles. A lane that uses
+`irq wait FLAG` instead stalls until the trigger clears the flag as the pulse starts, and goes on at
+its next tick: the program knows when the cut happened. The trigger fires once per arming, so a
+program that loops cannot cut power twice by mistake. It counts clock cycles, not lane ticks, so its
+resolution (25 ns at 40 MHz) does not depend on any lane's divider; 24 bits reach 0.42 s, longer than
+a block erase.
+
+### 9.4 Match: watch a bus for a byte
+
+The match unit compares the byte on pins 0-7 with a pattern each time a strobe pin changes, and sets
+an IRQ flag on a hit, at the clock rate and with no lane involved. It watches the chip's own bus or,
+with every pin an input, another controller's. Pointed at the trigger's flag, it cuts power a set time
+after the other controller sends a command: for example 10h, NAND's page-program confirm, with CLE
+high at a rising edge of WE#.
+
+`MATCH_CTRL` (0x88): 0 EN; 3:1 FLAG, the IRQ flag to set; 8:4 STROBE, the strobe pin; 9 FALL, 0 for
+rising edges of the strobe and 1 for falling ones; 14:10 QUAL, a qualifier pin; 15 QUAL_LEVEL, the level
+QUAL must have; 23:16 PATTERN; 31:24 MASK, 1 = compare this bit.
+
+On each edge, from the state before it, with the synchronized pins (as lanes see them, section 4):
+
+- the strobe has changed: pin STROBE differs from LAST, and is 1 (or 0 with FALL);
+- pin QUAL equals QUAL_LEVEL (pins 24-31 read 0, so QUAL = 31 with QUAL_LEVEL = 0 always holds);
+- (pins 7:0 XOR PATTERN) AND MASK is 0.
+
+When EN is 1 and all three hold, flag FLAG is set on this edge. On every edge LAST takes the level of
+pin STROBE (with the STROBE field from before the edge), whatever EN is.
+
+The unit sees a strobe change at most one clock period after it happens, together with the data of
+that moment. A bus that pulses its strobe for less than a period, or changes its data less than a
+period after the strobe edge, can be missed: at 40 MHz that is 25 ns, so ONFI timing mode 0 is covered
+when the other controller holds the data at least 25 ns after WE# rises (the minimum, tDH, is 20 ns).
+
+### 9.5 CRC-32C engine
+
+The CRC engine computes the CRC-32C (Castagnoli: the CRC of iSCSI, NVMe/TCP and ext4) of the bytes one
+lane moves over the pins. After a NAND page read the host reads 4 bytes, not the page, to check it.
+
+`CRC_CTRL` (0x89): 0 EN; 2:1 LANE; 3 OUT, 0 for the bytes the lane reads with `IN PINS`, 1 for those
+it writes with `OUT PINS`. `CRC` (0x8A): reads the CRC-32C of the bytes taken since the last write;
+a write sets it, so writing 0 starts a new CRC.
+
+Each time the selected lane completes an `IN` from `PINS` (or, with OUT, an `OUT` to `PINS`), including
+forced and EXEC'd ones, the engine takes the low 8 bits of the data the instruction moved. It holds
+the byte for one edge and folds it into the CRC on the next, so the CRC includes a byte one edge after
+the instruction that moved it. A host write to `CRC` on that edge wins and the byte is lost.
+
+The CRC is the reflected CRC-32C: polynomial 0x1EDC6F41 (0x82F63B78 reflected), bytes taken least
+significant bit first, start value and final XOR 0xFFFFFFFF. The bytes "123456789" give 0xE3069283.
+
+### 9.6 Still reserved
+
+`MOV` op 11, `IRQ` with bit 7 = 1, `SET` destinations 011 and 101-111, `PUSH`/`PULL` with bits 4:0 not
+0, and `WAIT JMPPIN` index 4-31 remain no-ops that set `ILLEGAL` (section 8), for later extensions.
 
 ## 10. Registers, reset and the host
 
@@ -399,9 +519,17 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 53 + 6*n* | SM*n*_ADDR | read only: the PC | 0 |
 | 54 + 6*n* | SM*n*_INSTR | read: the instruction that runs next (the EXEC latch if full, else the word at the PC); write: a forced instruction (10.3) | |
 | 55 + 6*n* | SM*n*_PINCTRL | 31:29 SIDESET_COUNT; 28:26 SET_COUNT; 25:20 OUT_COUNT; 19:15 IN_BASE; 14:10 SIDESET_BASE; 9:5 SET_BASE; 4:0 OUT_BASE | `0x14000000` |
-| 0x80 | ID | read only: `0x4E530101` ("NS", ISA 1.1) | |
+| 0x80 | ID | read only: `0x4E530102` ("NS", ISA 1.2) | |
 | 0x81 | NSDEBUG | sticky, write 1 to clear: 3:0 ILLEGAL; 11:8 FORCE_ERR | 0 |
 | 0x82 | PAD_OEINV | 7:0: invert the output enable of pins 0-7 (section 4) | 0 |
+| 0x83 | TS | read only: the timestamp (9.1) | 0 |
+| 0x84 | NSCTRL | 3:0 WAIT_TIMEOUT, one bit per lane (9.2) | 0 |
+| 0x85 | TRIG_CTRL | 0 ARM; 6:4 FLAG; 10:8 PIN; 11 INVERT; 18:16 STATE, read only (9.3) | `0x00000700` |
+| 0x86 | TRIG_DELAY | 23:0 (9.3) | 0 |
+| 0x87 | TRIG_WIDTH | 23:0; 0 holds the pulse (9.3) | 0 |
+| 0x88 | MATCH_CTRL | 0 EN; 3:1 FLAG; 8:4 STROBE; 9 FALL; 14:10 QUAL; 15 QUAL_LEVEL; 23:16 PATTERN; 31:24 MASK (9.4) | 0 |
+| 0x89 | CRC_CTRL | 0 EN; 2:1 LANE; 3 OUT (9.5) | 0 |
+| 0x8A | CRC | the CRC-32C so far; a write sets it (9.5) | 0 |
 | 0x90 + 8*n* | lane *n* debug, read only | +0 X; +1 Y; +2 ISR; +3 OSR; +4 SHIFTCNT (5:0 ISR count, 13:8 OSR count); +5 STATE (4:0 delay, 8 stalled, 9 EXEC latch full, 31:16 EXEC latch); +6 divider counter | |
 
 Bits and indexes not listed read 0 and ignore writes. The reset values are PIO's. Writing a burst
