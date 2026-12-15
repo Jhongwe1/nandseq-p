@@ -13,7 +13,9 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "//": "NANDseq-P: 62. With ISA v1.2, at 60 detailed routing failed (DRT-0218, a route guide that",
+  "//": "does not reach its pin), and at 58 the slow corner missed setup by 0.049 ns.",
+  "PL_TARGET_DENSITY_PCT": 62,
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
