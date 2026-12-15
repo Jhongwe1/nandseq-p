@@ -212,6 +212,7 @@ is a taken `JMP` or writes the PC. A latched instruction that stalls stays latch
 | Several lanes write the same pin level or direction on the same edge | the highest-numbered lane wins; within a lane, side-set wins (5.5) |
 | A lane sets an IRQ flag another lane waits for | the waiting lane sees it on the next tick: one lane's write is never seen by another on the same edge |
 | The host | one register write and one RX pop per edge at most, as the SPI port issues them |
+| The host forces an instruction, then RESTARTs or enables the lane on the next edge | the forced instruction runs first, on that edge; a RESTART drops it (10.3) |
 | The trigger clears its flag while a lane, the match unit or the host sets it | set wins, as for any flag |
 | The trigger and a lane write the trigger's pin | the trigger wins (9.3) |
 | The host writes `CRC` while the engine folds in a byte | the write wins; the byte is lost (9.5) |
@@ -517,7 +518,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 51 + 6*n* | SM*n*_EXECCTRL | 31 STALLED (read only); 30 SIDE_EN; 29 SIDE_PINDIR; 28:24 JMP_PIN; 16:12 WRAP_TOP; 11:7 WRAP_BOTTOM; 6:5 STATUS_SEL; 4:0 STATUS_N | `0x0001F000` |
 | 52 + 6*n* | SM*n*_SHIFTCTRL | 29:25 PULL_THRESH; 24:20 PUSH_THRESH; 19 OUT_SHIFTDIR; 18 IN_SHIFTDIR; 17 AUTOPULL; 16 AUTOPUSH; 4:0 IN_COUNT | `0x000C0000` |
 | 53 + 6*n* | SM*n*_ADDR | read only: the PC | 0 |
-| 54 + 6*n* | SM*n*_INSTR | read: the instruction that runs next (the EXEC latch if full, else the word at the PC); write: a forced instruction (10.3) | |
+| 54 + 6*n* | SM*n*_INSTR | read: the instruction that runs next (a forced instruction waiting for its edge, else the EXEC latch if full, else the word at the PC); write: a forced instruction (10.3) | |
 | 55 + 6*n* | SM*n*_PINCTRL | 31:29 SIDESET_COUNT; 28:26 SET_COUNT; 25:20 OUT_COUNT; 19:15 IN_BASE; 14:10 SIDESET_BASE; 9:5 SET_BASE; 4:0 OUT_BASE | `0x14000000` |
 | 0x80 | ID | read only: `0x4E530102` ("NS", ISA 1.2) | |
 | 0x81 | NSDEBUG | sticky, write 1 to clear: 3:0 ILLEGAL; 11:8 FORCE_ERR | 0 |
@@ -544,7 +545,8 @@ starts its first SPI frame no earlier than that; the whole-chip tests wait exact
 instruction memory becomes all 0, so a lane that starts too early spins on `JMP 0`.
 
 RESTART returns a lane to its reset state: PC, X, Y, ISR, OSR and their counts, the delay, the stall
-flag, the EXEC latch, the divider and both FIFOs, and it clears the lane's sticky flags. It keeps the
+flag, the EXEC latch, a forced instruction that has not run yet, the divider and both FIFOs, and it
+clears the lane's sticky flags. It keeps the
 configuration, the instruction memory, the pins and the IRQ flags, which other lanes may own, and it
 leaves the other lanes alone. This differs from PIO,
 whose restart keeps PC, X, Y and the OSR: a full reset is easier to reason about, and a forced `JMP`
@@ -558,12 +560,16 @@ every lane output stays 0 (proven: `formal/`, P4).
 ### 10.3 Forced instructions
 
 The host can run one instruction on a stopped lane (EN = 0), for setup: set pin directions, load X,
-jump to an entry point. It runs on the next edge and ignores the divider and its own delay. It
-side-sets. It moves the PC only if it is a taken `JMP` or writes the PC. Afterwards the delay counter and
+jump to an entry point. The lane takes it on the edge of the write and runs it on the next edge
+(D16); the lane is still stopped then, since enabling it would take a second write. It ignores the
+divider and its own delay. It side-sets. It moves the PC only if it is a taken `JMP` or writes the PC. Afterwards the delay counter and
 the stall flag are 0, and the EXEC latch holds a value only if the forced instruction was an EXEC.
 
 A forced instruction that would stall (for example `PULL` with an empty FIFO, or any `IRQ` with
-wait) is dropped with no effect and sets `FORCE_ERR`. So is any forced instruction while the lane runs.
+wait) is dropped with no effect and sets `FORCE_ERR` on the edge it would have run. A forced
+instruction written while the lane runs is dropped on the edge of the write and sets `FORCE_ERR`
+there. A RESTART of the lane on the edge between drops it with no flag, as RESTART discards whatever
+the lane does on its edge (10.2).
 
 ### 10.4 Status flags (FDEBUG and NSDEBUG)
 
@@ -650,6 +656,14 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   is the path that limits the clock. CRC-32C, because NVMe/TCP, iSCSI and ext4 use it, so a host can
   compare against a value it already computes. The host reads it; `MOV` op 11 stays reserved (9.6).
   An LFSR scrambler was considered for the same engine and left out until the layout shows room.
+- **D16** (v1.2, 2026-12-15): a forced instruction runs one edge after its write (10.3). Until v1.2
+  it ran on the edge of the write, so the host bus's data register fed the execute logic directly:
+  in the v1.2 layout that was the slowest path, +0.39 ns at the slow corner at 40 MHz, from
+  `bus_wdata` through about 37 gates to a pin register. That register also has short paths, to every
+  configuration register, so the flow puts hold delay on it, which the long path pays too. Now each
+  lane keeps the word in its own 16-bit register and runs it from there on the next edge, like the
+  EXEC latch. The host cannot see the difference: an SPI frame takes far longer than one edge. The
+  differential test, which writes on consecutive edges, checks the new rule.
 
 ## 13. How this page is checked
 

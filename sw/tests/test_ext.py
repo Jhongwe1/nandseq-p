@@ -142,10 +142,12 @@ def test_9_2_forced_wait_that_would_stall_is_dropped_and_x_kept():
     c.x = 5
     wait = asm.assemble_one(".program f\nwait 1 gpio 20\n").words[0]
     host(c, (isa.reg_sm(0, isa.SM_INSTR), wait))
+    c.step()                                 # a forced instruction runs on the edge after its write
     assert c.x == 5 and c.fdebug & isa.FDEBUG_FORCE_ERR
     c.x = 0
     c.fdebug = 0
     host(c, (isa.reg_sm(0, isa.SM_INSTR), wait))
+    c.step()
     assert c.x == 0 and not c.fdebug         # X = 0: the forced WAIT times out at once
 
 
@@ -324,7 +326,8 @@ def feed_in_pins(c, data, lane=0):
         c.step(uio_ext=b)
         c.step(uio_ext=b)
         c.bus_write(isa.reg_sm(lane, isa.SM_INSTR), IN8)
-        c.step(uio_ext=b)
+        c.step(uio_ext=b)                     # the write
+        c.step(uio_ext=b)                     # the IN runs (10.3)
 
 
 def test_9_5_crc32c_check_value():
@@ -368,7 +371,8 @@ def test_9_5_a_host_write_on_the_fold_edge_wins():
     c.step(uio_ext=0x55)
     c.step(uio_ext=0x55)
     c.bus_write(isa.reg_sm(0, isa.SM_INSTR), IN8)
-    c.step(uio_ext=0x55)                    # the byte is taken
+    c.step(uio_ext=0x55)                    # the write
+    c.step(uio_ext=0x55)                    # the IN runs: the byte is taken
     assert c.crc_valid
     host(c, (isa.REG_CRC, 0))               # ...and lost
     assert c.bus_read(isa.REG_CRC) == 0

@@ -346,20 +346,49 @@ def test_10_2_restart_keeps_config_pins_irq():
 
 def test_10_3_forced_instruction_only_when_stopped():
     c = make("nop\n", en=False)
+    sm_instr = isa.reg_sm(0, isa.SM_INSTR)
     c.force(0xE03F)                              # set x, 31
-    c.step()
-    assert c.x == 31 and c.pc == 0
+    c.step()                                     # the write: taken, not run yet
+    assert c.x == 0 and c.bus_read(sm_instr) == 0xE03F
+    c.step()                                     # it runs on the edge after its write
+    assert c.x == 31 and c.pc == 0 and c.bus_read(sm_instr) == c.imem[0]
     c.force(0x0003)                              # jmp 3
+    c.step()
     c.step()
     assert c.pc == 3
     c.force(0x80A0)                              # pull block: would stall -> dropped
+    c.step()
+    assert not c.fdebug
     c.step()
     assert c.fdebug & isa.FDEBUG_FORCE_ERR and c.pc == 3
     c.en = 1
     c.fdebug = 0
     c.force(0xE021)
-    c.step()
+    c.step()                                     # refused on its write edge, while the lane runs
     assert c.fdebug & isa.FDEBUG_FORCE_ERR and c.x == 31
+    c.step()
+    assert c.x == 31
+
+
+def test_10_3_forced_instruction_runs_before_an_enable_on_the_next_edge():
+    c = make("set x, 1\n", en=False)
+    c.force(0xE03F)                              # set x, 31
+    c.step()
+    c.bus_write(isa.REG_CTRL, isa.ctrl(enable=1))
+    c.step()                                     # the forced SET runs; the lane is enabled
+    assert (c.x, c.en) == (31, 1)
+    c.step()                                     # the first tick
+    assert c.x == 1
+
+
+def test_10_3_restart_on_the_next_edge_drops_the_forced_instruction():
+    c = make("nop\n", en=False, pinctrl=isa.pinctrl(set_count=1, set_base=8))
+    c.force(0xE03F)                              # set x, 31
+    c.step()
+    c.bus_write(isa.REG_CTRL, isa.ctrl(restart=1))
+    c.step()
+    c.step()
+    assert c.x == 0 and not c.force_valid and not c.fdebug
 
 
 # host side (5.8)
@@ -515,6 +544,7 @@ def test_fifo_registers_use_pio_layout():
 def test_force_goes_to_its_own_lane():
     c = block("nop\n", {0: {}, 2: dict(en=False)})
     c.force(0xE03F, lane=2)                      # set x, 31 on stopped lane 2 while lane 0 runs
+    c.step()
     c.step()
     assert c.lanes[2].x == 31 and not c.lanes[0].fdebug
     c.force(0xE03F, lane=0)                      # lane 0 runs: refused

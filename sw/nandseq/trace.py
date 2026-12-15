@@ -15,9 +15,9 @@ LANE_FIELDS = [
     ("en", 1), ("pc", 5), ("delay", 5), ("stalled", 1), ("xv", 1), ("xl", 16),
     ("x", 32), ("y", 32), ("isr", 32), ("ic", 6), ("osr", 32), ("oc", 6), ("div", 16), ("fdebug", 6),
     ("clkdiv", 16), ("execctrl", 31), ("shiftctrl", 32), ("pinctrl", 32), ("ir", 16),
-    ("txl", 3), ("txrd", 2), ("txmem", 128), ("rxl", 3), ("rxrd", 2), ("rxmem", 128),
+    ("txl", 3), ("txrd", 2), ("txmem", 128), ("rxl", 3), ("rxrd", 2), ("rxmem", 128), ("fv", 1), ("fi", 16),
 ]
-LANE_WIDTH = sum(w for _, w in LANE_FIELDS)           # 584
+LANE_WIDTH = sum(w for _, w in LANE_FIELDS)           # 601
 SHARED_FIELDS = [("imem", 512), ("pins", 15), ("dirs", 8), ("oeinv", 8), ("irq", 8)] + [
     # storage extensions (docs/isa.md section 9), as in iss.ext_state
     ("ts", 32), ("nsctrl", 4), ("tctrl", 12), ("tdelay", 24), ("twidth", 24), ("tstate", 3), ("tcnt", 24),
@@ -25,8 +25,8 @@ SHARED_FIELDS = [("imem", 512), ("pins", 15), ("dirs", 8), ("oeinv", 8), ("irq",
 SHARED_WIDTH = sum(w for _, w in SHARED_FIELDS)       # 752
 EXT_ORDER = [name for name, _ in SHARED_FIELDS[5:]]
 
-LANE_ORDER = ["en", "pc", "delay", "stalled", "xv", "xl", "x", "y", "isr", "ic", "osr", "oc", "div",
-              "fdebug", "clkdiv", "execctrl", "shiftctrl", "pinctrl", "txf", "rxf"]
+LANE_ORDER = ["en", "pc", "delay", "stalled", "xv", "xl", "fv", "fi", "x", "y", "isr", "ic", "osr", "oc",
+              "div", "fdebug", "clkdiv", "execctrl", "shiftctrl", "pinctrl", "txf", "rxf"]
 HEX32 = ("x", "y", "isr", "osr", "execctrl", "shiftctrl", "pinctrl")
 
 
@@ -54,6 +54,7 @@ def decode_dbg(value, lanes, uo=None):
         f = _fields(value >> (LANE_WIDTH * k), LANE_FIELDS, LANE_WIDTH)
         rec = {n: f[n] for n in LANE_ORDER if n in f}
         rec["xl"] = f["xl"] if f["xv"] else 0
+        rec["fi"] = f["fi"] if f["fv"] else 0
         rec["txf"] = _fifo(f["txl"], f["txrd"], f["txmem"])
         rec["rxf"] = _fifo(f["rxl"], f["rxrd"], f["rxmem"])
         rec["ir"] = f["ir"]

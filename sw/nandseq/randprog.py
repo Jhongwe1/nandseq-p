@@ -117,6 +117,7 @@ class Scenario:
             n_out = sum(1 for w in self.program if w >> 13 == isa.OP_OUT and (w >> 5) & 7 == 0)
             out = int(r.random() < (n_out + 1) / (n_in + n_out + 2))
             self.ext[isa.REG_CRC_CTRL] = isa.crc_ctrl(en=1, lane=lane, out=out)
+        self.follow = None                                        # a write planned for the next edge
 
     @staticmethod
     def trig_count(r):
@@ -159,7 +160,10 @@ class Scenario:
         ev = []
         lane = r.randrange(self.lanes)
         x = r.random()
-        if x < self.p_push:
+        if self.follow is not None:                    # the edge after a forced instruction (isa.md 10.3)
+            ev.append(self.follow)
+            self.follow = None
+        elif x < self.p_push:
             ev.append(("w", isa.reg_txf(lane), r.choice([r.getrandbits(32), r.getrandbits(8), 0xFFFFFFFF, 0])))
         else:
             x = r.random()
@@ -187,6 +191,14 @@ class Scenario:
                 ev.append(("w", isa.REG_INSTR_MEM0 + r.randrange(32), random_instruction(r, len(self.program))))
             elif x < 0.055 and not (self.en >> lane) & 1:
                 ev.append(("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program))))
+                y = r.random()                         # sometimes a write on the edge it runs on
+                if y < 0.1:
+                    self.follow = self._ctrl(restart=1 << lane)
+                elif y < 0.2:
+                    self.en |= 1 << lane
+                    self.follow = self._ctrl()
+                elif y < 0.3:
+                    self.follow = ("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program)))
             elif x < 0.057:
                 ev.append(("w", isa.reg_sm(lane, isa.SM_INSTR), random_instruction(r, len(self.program))))
             elif x < 0.060:

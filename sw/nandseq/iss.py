@@ -50,7 +50,7 @@ def range_mask(base, count):
 
 
 LANE_STATE = ("pc", "x", "y", "isr", "isr_count", "osr", "osr_count", "delay", "stalled",
-              "exec_valid", "exec_latch")
+              "exec_valid", "exec_latch", "force_valid", "force_word")
 LANE_ATTRS = LANE_STATE + ("div", "txf", "rxf", "fdebug", "en", "clkdiv", "execctrl", "shiftctrl", "pinctrl")
 
 
@@ -75,6 +75,7 @@ class Lane:
         self.delay = 0
         self.stalled = 0
         self.exec_valid, self.exec_latch = 0, 0
+        self.force_valid, self.force_word = 0, 0     # a forced instruction waiting for its edge (10.3)
         self.div = 0
         self.txf = deque()
         self.rxf = deque()
@@ -185,6 +186,8 @@ class Core:
             if r == isa.SM_ADDR:
                 return l.pc
             if r == isa.SM_INSTR:
+                if l.force_valid:
+                    return l.force_word
                 return l.exec_latch if l.exec_valid else self.imem[l.pc]
             return l.pinctrl
         if index == isa.REG_ID:
@@ -293,11 +296,17 @@ class Core:
             if not (restart_mask >> k) & 1:
                 if tick:
                     self._tick(lane, c, out)
+                if lane.force_valid:
+                    # section 10.3: written on the edge before, runs now. The lane is still stopped:
+                    # enabling it would have been a second write on that edge.
+                    assert not tick, "a forced instruction runs on a stopped lane"
+                    self._run(lane, c, out, lane.force_word, forced=True)
+                    out.force_valid = 0
                 if windex == isa.reg_sm(k, isa.SM_INSTR):
                     if lane.en:
                         out.fdebug |= FDEBUG_FORCE_ERR       # section 10.3: dropped while the lane runs
                     else:
-                        self._run(lane, c, out, wvalue & 0xFFFF, forced=True)
+                        out.force_valid, out.force_word = 1, wvalue & 0xFFFF
             outs.append((out, div_n))
 
         # ---------------- commit: lanes in order, so a higher lane wins a pin (section 5.8)
@@ -771,6 +780,7 @@ def lane_state(lane):
     return {
         "en": lane.en, "pc": lane.pc, "delay": lane.delay, "stalled": lane.stalled,
         "xv": lane.exec_valid, "xl": lane.exec_latch if lane.exec_valid else 0,
+        "fv": lane.force_valid, "fi": lane.force_word if lane.force_valid else 0,
         "x": lane.x, "y": lane.y, "isr": lane.isr, "ic": lane.isr_count,
         "osr": lane.osr, "oc": lane.osr_count, "div": lane.div, "fdebug": lane.fdebug,
         "clkdiv": lane.clkdiv >> 16, "execctrl": lane.execctrl, "shiftctrl": lane.shiftctrl,

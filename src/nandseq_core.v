@@ -43,7 +43,7 @@ module nandseq_core #(
     output wire [6:0]  uo_lane,
 
     // whole state, for the differential test only (unused on the chip)
-    output wire [752 + 584 * LANES - 1:0] dbg_state
+    output wire [752 + 601 * LANES - 1:0] dbg_state
 );
 
   localparam [7:0] REG_CTRL = 8'd0, REG_FSTAT = 8'd1, REG_FDEBUG = 8'd2, REG_FLEVEL = 8'd3,
@@ -131,7 +131,7 @@ module nandseq_core #(
   wire [2:0]  l_txl [0:LANES-1], l_rxl [0:LANES-1];
   wire [31:0] l_rxhead [0:LANES-1];
   wire [5:0]  l_fd [0:LANES-1];
-  wire [583:0] l_dbg [0:LANES-1];
+  wire [600:0] l_dbg [0:LANES-1];
   wire        l_tap_in [0:LANES-1], l_tap_out [0:LANES-1];
   wire [7:0]  l_tap_byte [0:LANES-1];
 
@@ -393,10 +393,10 @@ module nandseq_core #(
   // ------------------------------------------------- differential-test view
   generate
     for (g = 0; g < LANES; g = g + 1) begin : dbg
-      assign dbg_state[584 * g +: 584] = l_dbg[g];
+      assign dbg_state[601 * g +: 601] = l_dbg[g];
     end
   endgenerate
-  assign dbg_state[584 * LANES +: 752] = {imem_flat, pins_q, dirs_q, oeinv_q, irq_q, ts_q, nsctrl_q,
+  assign dbg_state[601 * LANES +: 752] = {imem_flat, pins_q, dirs_q, oeinv_q, irq_q, ts_q, nsctrl_q,
                                           trig_ctrl_q, trig_delay_q, trig_width_q, trig_state_q,
                                           trig_cnt_q, match_ctrl_q, match_last_q, crc_ctrl_q, crc_q,
                                           crc_valid_q, crc_byte_q};

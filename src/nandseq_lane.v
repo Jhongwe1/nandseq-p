@@ -97,7 +97,7 @@ module nandseq_lane #(
     output wire [5:0]  fdebug,
 
     // whole state, for the differential test only (unused on the chip)
-    output wire [583:0] dbg_state
+    output wire [600:0] dbg_state
 );
 
   localparam [2:0] OP_JMP = 3'd0, OP_WAIT = 3'd1, OP_IN = 3'd2, OP_OUT = 3'd3,
@@ -143,6 +143,8 @@ module nandseq_lane #(
   reg        stalled_q;
   reg        xv_q;                // EXEC latch holds an instruction
   reg [15:0] xl_q;
+  reg        fv_q;                // a forced instruction, written on the edge before, runs now (10.3)
+  reg [15:0] fi_q;
   reg [15:0] div_q;
   reg        tick_q;              // a lane tick on this edge (5.1), see the header
   reg [5:0]  fdebug_q;
@@ -199,11 +201,14 @@ module nandseq_lane #(
   reg        stalled_n, xv_n;
   reg [15:0] xl_n;
 
-  // instruction select (5.2); forced instructions only on a stopped lane (10.3)
-  wire        force_valid = force_we && !en_q;
+  // instruction select (5.2). A forced instruction is accepted only on a stopped lane and runs on
+  // the edge after its write (10.3), from fi_q: the host's bus is not in front of the execute logic.
+  // The lane is still stopped on that edge, since a host write that enables it would be a second
+  // write on the first edge, so there is no tick to compete with.
+  wire        force_valid = fv_q;
   wire        exec_now    = force_valid || (tick_q && delay_q == 5'd0);
   wire        from_exec   = !force_valid && xv_q;
-  wire [15:0] instr       = force_valid ? wdata[15:0] : (xv_q ? xl_q : ir_q);
+  wire [15:0] instr       = force_valid ? fi_q : (xv_q ? xl_q : ir_q);
   wire        first       = force_valid || !stalled_q;
 
   wire [2:0]  op = instr[15:13];
@@ -630,6 +635,8 @@ module nandseq_lane #(
       div_q       <= 16'd0;
       fdebug_q    <= 6'd0;
       ir_q        <= 16'd0;          // the memory resets to 0 and PC to 0
+      fv_q        <= 1'b0;
+      fi_q        <= 16'd0;
     end else begin
       en_q     <= en_next;
       clkdiv_q <= clkdiv_next;
@@ -640,6 +647,8 @@ module nandseq_lane #(
       div_q    <= div_next;
       fdebug_q <= restart ? 6'd0 : ((fdebug_q | lane_fd | fd_host) & ~fdebug_clr);
       ir_q     <= fetch_data;
+      fv_q     <= force_we && !en_q;
+      if (force_we && !en_q) fi_q <= wdata[15:0];
     end
   end
 
@@ -692,7 +701,7 @@ module nandseq_lane #(
   assign shiftctrl_reg = shiftctrl_q;
   assign pinctrl_reg   = pinctrl_q;
   assign pc            = pc_q;
-  assign instr_reg     = xv_q ? xl_q : ir_q;
+  assign instr_reg     = fv_q ? fi_q : (xv_q ? xl_q : ir_q);
   assign ir            = ir_q;
   assign x             = x_q;
   assign y             = y_q;
@@ -707,7 +716,7 @@ module nandseq_lane #(
 
   assign dbg_state = {en_q, pc_q, delay_q, stalled_q, xv_q, xl_q, x_q, y_q, isr_q, isr_cnt_q, osr_q,
                       osr_cnt_q, div_q, fdebug_q, clkdiv_q, execctrl_q, shiftctrl_q, pinctrl_q, ir_q,
-                      txf_level, txf_rd, txf_store, rxf_level, rxf_rd, rxf_store};
+                      txf_level, txf_rd, txf_store, rxf_level, rxf_rd, rxf_store, fv_q, fi_q};
 
   wire _unused = &{1'b0, rxf_full_w};
 

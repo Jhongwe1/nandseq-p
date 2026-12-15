@@ -32,7 +32,7 @@ module tt_um_jhongwe1_nandseq #(
   wire [1:0]  rx_lane;
   wire [3:0]  rx_nonempty;
   wire [6:0]  uo_lane;
-  wire [752 + 584 * LANES - 1:0] dbg_state;
+  wire [752 + 601 * LANES - 1:0] dbg_state;
 
   // Reset (docs/isa.md 10.2). rst_n comes from the demo board's microcontroller and is not in
   // step with clk. It clears every flop at once through the flops' asynchronous reset pins, and
