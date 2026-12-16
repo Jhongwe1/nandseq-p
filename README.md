@@ -6,43 +6,47 @@ A programmable protocol sequencer ASIC for Tiny Tapeout (IHP 130 nm CMOS5L, 8×4
 [Jane Street protocol-emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 Small deterministic cores, called lanes, run programs that a host loads at run time. The instruction
 set is Raspberry Pi's RP2040 PIO instruction set, so PIO programs written by other people run
-unchanged; storage features for NAND flash and power-loss experiments come next, in encodings PIO
-leaves reserved. Part of [ssdFW](https://github.com/Jhongwe1/ssdFW).
+unchanged; storage features for NAND flash and power-loss experiments sit where no PIO program can
+reach them by accident. Part of [ssdFW](https://github.com/Jhongwe1/ssdFW).
 
-**Status: ISA v1.1, four lanes at 40 MHz.** Every RP2040 PIO instruction, side-set, autopush and
-autopull, wrap, EXEC, plus three RP2350 additions. Four lanes share one 32-word instruction memory,
-the pins and eight IRQ flags, behind PIO's register map. Raspberry Pi's own `uart_tx`, `uart_rx`,
+**Status: ISA v1.2, four lanes and the storage extensions at 40 MHz.** Every RP2040 PIO instruction,
+side-set, autopush and autopull, wrap, EXEC, plus three RP2350 additions. Four lanes share one 32-word
+instruction memory, the pins and eight IRQ flags, behind PIO's register map. The storage extensions
+([docs/isa.md](docs/isa.md) section 9): a timestamp, a timeout for `WAIT`, a trigger that pulses a
+pin a set number of clock cycles after an IRQ flag (to cut a device's power), a match unit that
+watches a bus for a byte, and a CRC-32C engine. Raspberry Pi's own `uart_tx`, `uart_rx`,
 `spi_cpha0`, `spi_cpha1` and `i2c` programs run unchanged in the tests, several at once on different
-lanes. Next: the NAND (ONFI) features.
+lanes, and `programs/onfi.pio` drives a NAND flash model that checks every ONFI timing mode 0
+parameter on every edge.
 
 ## How it is checked
 
-Results from CI run [49143411678](https://github.com/Jhongwe1/nandseq-p/actions/runs/49143411678) and GDS
-run [49143411588](https://github.com/Jhongwe1/nandseq-p/actions/runs/49143411588) (commit `7f430cb`).
+Results from CI run [49624013266](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013266) and GDS
+run [49624013140](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013140) (commit `f2c2dad`).
 
 | Check | What | Result |
 |---|---|---|
-| Differential test | random programs, configuration, pins and host traffic on all four lanes; RTL and Python model compared on every register, pin and FIFO entry, every cycle | 200 seeds, 307,341 cycles, 0 differences. CI also runs 2,000 new seeds every night |
-| Mutation test | 15 known bugs put into the model one at a time; the differential test must catch each | 15/15 caught |
-| Formal proofs | five properties proven by k-induction with SymbiYosys, each with a cover task that shows it is not vacuous ([formal/](formal)) | 4/4 proofs pass |
-| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 100 and 400 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model | 15/15 on the RTL, 15/15 on the gate-level netlist |
-| Unit tests | assembler (every encoding; 26 pico-examples files assemble), model (every rule in the ISA), the datasheet's demo frames | 130/130 |
+| Differential test | random programs, configuration, pins and host traffic on all four lanes, and random settings of the storage extensions; RTL and Python model compared on every register, pin and FIFO entry and every extension's state, every cycle | 200 seeds, 308,039 cycles, 0 differences. CI also runs 2,000 new seeds every night |
+| Mutation test | 25 known bugs put into the model one at a time; the differential test must catch each | 25/25 caught |
+| Formal proofs | six properties proven by k-induction with SymbiYosys, each with a cover task that shows it is not vacuous ([formal/](formal)) | 4/4 proofs pass |
+| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 100 and 400 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model; ONFI NAND flash: READ ID, the parameter page, PROGRAM with a power cut at three delays, ERASE, status polling, busy times measured with the timestamp, a `WAIT` timeout, and a power cut on another controller's command | 23/23 on the RTL, 23/23 on the gate-level netlist |
+| Unit tests | assembler (every encoding; 26 pico-examples files assemble), model (every rule in the ISA), the NAND model (each timing violation caught alone), the datasheet's demo frames | 203/203 |
 | Lint | Verilator `-Wall`, with four lanes and with two | 0 warnings |
-| Physical design | LibreLane on IHP sg13cmos5l at 40 MHz, with the wire RC, slew limit and margins in `src/config.json` (why: [flow/](flow)) | DRC, LVS, antenna and precheck clean. Setup slack +1.41 ns at the slow corner (1.08 V, 125 °C), +9.79 ns typical, +14.63 ns fast; hold +0.15 ns at worst. 43,789 cells (3,029 flip-flops), 48.8% of the 8×4 tiles |
+| Physical design | LibreLane on IHP sg13cmos5l at 40 MHz, with the wire RC, slew limit, margins and placement density in `src/config.json`, each with its reason there (the wire RC: [flow/](flow)) | DRC, LVS, antenna and precheck clean. Setup slack +1.19 ns at the slow corner (1.08 V, 125 °C), +9.54 ns typical, +14.50 ns fast; hold +0.11 ns at worst. 45,072 cells (3,294 flip-flops), 51.9% of the 8×4 tiles |
 
 ## Map
 
 | Path | What it is |
 |---|---|
-| [docs/isa.md](docs/isa.md) | The ISA v1.1 contract: state, cycle timing, every instruction, the rules between lanes, boundary cases, reserved encodings |
+| [docs/isa.md](docs/isa.md) | The ISA v1.2 contract: state, cycle timing, every instruction, the rules between lanes, the storage extensions, boundary cases, reserved encodings |
 | [docs/info.md](docs/info.md) | Datasheet: pins, host SPI protocol, the clock, how to test |
 | [docs/writeup.md](docs/writeup.md) | The competition write-up |
 | [docs/ai-usage.md](docs/ai-usage.md) | How AI tools were used, as the competition asks |
 | [src/](src) | RTL: `project.v` (top), `nandseq_core.v`, `nandseq_lane.v`, `nandseq_host_spi.v`, `nandseq_fifo.v`; `config.json` for the flow |
-| [sw/nandseq/](sw/nandseq) | `asm.py` (pioasm-compatible assembler), `iss.py` (cycle-accurate model), `host.py` (SPI frames), `randprog.py`, `trace.py` |
-| [programs/](programs) | Example programs (Raspberry Pi pico-examples, unchanged) |
-| [test/](test) | whole-chip cocotb tests; `lane/` differential test; `mutation/` checker check; `corpus/` pico-examples |
-| [formal/](formal) | SymbiYosys proofs of five properties |
+| [sw/nandseq/](sw/nandseq) | `asm.py` (pioasm-compatible assembler), `iss.py` (cycle-accurate model), `host.py` (SPI frames), `onfi.py` (ONFI NAND flash model that checks every timing), `randprog.py`, `trace.py` |
+| [programs/](programs) | Example programs: Raspberry Pi's pico-examples, unchanged, and `onfi.pio` for ONFI NAND flash |
+| [test/](test) | whole-chip cocotb tests (`test_onfi.py`: the NAND flows, with `nand_model.py` putting the NAND model on the chip's pins); `lane/` differential test; `mutation/` checker check; `corpus/` pico-examples |
+| [formal/](formal) | SymbiYosys proofs of six properties |
 | [flow/](flow) | `rc_fit.py`: fits the wire RC that the flow's estimates use to the extracted parasitics |
 
 Run everything locally with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build):
