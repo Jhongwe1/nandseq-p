@@ -7,6 +7,12 @@ What is here:
 - [gl_xcheck.py](gl_xcheck.py) checks a gate-level netlist and its simulation for X: what drives every
   flop's reset pin, which nets still hold X at a given time, and, for an X flop, the logic behind its
   D input.
+- [figures.py](figures.py), with [wave_svg.py](wave_svg.py), draws the write-up's waveform figures
+  (`docs/figures/`) from the whole-chip tests: each test runs alone with only the chip's pins in the
+  waveform (`+dump_top` in `test/tb.v`), and the window to draw is found from the pins.
+- [area.py](area.py) estimates where the area goes, with Yosys and IHP's typical-corner library: the
+  chip with 1 to 4 lanes, one lane split into parts, and two parts alone. These are synthesis
+  estimates for comparing parts, not the routed design's numbers.
 
 The GDS itself is built by the Tiny Tapeout GitHub Action, not by anything in this folder.
 

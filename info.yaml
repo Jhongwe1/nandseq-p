@@ -3,7 +3,7 @@ project:
   title:        "NANDseq-P"      # Project title
   author:       "Chung-Wei Lan"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Programmable protocol and NAND sequencer, PIO-compatible (ISA v1.1: four lanes, SPI-loaded)"      # One line description of what your project does
+  description:  "Programmable protocol and NAND sequencer, PIO-compatible (ISA v1.2: four lanes, storage extensions, SPI-loaded)"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     40000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -30,31 +30,31 @@ pinout:
   ui[0]: "HOST_SCK"
   ui[1]: "HOST_MOSI"
   ui[2]: "HOST_CS_N"
-  ui[3]: "LANE_IN3"
-  ui[4]: "LANE_IN4"
-  ui[5]: "LANE_IN5"
-  ui[6]: "LANE_IN6"
-  ui[7]: "LANE_IN7"
+  ui[3]: "LANE_IN3 (ONFI R/B# in the demo)"
+  ui[4]: "LANE_IN4 (another controller's CLE, when watching a bus)"
+  ui[5]: "LANE_IN5 (another controller's ALE, when watching a bus)"
+  ui[6]: "LANE_IN6 (another controller's WE#, when watching a bus)"
+  ui[7]: "LANE_IN7 (another controller's RE#, when watching a bus)"
 
   # Outputs
-  uo[0]: "LANE_OUT0 (UART TX in the demo)"
-  uo[1]: "LANE_OUT1"
-  uo[2]: "LANE_OUT2"
-  uo[3]: "LANE_OUT3"
-  uo[4]: "LANE_OUT4"
-  uo[5]: "LANE_OUT5"
-  uo[6]: "LANE_OUT6"
+  uo[0]: "LANE_OUT0 (UART TX or ONFI CLE in the demos)"
+  uo[1]: "LANE_OUT1 (ONFI ALE)"
+  uo[2]: "LANE_OUT2 (ONFI WE#)"
+  uo[3]: "LANE_OUT3 (ONFI RE#)"
+  uo[4]: "LANE_OUT4 (ONFI CE#)"
+  uo[5]: "LANE_OUT5 (ONFI WP#)"
+  uo[6]: "LANE_OUT6 (power-cut trigger in the demo)"
   uo[7]: "HOST_MISO"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "LANE_IO0 (ONFI DQ0)"
+  uio[1]: "LANE_IO1 (ONFI DQ1)"
+  uio[2]: "LANE_IO2 (ONFI DQ2, I2C SDA)"
+  uio[3]: "LANE_IO3 (ONFI DQ3, I2C SCL)"
+  uio[4]: "LANE_IO4 (ONFI DQ4)"
+  uio[5]: "LANE_IO5 (ONFI DQ5)"
+  uio[6]: "LANE_IO6 (ONFI DQ6)"
+  uio[7]: "LANE_IO7 (ONFI DQ7)"
 
 # Do not change!
 yaml_version: 6

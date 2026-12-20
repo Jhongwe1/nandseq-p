@@ -7,9 +7,12 @@
 module tb ();
 
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
+  // With the plusarg +dump_top only the chip's pins (this module's signals): flow/figures.py uses
+  // that, as a whole-design dump of a long test converts to a VCD of about 1 GB.
   initial begin
     $dumpfile("tb.fst");
-    $dumpvars(0, tb);
+    if ($test$plusargs("dump_top")) $dumpvars(1, tb);
+    else $dumpvars(0, tb);
     #1;
   end
 

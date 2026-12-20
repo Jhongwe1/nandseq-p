@@ -1,4 +1,4 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
 # NANDseq-P
 
@@ -19,6 +19,32 @@ watches a bus for a byte, and a CRC-32C engine. Raspberry Pi's own `uart_tx`, `u
 lanes, and `programs/onfi.pio` drives a NAND flash model that checks every ONFI timing mode 0
 parameter on every edge.
 
+The RTL is frozen for the competition at `v1.2-rc1`. From there it changes only to fix a bug, and
+each fix comes with a test that fails before it.
+
+## Quick start
+
+You need Icarus Verilog, and Python 3.11 with cocotb 2.1 and pytest. Either:
+
+- on Ubuntu or Debian, as CI does: `sudo apt-get install -y iverilog`, then
+  `pip install -r test/requirements.txt`; or
+- on any system: unpack [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build/releases) and
+  `source <oss-cad-suite>/environment`. It brings Icarus Verilog, Verilator, Yosys, SymbiYosys and a
+  Python with cocotb and pytest.
+
+Then:
+
+```sh
+git clone https://github.com/Jhongwe1/nandseq-p && cd nandseq-p
+(cd sw && python3 -m pytest -q tests)                  # 203 unit tests, a few seconds
+cd test && make -B COCOTB_TESTCASE=test_uart_tx_fast   # one test through the chip's pins: UART
+```
+
+The test prints `TESTS=1 PASS=1 FAIL=0`. `make -B` alone runs all 23 whole-chip tests in about three
+minutes, and `test/tb.fst` is the waveform (open it with GTKWave or Surfer). To run your own PIO
+program, assemble it with `python3 -m nandseq.asm <file>` (from `sw/`) and load it the way
+[test/test.py](test/test.py) does.
+
 ## How it is checked
 
 Results from CI run [49624013266](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013266) and GDS
@@ -29,7 +55,7 @@ run [49624013140](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013140
 | Differential test | random programs, configuration, pins and host traffic on all four lanes, and random settings of the storage extensions; RTL and Python model compared on every register, pin and FIFO entry and every extension's state, every cycle | 200 seeds, 308,039 cycles, 0 differences. CI also runs 2,000 new seeds every night |
 | Mutation test | 25 known bugs put into the model one at a time; the differential test must catch each | 25/25 caught |
 | Formal proofs | six properties proven by k-induction with SymbiYosys, each with a cover task that shows it is not vacuous ([formal/](formal)) | 4/4 proofs pass |
-| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 100 and 400 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model; ONFI NAND flash: READ ID, the parameter page, PROGRAM with a power cut at three delays, ERASE, status polling, busy times measured with the timestamp, a `WAIT` timeout, and a power cut on another controller's command | 23/23 on the RTL, 23/23 on the gate-level netlist |
+| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 96.2 and 312.5 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model; ONFI NAND flash: READ ID, the parameter page, PROGRAM with a power cut at three delays, ERASE, status polling, busy times measured with the timestamp, a `WAIT` timeout, and a power cut on another controller's command | 23/23 on the RTL, 23/23 on the gate-level netlist |
 | Unit tests | assembler (every encoding; 26 pico-examples files assemble), model (every rule in the ISA), the NAND model (each timing violation caught alone), the datasheet's demo frames | 203/203 |
 | Lint | Verilator `-Wall`, with four lanes and with two | 0 warnings |
 | Physical design | LibreLane on IHP sg13cmos5l at 40 MHz, with the wire RC, slew limit, margins and placement density in `src/config.json`, each with its reason there (the wire RC: [flow/](flow)) | DRC, LVS, antenna and precheck clean. Setup slack +1.19 ns at the slow corner (1.08 V, 125 °C), +9.54 ns typical, +14.50 ns fast; hold +0.11 ns at worst. 45,072 cells (3,294 flip-flops), 51.9% of the 8×4 tiles |
@@ -47,9 +73,9 @@ run [49624013140](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013140
 | [programs/](programs) | Example programs: Raspberry Pi's pico-examples, unchanged, and `onfi.pio` for ONFI NAND flash |
 | [test/](test) | whole-chip cocotb tests (`test_onfi.py`: the NAND flows, with `nand_model.py` putting the NAND model on the chip's pins); `lane/` differential test; `mutation/` checker check; `corpus/` pico-examples |
 | [formal/](formal) | SymbiYosys proofs of six properties |
-| [flow/](flow) | `rc_fit.py`: fits the wire RC that the flow's estimates use to the extracted parasitics |
+| [flow/](flow) | `rc_fit.py`: fits the wire RC that the flow's estimates use to the extracted parasitics; `gl_xcheck.py`: the gate-level X check; `figures.py`, `area.py`: the write-up's waveform figures and area estimates |
 
-Run everything locally with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build):
+Every check that CI runs, locally, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build):
 
 ```sh
 source <oss-cad-suite>/environment
