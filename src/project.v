@@ -2,7 +2,8 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P top level, ISA v1.2 with four lanes (docs/isa.md, docs/info.md).
+ * NANDseq-P top level, ISA v1.2 with four lanes (docs/isa.md, docs/info.md), and the v2 draft's
+ * data plane (nandseq_dp.v): BUF, an SRAM the host reads and writes.
  *
  * Pins
  *   ui_in[0]  HOST_SCK    ui_in[1]  HOST_MOSI    ui_in[2]  HOST_CS_N
@@ -14,7 +15,8 @@
 `default_nettype none
 
 module tt_um_jhongwe1_nandseq #(
-    parameter integer LANES = 4
+    parameter integer LANES  = 4,
+    parameter integer BUF_AW = 10     // BUF: 10 = 1024 words, 9 = 512, 0 = none (v1.2)
 ) (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
@@ -33,6 +35,9 @@ module tt_um_jhongwe1_nandseq #(
   wire [3:0]  rx_nonempty;
   wire [6:0]  uo_lane;
   wire [752 + 601 * LANES - 1:0] dbg_state;
+  wire        hb_req, hb_we;
+  wire [9:0]  hb_addr;
+  wire [31:0] hb_wdata, hb_rdata;
 
   // Reset (docs/isa.md 10.2). rst_n comes from the demo board's microcontroller and is not in
   // step with clk. It clears every flop at once through the flops' asynchronous reset pins, and
@@ -56,7 +61,13 @@ module tt_um_jhongwe1_nandseq #(
       .sck_in(ui_in[0]), .mosi_in(ui_in[1]), .cs_n_in(ui_in[2]), .miso(miso),
       .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
       .bus_rdata(bus_rdata), .rx_pop(rx_pop), .rx_under(rx_under), .rx_lane(rx_lane),
-      .rx_nonempty(rx_nonempty), .status(status)
+      .rx_nonempty(rx_nonempty), .status(status),
+      .hb_req(hb_req), .hb_we(hb_we), .hb_addr(hb_addr), .hb_wdata(hb_wdata), .hb_rdata(hb_rdata)
+  );
+
+  nandseq_dp #(.BUF_AW(BUF_AW)) dp (
+      .clk(clk), .rst_n(rst_core_n),
+      .hb_req(hb_req), .hb_we(hb_we), .hb_addr(hb_addr), .hb_wdata(hb_wdata), .hb_rdata(hb_rdata)
   );
 
   nandseq_core #(.LANES(LANES)) core (

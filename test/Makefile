@@ -6,7 +6,13 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v
+PROJECT_SOURCES = project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v sram_bb.v
+
+# IHP's behavioural models of the SRAM macros BUF can use (from the PDK's sg13cmos5l_sram/verilog),
+# for RTL and gate-level simulation; SIM keeps src/sram_bb.v's black boxes out.
+SRAM_MODEL = $(addprefix $(PWD)/sram_model/,RM_IHPSG13_1P_1024x32_c2_bm_bist.v RM_IHPSG13_1P_512x32_c2_bm_bist.v RM_IHPSG13_1P_core_behavioral_bm_bist.v)
+VERILOG_SOURCES += $(SRAM_MODEL)
+COMPILE_ARGS += -DSIM
 
 ifneq ($(GATES),yes)
 

@@ -73,6 +73,51 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
+  "//": "NANDseq-P v2 draft: BUF, an IHP SRAM macro (src/nandseq_dp.v), integrated as in Tiny Tapeout's",
+  "//": "ttihp-cmos5l-sram-example (Apache-2.0). The step Project.ExtendPowerStripes",
+  "//": "(librelane_plugin_sram_pdn.py, odb_stripes.py) runs after the PDN generator and puts the tile's",
+  "//": "Metal4 stripes on the macro's power columns.",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+  },
+
+  "//": "The tile's pins are all on its top edge, near the left. The macro sits at the bottom left,",
+  "//": "flipped (FS) so that its pins face up, towards the logic and the tile's pins; x = 3.36 puts its",
+  "//": "power columns under the PDN stripes (PDN_V* below). The instance name is the one yosys gives",
+  "//": "after flattening (nandseq_dp.v). For 512 words, the views of RM_IHPSG13_1P_512x32_c2_bm_bist.",
+  "MACROS": {
+    "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
+      "instances": {
+        "dp.g_buf.g_mem.sram": { "location": [3.36, 3.78], "orientation": "FS" }
+      },
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
+      "lib": {
+        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x32_c2_bm_bist_slow_1p08V_125C.lib"]
+      }
+    }
+  },
+
+  "//": "The macro has two supply rails (VDD!, VDDARRAY!) and one ground rail (VSS!). pdngen leaves it",
+  "//": "to the stripe step (src/pdn_cfg.tcl) and checks it before the step runs, so its errors are",
+  "//": "expected; the IR drop report and LVS check the result.",
+  "PDN_MACRO_CONNECTIONS": [
+    "dp.g_buf.g_mem.sram VPWR VGND VDD! VSS!",
+    "dp.g_buf.g_mem.sram VPWR VGND VDDARRAY! VSS!"
+  ],
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
+  "ERROR_ON_PDN_VIOLATIONS": 0,
+
+  "//": "Magic DRC flags many errors inside the macro, and extracts it from its LEF abstract, where the",
+  "//": "stripes over its Metal4 obstruction look like overlaps. The Tiny Tapeout precheck runs KLayout's",
+  "//": "full DRC deck on the final GDS instead.",
+  "RUN_MAGIC_DRC": 0,
+  "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
@@ -100,8 +145,12 @@
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
 
-  "PDN_VPITCH": 50.0,
+  "//": "NANDseq-P v2 draft: the stripes match the SRAM's Metal4 power columns, as in the SRAM example:",
+  "//": "44.96 = 4 x 11.24 um column pitch; 2.1 + 3.52 = 5.62 um from VPWR to VGND as in the macro.",
+  "PDN_VPITCH": 44.96,
   "PDN_VWIDTH": 2.1,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 6.15,
 
   "//": "Clock",
   "RUN_CTS": 1,

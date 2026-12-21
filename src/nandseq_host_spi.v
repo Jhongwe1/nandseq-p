@@ -23,6 +23,11 @@
  *   0x07 READ_REG     index; MISO returns 4 bytes per register, the index auto-increments.
  *                     Reading RXFn pops it, as RXF_POP32 does
  *   0x08 FORCE        lane, hi, lo: run this instruction on the stopped lane (a write to SMn_INSTR)
+ *   0x09 BUF_WRITE    address (2 bytes, MSB first), then 4 bytes (MSB first) per BUF word; the
+ *                     address auto-increments and wraps at the end of BUF (v2 draft, nandseq_dp.v)
+ *   0x0A BUF_READ     address (2 bytes), one dummy byte, then 4 dummy bytes per word: MISO returns
+ *                     the BUF words from the address on, MSB first. The dummy byte gives the first
+ *                     read time; each later word is read while the one before it goes out
  * MISO sends the status byte during every byte that returns no data: RX not empty for lanes
  * 3..0, then TX full for lanes 3..0.
  */
@@ -47,18 +52,26 @@ module nandseq_host_spi (
     output reg         rx_under,
     output reg  [1:0]  rx_lane,       // valid with rx_pop and rx_under
     input  wire [3:0]  rx_nonempty,
-    input  wire [7:0]  status
+    input  wire [7:0]  status,
+
+    output reg         hb_req,        // BUF access strobe (nandseq_dp.v)
+    output reg         hb_we,
+    output reg  [9:0]  hb_addr,
+    output reg  [31:0] hb_wdata,
+    input  wire [31:0] hb_rdata       // the word of the last BUF read
 );
 
   localparam [7:0] CMD_WRITE_IMEM = 8'h01, CMD_TXF_PUSH8 = 8'h02, CMD_WRITE_REG = 8'h03,
                    CMD_READ_STATUS = 8'h04, CMD_TXF_PUSH32 = 8'h05, CMD_RXF_POP32 = 8'h06,
-                   CMD_READ_REG = 8'h07, CMD_FORCE = 8'h08;
+                   CMD_READ_REG = 8'h07, CMD_FORCE = 8'h08, CMD_BUF_WRITE = 8'h09,
+                   CMD_BUF_READ = 8'h0A;
   localparam [7:0] REG_TXF0 = 8'd4, REG_RXF0 = 8'd8, REG_INSTR_MEM0 = 8'd18, REG_SM0_INSTR = 8'd54;
 
-  localparam [3:0] S_CMD = 4'd0, S_IMEM_ADDR = 4'd1, S_IMEM_HI = 4'd2, S_IMEM_LO = 4'd3,
-                   S_LANE = 4'd4, S_PUSH8 = 4'd5, S_PUSH32 = 4'd6, S_REG_IDX = 4'd7,
-                   S_REG_VAL = 4'd8, S_IGNORE = 4'd9, S_RREG_IDX = 4'd10, S_RREG = 4'd11,
-                   S_FORCE_HI = 4'd12, S_FORCE_LO = 4'd13;
+  localparam [4:0] S_CMD = 5'd0, S_IMEM_ADDR = 5'd1, S_IMEM_HI = 5'd2, S_IMEM_LO = 5'd3,
+                   S_LANE = 5'd4, S_PUSH8 = 5'd5, S_PUSH32 = 5'd6, S_REG_IDX = 5'd7,
+                   S_REG_VAL = 5'd8, S_IGNORE = 5'd9, S_RREG_IDX = 5'd10, S_RREG = 5'd11,
+                   S_FORCE_HI = 5'd12, S_FORCE_LO = 5'd13, S_BUF_ADDR = 5'd14,
+                   S_BUF_DUMMY = 5'd15, S_BUF_WR = 5'd16, S_BUF_RD = 5'd17;
 
   // ------------------------------------------------------ synchronizers
   reg [2:0] sck_s, cs_s;
@@ -90,7 +103,7 @@ module nandseq_host_spi (
   assign miso = tx_q[7];
 
   // ------------------------------------------------- command state
-  reg [3:0]  state_q;
+  reg [4:0]  state_q;
   reg [7:0]  cmd_q;       // the command whose lane byte is expected (S_LANE)
   reg [7:0]  hi_q;
   reg [23:0] acc_q;       // first three bytes of a 32-bit value
@@ -101,6 +114,7 @@ module nandseq_host_spi (
   reg [4:0]  iaddr_q;     // WRITE_IMEM address
   reg [23:0] rd_q;        // low three bytes of the word being returned on MISO
   reg        rd_valid_q;  // the RX word being returned was really in the FIFO
+  reg [9:0]  baddr_q;     // BUF_WRITE, BUF_READ: the address of the next word
 
   wire       idx_is_rxf = idx_q[7:2] == REG_RXF0[7:2];     // RXF0..RXF3
   assign bus_raddr = idx_q;
@@ -121,6 +135,11 @@ module nandseq_host_spi (
       iaddr_q    <= 5'd0;
       rd_q       <= 24'd0;
       rd_valid_q <= 1'b0;
+      baddr_q    <= 10'd0;
+      hb_req     <= 1'b0;
+      hb_we      <= 1'b0;
+      hb_addr    <= 10'd0;
+      hb_wdata   <= 32'd0;
       bus_we     <= 1'b0;
       bus_addr   <= 8'd0;
       bus_wdata  <= 32'd0;
@@ -132,6 +151,7 @@ module nandseq_host_spi (
       bus_we   <= 1'b0;
       rx_pop   <= 1'b0;
       rx_under <= 1'b0;
+      hb_req   <= 1'b0;
 
       if (!cs_active) begin
         bit_q   <= 3'd0;
@@ -148,6 +168,18 @@ module nandseq_host_spi (
             tx_q       <= bus_rdata[31:24];
             rd_q       <= bus_rdata[23:0];
             rd_valid_q <= !idx_is_rxf || rx_nonempty[idx_q[1:0]];
+          end else begin
+            tx_q <= (nbyte_q == 2'd1) ? rd_q[23:16] : (nbyte_q == 2'd2) ? rd_q[15:8] : rd_q[7:0];
+          end
+        end else if (state_q == S_BUF_RD) begin
+          if (nbyte_q == 2'd0) begin
+            // this word was read while the one before went out; read the next one now
+            tx_q     <= hb_rdata[31:24];
+            rd_q     <= hb_rdata[23:0];
+            hb_req   <= 1'b1;
+            hb_we    <= 1'b0;
+            hb_addr  <= baddr_q + 10'd1;
+            baddr_q  <= baddr_q + 10'd1;
           end else begin
             tx_q <= (nbyte_q == 2'd1) ? rd_q[23:16] : (nbyte_q == 2'd2) ? rd_q[15:8] : rd_q[7:0];
           end
@@ -176,6 +208,8 @@ module nandseq_host_spi (
               CMD_FORCE:       state_q <= S_LANE;
               CMD_WRITE_REG:   state_q <= S_REG_IDX;
               CMD_READ_REG:    state_q <= S_RREG_IDX;
+              CMD_BUF_WRITE,
+              CMD_BUF_READ:    state_q <= S_BUF_ADDR;
               CMD_READ_STATUS: state_q <= S_IGNORE;     // status goes out on MISO anyway
               default:         state_q <= S_IGNORE;     // unknown command: ignore the frame
             endcase
@@ -262,6 +296,37 @@ module nandseq_host_spi (
             bus_we    <= 1'b1;
             state_q   <= S_IGNORE;
           end
+          S_BUF_ADDR: begin
+            if (nbyte_q == 2'd0) begin
+              hi_q    <= rx_byte;
+              nbyte_q <= 2'd1;
+            end else begin
+              baddr_q <= {hi_q[1:0], rx_byte};
+              nbyte_q <= 2'd0;
+              if (cmd_q == CMD_BUF_READ) begin          // the first word: read during the dummy byte
+                hb_req  <= 1'b1;
+                hb_we   <= 1'b0;
+                hb_addr <= {hi_q[1:0], rx_byte};
+                state_q <= S_BUF_DUMMY;
+              end else begin
+                state_q <= S_BUF_WR;
+              end
+            end
+          end
+          S_BUF_DUMMY: state_q <= S_BUF_RD;
+          S_BUF_WR: begin
+            nbyte_q <= nbyte_q + 2'd1;
+            if (nbyte_q == 2'd3) begin
+              hb_req   <= 1'b1;
+              hb_we    <= 1'b1;
+              hb_addr  <= baddr_q;
+              hb_wdata <= {acc_q, rx_byte};
+              baddr_q  <= baddr_q + 10'd1;
+            end else begin
+              acc_q <= {acc_q[15:0], rx_byte};
+            end
+          end
+          S_BUF_RD: nbyte_q <= nbyte_q + 2'd1;
           default: ;
         endcase
       end
@@ -277,7 +342,7 @@ module nandseq_host_spi (
   // P5: no register write and no RX pop unless the host selected the chip on the cycle before
   always @(posedge clk) begin
     if (f_past_valid && $past(rst_n) && $past(cs_s[1]))
-      assert(!bus_we && !rx_pop && !rx_under);
+      assert(!bus_we && !rx_pop && !rx_under && !hb_req);
   end
 
   // the proof is not vacuous: a frame does write
