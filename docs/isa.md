@@ -859,8 +859,8 @@ and the chip says how many there are.
 ### 14.3 The registers
 
 They are at 0xB0-0xBF, where v1.2 reads 0. The host writes and reads them like any other register, and so
-does a script. All are 0 after a reset, `DP_INFO` apart. Bits that are not listed read 0 and ignore writes.
-0xC0-0xFF stay free.
+does a script. All are 0 after a reset, `DP_INFO` apart. Registers that are write only read 0, and so do bits
+that are not listed, which ignore writes. 0xC0-0xFF stay free.
 
 | Index | Name | Fields |
 |---|---|---|
@@ -928,24 +928,32 @@ A script is a list of words in BUF. Bits 31:28 of a word say which command it is
   | STORE | 3 + 3N |
   | WAIT | 7 + the cycles it waits, 1 at least; one more if it clears a flag |
 
-One round of an experiment, as a script. `k`, `page` and `rounds` are words of BUF:
+One round of the power-cut experiment, as a script. `delay`, `rounds`, `program` and `read` are places in BUF:
 
 ```
-round:  LOAD  k, TRIG_DELAY           the cycle of this round's power cut, counted from the 10h cycle
+round:  LOAD  delay, TRIG_DELAY       when this round's cut comes, in cycles after the 10h cycle
         WRITE TRIG_CTRL, arm          the trigger waits for the bus match to see 10h (9.3, 9.4)
-        WRITE DRAIN_AREA, DRAIN_CTRL  the four words the lane sends when the device gets busy and ready
+        WRITE DRAIN_AREA, DRAIN_CTRL  take the four words that the lane sends when the device is busy, then ready
         WRITE FEED_AREA, FEED_CTRL    command, address, a page of data, 10h: 24 words for the lane
-        WAIT  flag 0                  the power is off
-        ...                           power up, reset, read the page back into CHECK, the same way
-        STORE CHECK_COUNT, 4          wrong bits, where the first one was, the pins' signature, the status
-        ADD   k, 960                  the next cut comes 24 µs later,
-        ADD   page, 32                in the next page
+        WAIT  flag 0                  DRAIN has all four, because the power is off and lets R/B# go up
+        WAIT  none, 520               the pulse ends, and the device powers up
+        ...                           RESET, then READ: twice the same three commands with other words
+        WRITE DRAIN_AREA, DRAIN_CTRL  now with CHECK: the page that comes back against the data in BUF
+        WRITE FEED_AREA, FEED_CTRL    "read 64 bytes", one word
+        WAIT  flag 0
+        STORE CHECK_COUNT, 4          the wrong bits, where the first one was, TRACE, DP_STATUS
+        ADD   delay, 960              the next cut comes 24 µs later,
+        ADD   program + 3, 64         two pages on, as a cut in an odd page also hurts the page before it,
+        ADD   read + 3, 64            and there it is read back
         DJNZ  rounds, round
         END   flag 6
 ```
 
-`test_dp_power_cut_experiment` runs this one: 144 words of BUF for three rounds, and the chip's counts equal
-what is in the model of the flash, bit by bit.
+`sw/nandseq/powercut.py` builds it, and `test_dp_power_cut_experiment` runs it: 144 words of BUF for three
+rounds. The chip's counts equal what is in the model of the flash, bit by bit.
+
+A page need not fit into BUF. FEED can make its data with the generator, and CHECK then makes the same data to
+compare with (14.5, 14.6). The experiment with pages of 8,192 bytes is an image of fewer than 160 words.
 
 ### 14.5 FEED: words to a lane
 
@@ -1071,7 +1079,7 @@ On the chip itself, through its pins, on the RTL and on a gate-level netlist:
 | N1-N3 | `test_dp_sniff` | |
 | T1, T2 | `test_dp_trace` | |
 | H1-H5 | `test_dp_the_host_cannot_change_a_cycle`, `test_dp_the_host_reads_while_a_script_runs` | H2: P8, H4: P9 |
-| all of them in one experiment | `test_dp_power_cut_experiment`: its TRACE is 0x07b297e9 on the model, on the RTL and on a netlist | |
+| all of them in one experiment | `test_dp_power_cut_experiment`: its TRACE is 0x07b297e9 on the model, on the RTL and on a netlist. `test_dp_a_page_as_large_as_buf`: 4,096 bytes that are nowhere in BUF | |
 
 BUF and the missing lanes are older than the model, and have tables of their own:
 

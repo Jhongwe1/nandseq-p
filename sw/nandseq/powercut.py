@@ -23,11 +23,23 @@ RESULTS = 4                            # words for each round: CHECK_COUNT, CHEC
 CYCLES, TRACE = 10474, 0x07B297E9
 
 
-def image(program, geo, data, rows, delays, power_up, width=400, words=1024):
+def generated_page(seed, size):
+    """A page of the generator's words, as FEED sends them and CHECK expects them."""
+    out = b""
+    while len(out) < size:
+        out, seed = out + seed.to_bytes(4, "little"), isa.xorshift32(seed)
+    return out
+
+
+def image(program, geo, data, rows, delays, power_up, width=400, words=1024, seed=None):
     """`program` is programs/onfi.pio, assembled. Round r programs the page at row address rows[r] with `data` and
     cuts the power delays[r] cycles after the 10h cycle, for `width` cycles; `power_up` is how many cycles the
-    device then needs. Rows and delays are arithmetic sequences: the script adds the same step every round."""
-    w, n = onfi.ProgramWords(program), len(data) // 4
+    device then needs. Rows and delays are arithmetic sequences: the script adds the same step every round.
+
+    With a `seed` the page is generated_page(seed, data): the generators of FEED and DRAIN make its words, none is
+    in BUF, and `data` is the size in bytes. So a page can be larger than BUF."""
+    size = len(data) if seed is None else data
+    w, n = onfi.ProgramWords(program), size // 4
     row_step, delay_step = (s[1] - s[0] if len(s) > 1 else 0 for s in (rows, delays))
     assert list(rows) == [rows[0] + r * row_step for r in range(len(delays))] and rows[-1] < 256
     assert list(delays) == [delays[0] + r * delay_step for r in range(len(delays))]
@@ -42,20 +54,30 @@ def image(program, geo, data, rows, delays, power_up, width=400, words=1024):
     img.write(isa.REG_SCRIPT_RP, lambda: img.address("results"))
     img.write(isa.REG_CTRL, isa.ctrl(enable=1, clkdiv_restart=1))
 
+    limit = 20_000 + 40 * n
+
     def step(what, count, rx=4, **drain):                          # words to the lane, and what it sends back
         img.drain(0, rx, flag=0, **drain)
         img.feed(0, what, count)
-        img.wait(0, limit=20_000 + 40 * n)
+        img.wait(0, limit)
 
     step("reset", 1)
     img.label("round")
     img.load("delay", isa.REG_TRIG_DELAY)
     img.write(isa.REG_TRIG_CTRL, isa.trig_ctrl(arm=1, flag=7, pin=CUT))
-    step("program", 8 + n)                                         # ends when the power goes: R/B# rises
+    if seed is None:
+        step("program", 8 + n)                                     # ends when the power goes: R/B# rises
+    else:
+        img.drain(0, 4, flag=0)
+        for what, count, gen in (("program", 7, 0), (seed, n, 1)):
+            img.feed(0, what, count, gen=gen, flag=1)
+            img.wait(1, limit)
+        img.feed(0, "confirm", 1)
+        img.wait(0, limit)
     img.pause(width + power_up)
     step("reset", 1)
     step("read", 7)
-    step("dout", 1, rx=n, place="data", check=1, clear=1)
+    step("dout", 1, rx=n, check=1, clear=1, **(dict(place="data") if seed is None else dict(seed=seed)))
     img.store(isa.REG_CHECK_COUNT, RESULTS)
     img.add("delay", delay_step)
     img.add(("program", 3), row_step << 5)                         # the row address is in bits 12:5
@@ -64,13 +86,13 @@ def image(program, geo, data, rows, delays, power_up, width=400, words=1024):
     img.end(flags=1 << 6)
 
     address = [w.addr(0), w.addr(0)] + [w.addr(a) for a in w.row(geo, *divmod(rows[0], geo.pages_per_block))]
-    head, *page = w.din(data)
+    head, *page = w.din(bytes(size) if seed is not None else data)
     img.data("program", [w.cmd(onfi.CMD_PROG), *address, head])
-    img.data("data", page)
+    img.data("data", page if seed is None else [])
     img.data("confirm", [w.cmd(onfi.CMD_PROG2, busy=True)])        # FEED runs on through all three
     img.data("read", [w.cmd(onfi.CMD_READ), *address, w.cmd(onfi.CMD_READ2, busy=True)])
     img.data("reset", [w.cmd(onfi.CMD_RESET, busy=True)])
-    img.data("dout", [w.dout(len(data))])
+    img.data("dout", [w.dout(size)])
     img.data("delay", [delays[0]])
     img.data("rounds", [len(delays)])
     img.data("results", RESULTS * len(delays))

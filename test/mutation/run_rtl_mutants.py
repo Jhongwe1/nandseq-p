@@ -180,23 +180,22 @@ def main():
     jobs = int(sys.argv[1]) if len(sys.argv) > 1 else os.cpu_count() or 4
     only = sys.argv[2] if len(sys.argv) > 2 else ""
     work = [(m, b) for m in MUTANTS if only in m[1] for b in m[5]]
-    with ThreadPoolExecutor(jobs) as pool:
-        results = list(pool.map(lambda w: run_one(*w), work))
     bad, catches = 0, {}
-    for (m, build), (verdict, tests) in zip(work, results):
-        bad += verdict != "CAUGHT"
-        if verdict == "CAUGHT":
-            for t in tests:
-                catches.setdefault(t, set()).add(m[1])
-        print(f"{verdict:<7} {m[0]:<4} {m[1]}  [{build}: {', '.join(t.removeprefix('test_') for t in tests) if verdict != 'ERROR' else ''}]")
-        if verdict == "ERROR":
-            print("        " + "\n        ".join(tests))
+    with ThreadPoolExecutor(jobs) as pool:
+        for (m, build), (verdict, tests) in zip(work, pool.map(lambda w: run_one(*w), work)):     # as they come in
+            bad += verdict != "CAUGHT"
+            if verdict == "CAUGHT":
+                for t in tests:
+                    catches.setdefault(t, set()).add(m[1])
+            print(f"{verdict:<7} {m[0]:<4} {m[1]}  [{build}: {', '.join(t.removeprefix('test_') for t in tests) if verdict != 'ERROR' else ''}]", flush=True)
+            if verdict == "ERROR":
+                print("        " + "\n        ".join(tests), flush=True)
     print(f"\n{len(work) - bad} of {len(work)} runs caught their bug ({len({m[1] for m, _ in work})} bugs)")
     if not only:
         import re
-        names = [n for f in ("test/test_buf.py", "test/test_nobuf.py", "test/port/test_port.py", "test/test_dp.py",
-                                                                  "test/dp/test_lockstep.py")
-                 for n in re.findall(r"@cocotb\.test\(\)\nasync def (\w+)", (ROOT / f).read_text())]
+        files = ("test_buf.py", "test_nobuf.py", "port/test_port.py", "test_dp.py", "dp/test_lockstep.py")
+        names = [n for f in files
+                 for n in re.findall(r"@cocotb\.test\(\)\nasync def (\w+)", (ROOT / "test" / f).read_text())]
         names.append("test_lanes_that_are_there_and_not")
         for n in names:
             print(f"{len(catches.get(n, ())):>3} bugs caught by {n}")

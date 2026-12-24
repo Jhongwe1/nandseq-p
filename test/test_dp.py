@@ -369,6 +369,24 @@ async def test_dp_power_cut_experiment(dut):
 
 
 @cocotb.test()
+async def test_dp_a_page_as_large_as_buf(dut):
+    """The same experiment with a page of 4,096 bytes, which FEED and CHECK generate at both ends: one cut."""
+    h = await start(dut)
+    seed, size = 0x2026_1225, 4096
+    nand = onfi.Nand(geometry=onfi.Geometry(page_size=size, spare_size=0))
+    NandOnChip(dut, nand, h.set_ui).start()
+    img = powercut.image(ONFI, nand.geo, size, (8,), (1000,), power_up=nand.busy.tPOR // CLK_NS + 40, words=N, seed=seed)
+    await go(h, img)
+    count, first, *_ = await results(h, img, "results", powercut.RESULTS)
+    kept, data = nand.mem[(2, 0)], powercut.generated_page(seed, size)
+    assert nand.violations == [] and len(nand.cuts) == 1
+    assert count == powercut.expected_counts(kept, data) > 1000
+    wrong = next(k for k in range(size) if kept[k] != data[k])
+    assert first >> 8 == (size // 4 - wrong // 4) << 8 | wrong % 4
+    dut._log.info(f"the image has {len(img.build())} words, the page {size // 4}: {count & 0xFFFF} bits not yet programmed")
+
+
+@cocotb.test()
 async def test_dp_the_host_cannot_change_a_cycle(dut):
     """The same image, once in silence and once with a host that never stops sending: the same results and the
     same TRACE, so the same pins on every cycle."""

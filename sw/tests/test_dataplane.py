@@ -726,3 +726,22 @@ def test_the_power_cut_experiment():
         assert out[4 * r] == powercut.expected_counts(nand.mem[(cut.block, cut.page)], data)
     assert chip.dp.read(isa.REG_DP_STATUS) == isa.DP_ERRORS and chip.core.irq == 1 << 6
     assert (cycles, chip.dp.trace) == (powercut.CYCLES, powercut.TRACE)
+
+
+def test_a_page_that_does_not_fit_into_buf():
+    """A page of 8,192 bytes, twice the size of BUF: both generators make its data, one for the lane and one for
+    CHECK. The counts are what the flash kept."""
+    seed, size, delays, rows = 0x2026_1225, 8192, (300, 1500), (8, 10)
+    chip, nand = Chip(), onfi.Nand(geometry=onfi.Geometry(page_size=size, spare_size=0))
+    img = powercut.image(ONFI, nand.geo, size, rows, delays, power_up=nand.busy.tPOR // CLK_NS + 40, seed=seed)
+    assert len(img.build()) < 160
+    chip.load(img.build())
+    chip.run(pins=NandBench(chip, nand).pins)
+    assert nand.violations == [] and [c.since_confirm for c in nand.cuts] == [(d + 5) * CLK_NS for d in delays]
+    data, out = powercut.generated_page(seed, size), at(chip, img, "results", 8)
+    for r, cut in enumerate(nand.cuts):
+        kept = nand.mem[(cut.block, cut.page)]
+        assert out[4 * r] == powercut.expected_counts(kept, data) > 1000
+        first = next(k for k in range(size) if kept[k] != data[k])
+        assert out[4 * r + 1] >> 8 == (size // 4 - first // 4) << 8 | first % 4
+    assert not chip.dp.read(isa.REG_DP_STATUS) & isa.DP_TIMEOUT
