@@ -76,10 +76,14 @@
   "//": "NANDseq-P v2 draft: BUF, an IHP SRAM macro (src/nandseq_dp.v), integrated as in Tiny Tapeout's",
   "//": "ttihp-cmos5l-sram-example (Apache-2.0). The step Project.ExtendPowerStripes",
   "//": "(librelane_plugin_sram_pdn.py, odb_stripes.py) runs after the PDN generator and puts the tile's",
-  "//": "Metal4 stripes on the macro's power columns.",
+  "//": "Metal4 stripes on the macro's power columns. Project.IRDropReport (librelane_plugin_sram_irdrop.py)",
+  "//": "is the flow's own IR-drop report, with the macro's Metal4 as its GDS has it and not its LEF.",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "OpenROAD.IRDropReport": "Project.IRDropReport"
+    }
   },
 
   "//": "The tile's pins are all on its top edge, near the left. The macro sits at the bottom left,",
