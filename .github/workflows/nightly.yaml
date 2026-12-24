@@ -2,6 +2,8 @@ name: nightly
 # Every night: 2,000 new random seeds of the differential test (four lanes), 3,000 cycles each.
 # SEED0 changes every day; a failure prints the seed, which replays with
 #   cd test/lane && make SEEDS=1 SEED0=<seed> CYCLES=3000
+# The same for BUF: 600 new seeds of 60 random SPI frames for each size,
+#   cd test/port && make BUF_AW=<10 or 9> SEEDS=1 SEED0=<seed>
 on:
   schedule:
     - cron: "17 18 * * *"      # 02:17 Taiwan time
@@ -23,6 +25,13 @@ jobs:
           echo "SEED0=$SEED0"
           make SEEDS=2000 CYCLES=3000 SEED0=$SEED0
           python -m cocotb_tools.check_results results.xml
+      - name: BUF against its model, 600 seeds x 60 frames, 1024 and 512 words
+        run: |
+          cd test/port
+          for b in 10 9; do
+            make BUF_AW=$b SEEDS=600 SEED0=$(( $(date -u +%s) / 86400 * 600 ))
+            python -m cocotb_tools.check_results results.xml
+          done
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

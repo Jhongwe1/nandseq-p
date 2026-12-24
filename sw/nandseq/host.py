@@ -9,6 +9,7 @@ from . import isa
 
 CMD_WRITE_IMEM, CMD_TXF_PUSH8, CMD_WRITE_REG, CMD_READ_STATUS = 0x01, 0x02, 0x03, 0x04
 CMD_TXF_PUSH32, CMD_RXF_POP32, CMD_READ_REG, CMD_FORCE = 0x05, 0x06, 0x07, 0x08
+CMD_BUF_WRITE, CMD_BUF_READ = 0x09, 0x0A         # v2 draft, docs/isa.md 14.1
 
 
 def write_imem(words, addr=0):
@@ -51,6 +52,19 @@ def force(instr, lane=0):
 
 def status():
     return bytes([CMD_READ_STATUS, 0x00])
+
+
+def buf_write(addr, words):
+    """Write `words` to BUF from word address `addr` on (docs/isa.md 14.1)."""
+    out = bytearray([CMD_BUF_WRITE, (addr >> 8) & 0xFF, addr & 0xFF])
+    for w in words:
+        out += (w & 0xFFFFFFFF).to_bytes(4, "big")
+    return bytes(out)
+
+
+def buf_read(addr, count=1):
+    """Read `count` words of BUF; the reply is words_from_reply(reply, 4)."""
+    return bytes([CMD_BUF_READ, (addr >> 8) & 0xFF, addr & 0xFF, 0]) + bytes(4 * count)
 
 
 def words_from_reply(reply, skip):

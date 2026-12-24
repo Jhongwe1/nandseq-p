@@ -18,8 +18,8 @@ COMPILE_ARGS += -DSIM -DFUNCTIONAL
 ifneq ($(GATES),yes)
 
 # RTL simulation. On the command line, LANES=3 builds a chip with three lanes, and BUF_AW=9 or 0 builds BUF
-# with 512 words or not at all, instead of project.v's defaults. The tests find out by themselves (build.py);
-# a chip without BUF needs COCOTB_TEST_MODULES=test,test_onfi.
+# with 512 words or not at all, instead of project.v's defaults. The tests find out by themselves (build.py),
+# but a chip without BUF needs COCOTB_TEST_MODULES=test,test_onfi,test_nobuf.
 SIM_BUILD				= sim_build/rtl$(if $(LANES),_lanes$(LANES))$(if $(BUF_AW),_buf$(BUF_AW))
 COMPILE_ARGS += $(if $(LANES),-DTB_LANES=$(LANES)) $(if $(BUF_AW),-DTB_BUF_AW=$(BUF_AW))
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))

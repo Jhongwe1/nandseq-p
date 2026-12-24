@@ -73,7 +73,7 @@ jobs:
             test/lane/diff_*.jsonl
             test/output/*
 
-  # The chip in its other shapes
+  # The chip in its other shapes, and the tests of docs/isa.md section 14 that need no whole chip
   shapes:
     runs-on: ubuntu-26.04
     strategy:
@@ -81,6 +81,11 @@ jobs:
       matrix:
         include:
           - {name: "three lanes", dir: test, run: "make LANES=3"}
+          - {name: "BUF with 512 words", dir: test, run: "make BUF_AW=9 COCOTB_TEST_MODULES=test_buf"}
+          - {name: "no BUF", dir: test, run: "make BUF_AW=0 COCOTB_TEST_MODULES=test,test_onfi,test_nobuf"}
+          - {name: "random SPI frames, 1024 words", dir: test/port, run: "make BUF_AW=10 SEEDS=100"}
+          - {name: "random SPI frames, 512 words", dir: test/port, run: "make BUF_AW=9 SEEDS=100"}
+          - {name: "random SPI frames, no BUF", dir: test/port, run: "make BUF_AW=0 SEEDS=100"}
           - {name: "RTL against the model, three lanes", dir: test/lane, run: "make LANES=3 SEEDS=100"}
           - {name: "RTL against the model, two lanes", dir: test/lane, run: "make LANES=2 SEEDS=100"}
           - {name: "RTL against the model, one lane", dir: test/lane, run: "make LANES=1 SEEDS=100"}
@@ -97,6 +102,18 @@ jobs:
           cd ${{ matrix.dir }}
           ${{ matrix.run }}
           python -m cocotb_tools.check_results results.xml
+
+  mutants:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Mutation test (the tests of the data plane must catch 29 bugs in the RTL)
+        run: cd test/mutation && python run_rtl_mutants.py
 
   formal:
     runs-on: ubuntu-26.04
