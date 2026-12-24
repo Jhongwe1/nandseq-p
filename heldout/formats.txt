@@ -1,0 +1,257 @@
+# decoder, compared class: one example of every form of the text, from sigrok-test b5a39370cde7
+ac97, slot-out-raw: 0000
+ac97, slot-in-raw: 9800
+am230x, start: Start
+am230x, response: Response
+am230x, end: End
+am230x, byte: Byte: 0x02
+am230x, checksum: Checksum: OK
+aud, dest: 0x00000104
+avr_pdi, break: (none in sigrok's tests)
+avr_pdi, opcode: Insn: STCS ctrl, i1 | Insn: LDCS ctrl, m1 | Insn: STCS status, i1 | Insn: LDCS status, m1 | Insn: STCS reset, i1 | Insn: KEY i8 | Insn: LDS a4, m1 | Insn: ST ptr i4 | Insn: REPEAT i2 | Insn: LD *(ptr++) m1 | Insn: STS a4, i1 | Insn: ST *(ptr++) i1
+avr_pdi, data-prog: Data: 0x03
+avr_pdi, data-dev: Data: 0x03
+can, data: Data byte 0: 0x00
+can, sof: Start of frame
+can, eof: End of frame
+can, id: Identifier: 0 (0x0)
+can, ext-id: Extended Identifier: 66 (0x42)
+can, ide: Identifier extension bit: extended frame | Identifier extension bit: standard frame
+can, reserved-bit: Flexible data format: 1 | Reserved bit 1: 0 | Bit rate switch: 1 | Error state indicator: 0 | Reserved: 0
+can, rtr: Remote transmission request: data frame | Substitute remote request | Remote transmission request: remote frame
+can, srr: Substitute remote request: 1
+can, dlc: Data length code: 15
+can, crc-sequence: CRC-21 sequence: 0x7ab2b54d
+can, crc-delimiter: CRC delimiter: 1
+can, ack-slot: ACK slot: ACK | ACK slot: NACK
+can, ack-delimiter: ACK delimiter: 1
+cec, st: ST
+cec, eom-0: EOM=N
+cec, eom-1: EOM=Y
+cec, nack: NACK
+cec, ack: ACK
+cec, frames: 05 | 05:c4 | 0f:a0:08:00:46:00:09:00:01 | 05:00:c5:01 | 05:9e:05 | 5f:80:10:00:11:00 | 0f:84:00:00:00 | 0f:a0:08:00:46:00:13:00:10:80:00:01:00:00:00:00 | 50:47:41:56:52:2d:58:33:33:30:30:57 | 0f:a0:08:00:46:f0:00:00 | 50:47:52:58:2d:41:32:30:36:30
+dali, raw: Startbit: 1 | Raw data: 01 | Reply: FF
+dcf77, minute-parity: Minute parity: OK | Minute parity: INVALID!
+dcf77, hour-parity: Hour parity: OK
+dcf77, date-parity: Date parity: OK | Date parity: INVALID!
+dcf77, raw-bits: Bit 0: 0
+dmx512, break: Break
+dmx512, startcode: Start code
+dmx512, channel: Channel 1
+dmx512, data: 0 / 0x0
+dsi, raw: Startbit: 0 | Data: 00
+em4100, bit: 0
+em4100, header: Header
+em4100, version-customer: Version/customer: 0
+em4100, data: Data: 0
+em4100, stopbit: Stop bit
+em4305, bit_value: 1
+em4305, first_field_stop: First field stop
+em4305, write_mode_exit: Write mode exit
+em4305, opcode: Login | Row parity OK | Column parity OK | Stop bit | Write word | Zero bits
+em4305, lock: (none in sigrok's tests)
+em4305, data: (none in sigrok's tests)
+em4305, password: (none in sigrok's tests)
+em4305, address: Data: 0 | Addr: 2
+em4305, bitrate: Login password: 0 | Write password: A52DC34B | Data rate: RF/64 | Encoder: Manchester | Zero bits | Delayed on: No delay | Last default read word: 6 | Read login: 1 | Write login: 1 | Disable: 0 | Reader talk first: 0 | Pigeon mode: 0 | Reserved | EM4100 header | 0 | Partial nibble | EM4100 trailer
+flexray, tss: Transmission start sequence
+flexray, fss: FSS
+flexray, reserved-bit: Reserved bit: 0
+flexray, ppi: Payload preamble indicator: 0
+flexray, null-frame: Null frame indicator: data frame | Null frame indicator: null frame
+flexray, sync-frame: Sync frame indicator: 1
+flexray, startup-frame: Startup frame indicator: 1
+flexray, id: Frame ID: 1
+flexray, length: Payload length: 8
+flexray, header-crc: Header CRC: 0x11B (OK)
+flexray, cycle: Cycle: 10
+flexray, data-byte: Data byte 0: 0x00
+flexray, frame-crc: Frame CRC: 0x72BEF1 (OK)
+flexray, cid-delimiter: Frame end sequence
+flexray, bss: 1
+flexray, bit: 1
+flexray, cid: Channel idle delimiter
+flexray, dts: Dynamic trailing sequence
+flexray, cas: Collision avoidance symbol
+graycode, phase: 0
+graycode, count: 0 | -1
+i2c, start: Start
+i2c, repeat-start: Start repeat
+i2c, stop: Stop
+i2c, ack: ACK
+i2c, nack: NACK
+i2c, address-read: Read | Address read: 23
+i2c, address-write: Write | Address write: 23
+i2c, data-read: Data read: 00
+i2c, data-write: Data write: 01
+i2s, left: Left channel: f6780000
+i2s, right: Right channel: fffd0000
+ieee488, raw: /48 | 37
+ieee488, cmd: Untalk | Unlisten
+ieee488, laddr: Listen 4
+ieee488, taddr: Talk 8
+ieee488, saddr: Secondary 15
+ieee488, data: 7 | , | M |   | O | S | V | . | [CR] | I | [LF] | H | P | * | i | n | ? | W | L | T | - | K | R | r | + | u | s | Y | N | U | /
+ieee488, eoi: EOI
+ieee488, text: 73,CBM DOS V3.0 1571,00,00[CR] | ID[LF] | HP1631D | *idn?[CR][LF] | HEWLETT-PACKARD,33120A,0,7.0-5.0-1.0[LF] | HEWLETT-PACKARD,53131A,0,3427[LF] | read?[CR][LF] | +9.99997840E+006[LF] | 0.100,000,248,1 us[CR][LF] | KEITHLEY INSTRUMENTS INC.,MODEL 2015,0993190,B15  /A02  [LF]
+ir_rc5, startbit1: Startbit1: 1
+ir_rc5, startbit2: Startbit2: 1
+ir_rc5, togglebit-0: Togglebit: 0
+ir_rc5, togglebit-1: Togglebit: 1
+ir_rc5, address: Address: 5 (Video cassette recorder 1)
+ir_rc5, command: Command: 1 (1) | Command: 12 (Standby)
+ir_rc6, bit: 1
+ir_rc6, sync: Synchronisation
+ir_rc6, startbit: Startbit
+ir_rc6, field: Field: 6
+ir_rc6, togglebit: Toggle: 0
+ir_rc6, address: Address: 8046
+ir_rc6, command: Data: 800C
+jtag, test-logic-reset: (none in sigrok's tests)
+jtag, run-test/idle: RUN-TEST/IDLE
+jtag, select-dr-scan: SELECT-DR-SCAN
+jtag, capture-dr: CAPTURE-DR
+jtag, update-dr: UPDATE-DR
+jtag, pause-dr: PAUSE-DR
+jtag, shift-dr: SHIFT-DR
+jtag, exit1-dr: EXIT1-DR
+jtag, exit2-dr: EXIT2-DR
+jtag, select-ir-scan: SELECT-IR-SCAN
+jtag, capture-ir: CAPTURE-IR
+jtag, update-ir: UPDATE-IR
+jtag, pause-ir: (none in sigrok's tests)
+jtag, shift-ir: SHIFT-IR
+jtag, exit1-ir: EXIT1-IR
+jtag, exit2-ir: (none in sigrok's tests)
+jtag, bitstring-tdi: DR TDI: 00000100000000000000000000000000000000 (0x100000000), 38 bits | IR TDI: 1110 (0xe), 4 bits
+jtag, bitstring-tdo: DR TDO: 00010001100000000000000000000000000000 (0x460000000), 38 bits | IR TDO: 0001 (0x1), 4 bits
+lpc, start: Start of cycle for a target
+lpc, cycle-type: Cycle type: Memory read
+lpc, addr: Address: 0xffbc0000
+lpc, tar1: TAR, cycle 0: 1111
+lpc, sync: SYNC, cycle 0: 0000
+lpc, data: DATA: 0xbf
+lpc, tar2: TAR, cycle 0: 1111
+maple_bus, start: Start pattern
+maple_bus, end: End pattern
+maple_bus, start-with-crc: (none in sigrok's tests)
+maple_bus, occupancy: (none in sigrok's tests)
+maple_bus, reset: (none in sigrok's tests)
+maple_bus, size: Size: 00
+maple_bus, source: SrcAP: 00
+maple_bus, dest: DstAP: 20
+maple_bus, command: Cmd: 01
+maple_bus, data: Data: 01
+maple_bus, checksum: Cksum: 21
+mcs48, romdata: 1051:80
+mdio, bit-val: 1
+mdio, frame: PRE #32 | ST (Clause 22) | OP: READ | PHYAD: 01 | REGAD: 17 | TA | DATA: 0001 | OP: WRITE | OP: ADDR | PRTAD: 00 | DEVAD: 01 | OP: READINC
+mdio, decode: READ:  0001 PHYAD: 01 REGAD: 17 | WRITE: 0003 PHYAD: 01 REGAD: 17 | ADDR: A016 READ:  0002 PRTAD: 00 DEVAD: 01 | ADDR: A010 WRITE: 2032 PRTAD: 00 DEVAD: 01 | ADDR: UKWN READ:  FFFF PRTAD: 00 DEVAD: 31 ERROR
+microwire, start-bit: Start bit
+microwire, si-bit: SI bit: 1
+microwire, so-bit: SO bit: 1
+microwire, status-check-ready: Ready
+microwire, status-check-busy: Busy
+miller, bit: 0
+miller, bitstring: 0110 0100 1100 0001 0000 
+ook, frame: R | T
+ook, 1111: 1
+ook, 1010: 0
+ook, diffman: (none in sigrok's tests)
+ook, nrz: (none in sigrok's tests)
+ps2, bit: 0
+ps2, word: Data: 1c
+qi, bytes-start: Start bit
+qi, bytes-info: Parity bit | Stop bit
+qi, bytes-data: 03
+qi, packets-checksum-ok: Checksum OK
+rc_encode, bit-0: 0
+rc_encode, bit-1: 1
+rc_encode, bit-f: f
+rc_encode, bit-sync: Sync
+sda2506, cmdbit: 0
+sda2506, databit: 1
+sda2506, cmd: Erase: 66 | Write to 66: 5C | read
+sda2506, data: addr: 66 | CB: 01 | data: 5C | read: 65 | 37
+sdcard_sd, bits: 0
+sdcard_sd, field-start: Start bit
+sdcard_sd, field-transmission: Transmission: host | Transmission: card
+sdcard_sd, field-cmd: Command: GO_IDLE_STATE (0) | Command: SEND_IF_COND (8) | Command: APP_CMD (55) | Command: Non-existant (55) | Command: SD_SEND_OP_COND (41) | Reserved | Command: SET_BLOCK_COUNT (23) | Command: READ_MULTIPLE_BLOCK (18)
+sdcard_sd, field-arg: Argument: 0x00000000 | Argument
+sdcard_sd, field-crc: CRC: 0x4a | Reserved
+sdcard_sd, field-end: End bit
+seven_segment, decoded-digit: 0 | E.
+spdif, preamble: Preamble W | Preamble M
+spdif, aux: Aux 0x1 | Sample 0x1
+spdif, samples: Audio 0x800000
+spdif, validity: V
+spdif, subcode: S: 0
+spdif, chan_stat: C: 0
+spdif, parity: P: 1
+spi, miso-data: BB1E80024A88233E7C008000800A182A186418
+spi, mosi-data: FF13805570155C6F2C008000C0001400140614
+st7735, command: 01
+st7735, data: 01
+stepper_motor, position: -0.01 mm | -1 steps
+swd, reset: LINERESET
+swd, enable: JTAG->SWD
+swd, read: IDCODE | R CTRL/STAT | R AP0 | RDBUFF
+swd, write: W ABORT | W CTRL/STAT | W SELECT | W AP0
+swd, ack: NOREPLY | OK | WAIT | FAULT
+swd, data: 0x0bb11477
+swim, bit: 0
+swim, enterseq: enter sequence | synchronization frame
+swim, ack: ack
+swim, nack: (none in sigrok's tests)
+swim, cmd: write on-the-fly | read on-the-fly | system reset
+swim, bytes: byte count 0x01
+swim, address: address 0x007f80
+swim, data-write: 0xa1
+swim, data-read: 0xa3
+t55xx, bit_value: 1
+t55xx, start_gap: Start gap
+t55xx, write_mode_exit: Write mode exit
+t55xx, opcode: Opcode: 10
+t55xx, lock: Lock: 0
+t55xx, data: Data: A5B4C3D2
+t55xx, password: Password: A5B4C3D2
+t55xx, address: Addr: 7
+t55xx, bitrate: Password: A5B4C3D2 | Safer Key: 0 | Data Bit Rate: RF/64 | Modulation: Manchester | PSK-CF: RF/2 | AOR: 0 | Max-Block: 2 | PWD: 1 | ST-sequence terminator: 0 | POR delay: 0 | EM4100 header | 0 | Partial nibble | EM4100 trailer
+tdm_audio, ch0: Channel 8: 1212
+tdm_audio, ch1: Channel 1: dfee
+tdm_audio, ch2: Channel 2: 1100
+tdm_audio, ch3: Channel 3: 3322
+tdm_audio, ch4: Channel 4: 5544
+tdm_audio, ch5: Channel 5: 1212
+tdm_audio, ch6: Channel 6: 1212
+tdm_audio, ch7: Channel 7: 1212
+tlc5620, dac-select: DAC select: DACA
+tlc5620, gain: Gain: x1
+tlc5620, value: DAC value: 149
+tlc5620, data-latch: Falling edge on LOAD
+tlc5620, ldac-fall: Falling edge on LDAC
+uart, rx-data: 5 | [0D] | + | . |   | G | S | H | l | o | w | r | L | O | ! | T | i | s | t | n | g | z | R | M | K | u | p | h | x | X | k | y | J | m | v | = | , | P | ( | ) | : | \ | I | N | U | _
+uart, rx-start: Start bit
+uart, rx-parity-ok: Parity bit | Stop bit
+usb_power_delivery, preamble: Preamble | Junk???
+usb_power_delivery, sop: SOP | SOP'
+usb_power_delivery, header: H:1161
+usb_power_delivery, data: [0]36019096
+usb_power_delivery, crc: CRC:9c73613e
+usb_power_delivery, eop: EOP
+usb_power_delivery, sym: SYNC-1 | 0x1 | EOP
+usb_signalling, sym-se0: SE0
+usb_signalling, sop: SOP
+usb_signalling, eop: EOP
+usb_signalling, bit: 0
+usb_signalling, stuffbit: Stuff bit: 0
+usb_signalling, keep-alive: Keep-alive
+usb_signalling, reset: Reset
+wiegand, state: 34 bits 0010001010011001000000100100010000
+z80, addr: E382
+z80, memrd: D0
+z80, memwr: F4
+z80, iord: (none in sigrok's tests)
+z80, iowr: (none in sigrok's tests)
+z80, instr: RET NC | JR C,$+9 | DEC BC | LD A,B | OR C | JR NZ,$-8 | CALL 0E37Fh | BIT 0,(IX+8) | RET Z | JR $-16 | PUSH DE | PUSH HL | LD DE,(0B7A0h) | LD HL,(0B79Ch) | ADD HL,DE | SLA H | LD A,L | LD L,H | CP 28h | JR NC,$+8 | OR 80h | LD H,A | POP AF | AND A | RET | SUB E | RET C | JR C,$-19 | ADD A,E | LD L,A | LD H,00h | LD D,H | ADD HL,HL | LD A,(HL) | POP HL | JR NZ,$+12 | LD A,06h | OR L | XOR 7Fh | LD (HL),A | JR $+17 | INC E

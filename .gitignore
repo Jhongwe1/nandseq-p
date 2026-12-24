@@ -25,3 +25,11 @@ test/lane/diff_*.jsonl
 .pytest_cache/
 # SymbiYosys work directories
 formal/*/
+# held-out simulations (the judge keeps samples.sr)
+heldout/build/
+heldout/results/*/sim/
+heldout/results/*/sim.log
+heldout/results/*/results.xml
+heldout/results/*/samples.bin
+heldout/results/*/other-data/
+heldout/results/*/listen/

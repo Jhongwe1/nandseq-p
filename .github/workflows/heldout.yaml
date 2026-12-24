@@ -1,0 +1,33 @@
+name: heldout
+# The held-out registration (heldout/README.md): the pool is what its rules give, the RTL is the frozen
+# one, and the judge accepts the chip's own recordings and rejects damaged copies and cheats. Started by
+# hand, it also puts sigrok's captures of real devices through the judge (a download of about 300 MB).
+on: [push, workflow_dispatch]
+jobs:
+  heldout:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Icarus Verilog and sigrok-cli
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: The RTL is the frozen one
+        run: sha256sum -c heldout/rtl.sha256
+      - name: The pool is what the rules give
+        run: python3 heldout/pool.py /usr/share/libsigrokdecode/decoders
+      - name: The draw, on the test vector
+        run: python3 heldout/draw.py --round 1000
+      - name: The judge, on the controls
+        run: make -C heldout controls
+  captures:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install sigrok-cli
+        run: sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - name: The judge, on sigrok's captures for all 44 decoders
+        run: python3 heldout/controls/captures.py

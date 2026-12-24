@@ -73,6 +73,7 @@ run [49624013140](https://github.com/Jhongwe1/nandseq-p/actions/runs/49624013140
 | [programs/](programs) | Example programs: Raspberry Pi's pico-examples, unchanged, and `onfi.pio` for ONFI NAND flash |
 | [test/](test) | whole-chip cocotb tests (`test_onfi.py`: the NAND flows, with `nand_model.py` putting the NAND model on the chip's pins); `lane/` differential test; `mutation/` checker check; `corpus/` pico-examples |
 | [formal/](formal) | SymbiYosys proofs of six properties |
+| [heldout/](heldout) | A test registered before its result: a public random number draws eight protocols from a list we did not write, to be programmed on the frozen RTL and judged by sigrok's decoders |
 | [flow/](flow) | `rc_fit.py`: fits the wire RC that the flow's estimates use to the extracted parasitics; `gl_xcheck.py`: the gate-level X check; `figures.py`, `area.py`: the write-up's waveform figures and area estimates |
 
 Every check that CI runs, locally, with [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build):

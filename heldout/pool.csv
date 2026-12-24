@@ -1,0 +1,61 @@
+decoder,name,in the pool,why not,wires it needs,optional wires,compared classes,error classes,error texts,sigrok's tests
+ac97,Audio Codec '97,yes,,sync clk,out in rst,slot-out-raw slot-in-raw,warning error,,1 of 1 pass
+am230x,Aosong AM230x/DHTxx/RHTxx,yes,,sda,,start response end byte checksum,,not OK,8 of 8 pass
+aud,Advanced User Debugger,yes,,audck naudsync audata3 audata2 audata1 audata0,,dest,,,1 of 1 pass
+avr_pdi,Atmel Program and Debug Interface,yes,,reset data,,break opcode data-prog data-dev,parity-err stop-err,,3 of 3 pass
+can,Controller Area Network,yes,,can_rx,,data sof eof id ext-id ide reserved-bit rtr srr dlc crc-sequence crc-delimiter ack-slot ack-delimiter,warnings,,16 of 16 pass
+cec,HDMI-CEC,yes,,cec,,st eom-0 eom-1 nack ack frames,warnings,,5 of 5 pass
+counter,Edge counter,no,"a measuring tool, not a protocol: sigrok tags it Util",data,reset,,,,8 of 8 pass
+dali,Digital Addressable Lighting Interface,yes,,dali,,raw,,,2 of 2 pass
+dcf77,DCF77 time protocol,yes,,data,,minute-parity hour-parity date-parity raw-bits,warnings,INVALID!,4 of 4 pass
+dmx512,Digital MultipleX 512,yes,,dmx,,break startcode channel data,error,,10 of 10 pass
+dsi,Digital Serial Interface,yes,,dsi,,raw,,,2 of 2 pass
+em4100,RFID EM4100,yes,,data,,bit header version-customer data stopbit,rowparity-err colparity-err,,16 of 16 pass
+em4305,RFID EM4205/EM4305,yes,,data,,bit_value first_field_stop write_mode_exit opcode lock data password address bitrate,,failed|error|Invalid,2 of 2 pass
+flexray,FlexRay,yes,,channel,,tss fss reserved-bit ppi null-frame sync-frame startup-frame id length header-crc cycle data-byte frame-crc cid-delimiter bss bit cid dts cas,warnings,(bad),5 of 5 pass
+gpib,General Purpose Interface Bus,no,"needs 16 wires, and the lanes drive 15",dio1 dio2 dio3 dio4 dio5 dio6 dio7 dio8 eoi dav nrfd ndac ifc srq atn ren,,,,,none
+graycode,Gray code and rotary encoder,yes,,,d0 d1 d2 d3 d4 d5 d6 d7,phase count,,,3 of 5 pass
+guess_bitrate,Guess bitrate/baudrate,no,"a measuring tool, not a protocol: sigrok tags it Util",data,,,,,6 of 6 pass
+i2c,Inter-Integrated Circuit,no,control: this chip already speaks it (programs/i2c.pio),scl sda,,start repeat-start stop ack nack address-read address-write data-read data-write,warnings,,55 of 55 pass
+i2s,Integrated Interchip Sound,yes,,sck ws sd,,left right,warnings,,6 of 6 pass
+iec,Commodore bus,no,"sigrok has no test for it, so nothing shows that the decoder works",data clk atn,srq,,,,none
+ieee488,IEEE-488 GPIB/HPIB/IEC,yes,,dio1,dio2 dio3 dio4 dio5 dio6 dio7 dio8 eoi dav nrfd ndac ifc srq atn ren clk,raw cmd laddr taddr saddr data eoi text,warn,,27 of 27 pass
+ir_nec,IR NEC,no,not held out: this repository already has a program that sends it (test/corpus/pico-examples/pio/ir_nec/nec_transmit_library/nec_carrier_burst.pio),ir,,,,,3 of 3 pass
+ir_rc5,IR RC-5,yes,,ir,,startbit1 startbit2 togglebit-0 togglebit-1 address command,,,5 of 5 pass
+ir_rc6,IR RC-6,yes,,ir,,bit sync startbit field togglebit address command,,,4 of 4 pass
+jitter,Timing jitter calculation,no,"a measuring tool, not a protocol: sigrok tags it Util",clk sig,,,,,3 of 3 pass
+jtag,Joint Test Action Group (IEEE 1149.1),yes,,tdi tdo tck tms,trst srst rtck,test-logic-reset run-test/idle select-dr-scan capture-dr update-dr pause-dr shift-dr exit1-dr exit2-dr select-ir-scan capture-ir update-ir pause-ir shift-ir exit1-ir exit2-ir bitstring-tdi bitstring-tdo,,,12 of 12 pass
+lpc,Low Pin Count,yes,,lframe lclk lad0 lad1 lad2 lad3,lreset ldrq serirq clkrun lpme lpcpd lsmi,start cycle-type addr tar1 sync data tar2,warnings,,1 of 1 pass
+maple_bus,SEGA Maple bus,yes,,sdcka sdckb,,start end start-with-crc occupancy reset size source dest command data checksum,frame-error checksum-error size-error,,2 of 2 pass
+mcs48,Intel MCS-48,yes,,ale psen d0 d1 d2 d3 d4 d5 d6 d7 a8 a9 a10 a11,a12,romdata,,,2 of 2 pass
+mdio,Management Data Input/Output,yes,,mdc mdio,,bit-val frame decode,frame-error,,12 of 12 pass
+microwire,Microwire,yes,,cs sk si so,,start-bit si-bit so-bit status-check-ready status-check-busy,warning,,2 of 2 pass
+miller,Miller encoding,yes,,data,,bit bitstring,,ERROR,2 of 2 pass
+morse,Morse code,no,"sigrok has no test for it, so nothing shows that the decoder works",data,,,,,none
+onewire_link,1-Wire serial communication bus (link layer),no,not held out: this repository already has a program that sends it (test/corpus/pico-examples/pio/onewire/onewire_library/onewire_library.pio),owr,,,,,23 of 23 pass
+ook,On-off keying,yes,,data,,frame 1111 1010 diffman nrz,info,,15 of 15 pass
+parallel,Parallel sync bus,no,"a measuring tool, not a protocol: sigrok tags it Util",,clk d0 d1 d2 d3 d4 d5 d6 d7,,,,9 of 9 pass
+ps2,PS/2,yes,,clk data,,bit word,parity-err,,1 of 1 pass
+pwm,Pulse-width modulation,no,not held out: this repository already has a program that sends it (test/corpus/pico-examples/pio/pwm/pwm.pio),data,,,,,10 of 10 pass
+qi,Qi charger protocol,yes,,qi,,bytes-start bytes-info bytes-data packets-checksum-ok,bytes-errors packets-checksum-err,error,2 of 2 pass
+rc_encode,Remote control encoder,yes,,data,,bit-0 bit-1 bit-f bit-sync,bit-U,,6 of 6 pass
+rgb_led_ws281x,RGB LED string decoder (WS281x),no,not held out: this repository already has a program that sends it (test/corpus/pico-examples/pio/ws2812/ws2812.pio),din,,,,,6 of 6 pass
+sda2506,Siemens SDA 2506-5,yes,,clk d ce,,cmdbit databit cmd data,warnings,,6 of 6 pass
+sdcard_sd,Secure Digital card (SD mode),yes,,cmd clk,dat0 dat1 dat2 dat3,bits field-start field-transmission field-cmd field-arg field-crc field-end,,,2 of 2 pass
+seven_segment,7-segment display,yes,,a b c d e f g,dp,decoded-digit,,,3 of 3 pass
+signature,Signature analysis,no,"a measuring tool, not a protocol: sigrok tags it Util",start stop clk data,,,,,7 of 7 pass
+spdif,Sony/Philips Digital Interface Format,yes,,data,,preamble aux samples validity subcode chan_stat parity,,Unknown,2 of 2 pass
+spi,Serial Peripheral Interface,no,control: this chip already speaks it (programs/spi.pio),clk,miso mosi cs,miso-data mosi-data,warnings,,46 of 46 pass
+st7735,Sitronix ST7735,yes,,cs clk mosi dc,,command data,,,1 of 1 pass
+stepper_motor,Stepper motor position / speed,yes,,step dir,,position,,,3 of 3 pass
+swd,Serial Wire Debug,yes,,swclk swdio,,reset enable read write ack data,parity,,12 of 12 pass
+swim,STM8 SWIM bus,yes,,swim,,bit enterseq ack nack cmd bytes address data-write data-read,cmd-unknown,,15 of 15 pass
+t55xx,RFID T55xx,yes,,data,,bit_value start_gap write_mode_exit opcode lock data password address bitrate,,,2 of 2 pass
+tdm_audio,Time division multiplex audio,yes,,clock frame data,,ch0 ch1 ch2 ch3 ch4 ch5 ch6 ch7,,,2 of 2 pass
+timing,Timing calculation with frequency and averaging,no,"a measuring tool, not a protocol: sigrok tags it Util",data,,,,,5 of 6 pass
+tlc5620,Texas Instruments TLC5620,yes,,clk data,load ldac,dac-select gain value data-latch ldac-fall,invalid-cmd,,4 of 4 pass
+uart,Universal Asynchronous Receiver/Transmitter,no,control: this chip already speaks it (programs/uart_tx.pio),,rx tx,rx-data rx-start rx-parity-ok,rx-parity-err tx-parity-err rx-warnings tx-warnings,,156 of 156 pass
+usb_power_delivery,USB Power Delivery,yes,,cc1,cc2,preamble sop header data crc eop sym,warnings,Junk|ERROR,19 of 19 pass
+usb_signalling,Universal Serial Bus (LS/FS) signalling,yes,,dp dm,,sym-se0 sop eop bit stuffbit keep-alive reset,error sym-se1,,35 of 35 pass
+wiegand,Wiegand interface,yes,,d0 d1,,state,,,1 of 1 pass
+z80,Zilog Z80 CPU,yes,,d0 d1 d2 d3 d4 d5 d6 d7 m1 rd wr,mreq iorq a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15,addr memrd memwr iord iowr instr,warn,,2 of 2 pass
