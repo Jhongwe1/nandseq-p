@@ -17,8 +17,8 @@ from build import BUF_WORDS as N
 from nand_model import NandOnChip
 from test import CLK_NS, start
 from test_buf import read, shift
-from test_onfi import CLE_PIN, INIT, LANE, ONFI, PCUT, WE_PIN, W
-from nandseq import asm, host, isa, onfi
+from test_onfi import ONFI
+from nandseq import asm, host, isa, onfi, powercut
 from nandseq.script import Image
 
 ECHO = asm.assemble_one(".program echo\n.wrap_target\n pull block\n mov isr, osr\n push block\n.wrap\n")
@@ -96,6 +96,15 @@ async def test_dp_script(dut):
     assert await h.read_reg(isa.REG_CRC_CTRL) == 3
     assert await h.read_reg(isa.REG_NSCTRL) == (0xFFFFFFF0 + 5 * 99) & 0xF
     assert (await h.read_reg(isa.REG_FLEVEL) >> 8) & 0xF == 3
+    # GO starts clean, whatever the run before left: here FEED and DRAIN at work and an error in CHECK
+    busy = echo_image()
+    busy.drain(0, 1, seed=1, check=1, flag=0)
+    busy.write(isa.reg_txf(0), 0)
+    busy.wait(0, limit=100)
+    busy.drain(1, 5)
+    busy.feed(1, 0, 5)
+    busy.end()
+    assert await go(h, busy) == isa.DP_ERRORS | isa.DP_FEED | isa.DP_DRAIN
     # a word that is no command stops the script and says so; writing the bits clears them
     await h.xfer(host.buf_write(0, [0x9ABCDEF0, 0]))
     await h.write_reg(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO)
@@ -165,6 +174,19 @@ async def test_dp_generator_and_check(dut):
 
     assert await results(h, img, "out", 8) == (expect(sent, sent) + expect(sent[:4], generated(seed ^ 1, 4))
                                                + expect(sent[:4], flipped) + expect([0, 0], [0xFFFFFFFF] * 2))
+
+
+@cocotb.test()
+async def test_dp_counts_stay_at_their_end(dut):
+    """67,200 wrong bits: the sum says 65535."""
+    h = await start(dut)
+    img = echo_image()
+    img.drain(0, 2100, seed=0, check=1, inv=1, flag=0)
+    img.feed(0, 0, 2100, gen=1)
+    img.wait(0, limit=40_000)
+    img.end()
+    assert await go(h, img) == isa.DP_ERRORS
+    assert await h.read_reg(isa.REG_CHECK_COUNT) == 0xFFFF0000
 
 
 @cocotb.test()
@@ -273,59 +295,30 @@ async def test_dp_the_host_cannot_pop_from_drain(dut):
     assert await h.read_reg(isa.REG_DP_STATUS) == 0
 
 
+@cocotb.test()
+async def test_dp_the_host_reads_while_a_script_runs(dut):
+    """H5: at SCK = clk/8, the fastest clock for reading, registers and words of BUF are right while a script keeps
+    the registers and BUF as busy as it can."""
+    h = await start(dut)
+    img = Image(N)
+    img.write(isa.REG_SCRIPT_RP, lambda: img.address("sink"))
+    img.label("again")
+    img.store(isa.REG_SCRIPT_CTRL, 8)
+    img.write(isa.REG_SCRIPT_RP, lambda: img.address("sink"))
+    img.jump("again")
+    img.data("sink", 8)
+    img.data("there", [0x12345678, 0x9ABCDEF0, 0])
+    await go(h, img, wait=False)
+    for _ in range(12):
+        reply = await shift(h, host.read_regs(isa.REG_DP_INFO, 1), half=4)
+        assert int("".join(reply[2:]), 2) == N, reply
+        assert await read(h, img.address("there"), 2, half=4) == [0x12345678, 0x9ABCDEF0]
+    assert await h.read_reg(isa.REG_DP_STATUS) == isa.DP_SCRIPT
+
+
 # ------------------------------------------------------------- the experiment
 DELAYS = (40, 1000, 1960)              # cycles from the 10h cycle to the cut: 40, then 960 more each round
-WIDTH, ROWS = 400, (8, 10, 12)          # even pages: a cut in an odd one also hurts the page before
-
-
-def experiment(geo, busy, data):
-    """The image: program the page at row address ROWS[r] and cut the power DELAYS[r] cycles after the 10h cycle,
-    for three rounds r. Its results are four words for each round: CHECK_COUNT, CHECK_FIRST, TRACE, DP_STATUS."""
-    img = Image(N)
-    words = len(data) // 4
-    img.frames(host.load_frames(ONFI, **LANE))
-    img.write(isa.REG_NSCTRL, 1)
-    img.write(isa.reg_txf(0), 1 << 24)                             # the lane's busy budget
-    img.frames([host.force(w) for w in INIT])
-    img.write(isa.REG_MATCH_CTRL, isa.match_ctrl(flag=7, strobe=WE_PIN, qual=CLE_PIN, qual_level=1,
-                                                 pattern=onfi.CMD_PROG2))
-    img.write(isa.REG_TRIG_WIDTH, WIDTH)
-    img.write(isa.REG_SCRIPT_RP, lambda: img.address("out"))
-    img.write(isa.REG_CTRL, isa.ctrl(enable=1, clkdiv_restart=1))
-
-    def step(words, count, rx=4, **drain):                         # words to the lane, and what it sends back
-        img.drain(0, rx, flag=0, **drain)
-        img.feed(0, words, count)
-        img.wait(0, limit=20_000)
-
-    step("reset", 1)
-    img.label("round")
-    img.load("delay", isa.REG_TRIG_DELAY)
-    img.write(isa.REG_TRIG_CTRL, isa.trig_ctrl(arm=1, flag=7, pin=PCUT))
-    step("program", 8 + words)                                     # ends when the power goes: R/B# rises
-    img.pause(WIDTH + busy.tPOR // CLK_NS + 40)
-    step("reset", 1)
-    step("read", 7)
-    step("dout", 1, rx=words, place="data", check=1, clear=1)
-    img.store(isa.REG_CHECK_COUNT, 4)
-    img.add("delay", DELAYS[1] - DELAYS[0])
-    img.add(("program", 3), (ROWS[1] - ROWS[0]) << 5)              # the row address is in bits 12:5
-    img.add(("read", 3), (ROWS[1] - ROWS[0]) << 5)
-    img.djnz("rounds", "round")
-    img.end(flags=1 << 6)
-
-    address = [W.addr(0), W.addr(0)] + [W.addr(a) for a in W.row(geo, *divmod(ROWS[0], geo.pages_per_block))]
-    head, *page = W.din(data)
-    img.data("program", [W.cmd(onfi.CMD_PROG), *address, head])
-    img.data("data", page)
-    img.data("confirm", [W.cmd(onfi.CMD_PROG2, busy=True)])        # FEED runs on through all three
-    img.data("read", [W.cmd(onfi.CMD_READ), *address, W.cmd(onfi.CMD_READ2, busy=True)])
-    img.data("reset", [W.cmd(onfi.CMD_RESET, busy=True)])
-    img.data("dout", [W.dout(len(data))])
-    img.data("delay", [DELAYS[0]])
-    img.data("rounds", [len(DELAYS)])
-    img.data("out", 4 * len(DELAYS))
-    return img
+ROWS = (8, 10, 12)                     # even pages: a cut in an odd one also hurts the page before
 
 
 async def noise(h, rng, nand):
@@ -349,11 +342,11 @@ async def run_experiment(dut, noisy=False):
     nand = onfi.Nand()
     NandOnChip(dut, nand, h.set_ui).start()
     data = random.Random(7).randbytes(nand.geo.page_size)
-    img = experiment(nand.geo, nand.busy, data)
+    img = powercut.image(ONFI, nand.geo, data, ROWS, DELAYS, power_up=nand.busy.tPOR // CLK_NS + 40, words=N)
     await go(h, img, wait=False)
     frames = await noise(h, random.Random(9), nand) if noisy else 0
     status = await finish(h)
-    out = await results(h, img, "out", 4 * len(DELAYS))
+    out = await results(h, img, "results", powercut.RESULTS * len(DELAYS))
     return h, nand, data, img, status, out, await h.read_reg(isa.REG_TRACE), frames
 
 
@@ -366,13 +359,11 @@ async def test_dp_power_cut_experiment(dut):
     assert [c.since_confirm for c in nand.cuts] == [(d + 5) * CLK_NS for d in DELAYS]
     for r, cut in enumerate(nand.cuts):
         assert (cut.op, cut.block, cut.page) == ("program", *divmod(ROWS[r], nand.geo.pages_per_block))
-        torn = nand.mem[(cut.block, cut.page)]
-        up = sum((g & ~w).bit_count() for g, w in zip(torn, data))
-        down = sum((w & ~g).bit_count() for g, w in zip(torn, data))
-        assert out[4 * r] == down << 16 | up, (r, hex(out[4 * r]), up, down)
-        assert out[4 * r + 3] == isa.DP_SCRIPT | (isa.DP_ERRORS if up + down else 0)
-        dut._log.info(f"cut {DELAYS[r]} cycles after 10h ({cut.progress:.3f} of tPROG): {up} bits not yet "
-                      f"programmed, {down} wrong the other way")
+        want = powercut.expected_counts(nand.mem[(cut.block, cut.page)], data)
+        assert out[4 * r] == want, (r, hex(out[4 * r]), hex(want))
+        assert out[4 * r + 3] == isa.DP_SCRIPT | (isa.DP_ERRORS if want else 0)
+        dut._log.info(f"cut {DELAYS[r]} cycles after 10h ({cut.progress:.3f} of tPROG): {want & 0xFFFF} bits not "
+                      f"yet programmed, {want >> 16} wrong the other way")
     assert out[0] > out[4] > out[8] > 0
     assert status == isa.DP_ERRORS and await h.read_reg(isa.REG_IRQ) == 1 << 6
 

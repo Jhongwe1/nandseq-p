@@ -139,6 +139,10 @@ class Core:
         q = self.lanes[lane].rxf if lane < self.nlanes else None
         return q[0] if q else 0
 
+    def rxf_under(self, lane):
+        """The host has read this lane's RX FIFO while it was empty: RXUNDER at the next edge, and no pop."""
+        self._events.append(("under", lane))
+
     def imem_write(self, addr, word):
         self.bus_write(isa.REG_INSTR_MEM0 + (addr & 31), word & 0xFFFF)
 
@@ -276,7 +280,8 @@ class Core:
         events, self._events = self._events, []
         writes = [e for e in events if e[0] == "w"]
         pops = [e[1] for e in events if e[0] == "pop"]
-        assert len(writes) <= 1 and len(pops) <= 1, "one register write and one pop per edge"
+        under = [e[1] for e in events if e[0] == "under"]
+        assert len(writes) <= 1 and len(pops) + len(under) <= 1, "one register write and one pop per edge"
         windex, wvalue = writes[0][1:] if writes else (None, 0)
         pop_lane = pops[0] if pops else None
         raw = self.raw_inputs(ui_in, uio_ext)
@@ -340,6 +345,8 @@ class Core:
                     lane.rxf.popleft()
                 else:
                     fdebug_set |= FDEBUG_RXUNDER
+            if k in under:
+                fdebug_set |= FDEBUG_RXUNDER
             if out.rx_push is not None:
                 lane.rxf.append(out.rx_push)
             lane.fdebug |= fdebug_set

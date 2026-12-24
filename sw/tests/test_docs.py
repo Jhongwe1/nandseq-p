@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """The documents cannot drift from the code. The datasheet's demo frames (docs/info.md, "How to test") are
 what host.py builds for the clock in info.yaml. In docs/isa.md section 14 the example frames, the rules and
-their tests, and the register map agree with the files they talk about."""
+their tests, the registers and the commands agree with the files they talk about."""
 import os
 import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from nandseq import asm, host, isa  # noqa: E402
+from nandseq import asm, host, isa, script  # noqa: E402
 from nandseq.buf import Buf  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -56,14 +56,13 @@ def data_plane():
     return read("docs/isa.md").split("\n## 14. ", 1)[1]
 
 
-def cocotb_tests():
-    """Name -> docstring of every test that is there for a rule of section 14."""
-    tests = {}
-    for path in ("test/test.py", "test/test_buf.py", "test/test_nobuf.py"):
-        for name, doc in re.findall(r'@cocotb\.test\(\)\nasync def (\w+)\(dut\):\n    """(.*?)"""', read(path), re.S):
-            if path != "test/test.py" or doc.startswith("L1"):
-                tests[name] = doc
-    return tests
+def cocotb_tests(*paths):
+    """Name -> docstring of the tests in these files."""
+    return dict(t for path in paths for t in
+                re.findall(r'@cocotb\.test\(\)\nasync def (\w+)\(dut\):\n    """(.*?)"""', read(path), re.S))
+
+
+RULES = dict(B=10, L=4, S=8, F=5, R=4, C=4, N=3, T=2, H=5)
 
 
 def test_buf_example_frames_match_host_py():
@@ -78,14 +77,15 @@ def test_buf_example_frames_match_host_py():
 
 
 def test_every_rule_of_the_data_plane_has_a_test():
-    """The table in 14.5 has a row for each rule, names tests that exist, and leaves none out; the tests
-    say which rules they are for."""
     text = data_plane()
-    rules = re.findall(r"^- \*\*([BL]\d+)\b", text, re.M)
-    assert rules == [f"B{k}" for k in range(1, 11)] + [f"L{k}" for k in range(1, 5)]
-    rows = dict(re.findall(r"^\| ([BL]\d+) \| (.*)$", text.split("### 14.5", 1)[1], re.M))
-    assert list(rows) == rules
-    tests, named = cocotb_tests(), set()
+    rules = re.findall(r"^- \*\*([A-Z]\d+)\b", text, re.M)
+    assert rules == [f"{unit}{k}" for unit, n in RULES.items() for k in range(1, n + 1)]
+    checks = text.split("### 14.11", 1)[1]
+    # BUF and the missing lanes: a row for each rule, and the tests say which rules they are for
+    tests = cocotb_tests("test/test_buf.py", "test/test_nobuf.py")
+    tests |= {n: d for n, d in cocotb_tests("test/test.py").items() if d.startswith("L1")}
+    rows, named = dict(re.findall(r"^\| ([BL]\d+) \| (.*)$", checks, re.M)), set()
+    assert list(rows) == [r for r in rules if r[0] in "BL"]
     for rule, row in rows.items():
         here = re.findall(r"`(test_\w+)`", row.split("|")[0])
         assert here, f"no test for {rule}"
@@ -93,25 +93,78 @@ def test_every_rule_of_the_data_plane_has_a_test():
             assert re.search(rf"\b{rule}\b", tests[name].split(":")[0]), f"{name} does not say that it is for {rule}"
         named |= set(here)
     assert set(tests) - named == {"test_buf_random_frames"}
+    # the units: tests on the model that have the rule in their name, and a table of the tests on the chip
+    on_model = {r.upper() for name in re.findall(r"^def test_((?:[a-z]\d_)+)", read("sw/tests/test_dataplane.py"), re.M)
+                for r in name.strip("_").split("_")}
+    on_chip = cocotb_tests("test/test_dp.py")
+    assert on_model | {"H5"} == {r for r in rules if r[0] not in "BL"} and any(d.startswith("H5:") for d in on_chip.values())
+    assert set(re.findall(r"`(test_dp_\w+)`", checks)) == set(on_chip)
 
 
 def test_the_number_of_bugs_in_the_docs_is_the_number_in_the_script():
     script = read("test/mutation/run_rtl_mutants.py")
-    buf, lanes = (len(re.findall(rf'^    \("{r}\d+", "', script, re.M)) for r in "BL")
-    assert f"puts {buf + lanes} bugs into the RTL, one at a time, {buf} for BUF and {lanes} for missing lanes" in data_plane()
+    n = {r: len(re.findall(rf'^    \("{r}\d+", "', script, re.M)) for r in RULES}
+    units = sum(n.values()) - n["B"] - n["L"]
+    assert (f"puts {sum(n.values())} bugs into the RTL, one at a time: {n['B']} for BUF, {n['L']} for missing lanes and "
+            f"{units} for the units") in " ".join(data_plane().split())
+    assert all(n.values())
 
 
-def test_the_register_map_has_no_two_units_at_one_index():
+# ------------------------------------------- 14.3 and 14.4, against isa.py, script.py and the RTL
+def fields(text):
+    """'1:0 LANE; 4 GEN' -> {'LANE': (1, 0), 'GEN': (4, 4)}"""
+    return {name: (int(a), int(b or a)) for a, b, name in re.findall(r"\b(\d+)(?::(\d+))? ([A-Z][A-Z_]*)\b", text)}
+
+
+def mask(field):
+    return (1 << field[0] + 1) - (1 << field[1])
+
+
+def test_the_register_map():
     text = data_plane().split("### 14.3", 1)[1].split("### 14.4", 1)[0]
-    assert f"| {isa.REG_DP_INFO:#04X} | all | `DP_INFO`".replace("0X", "0x") in text
-    used = {}
-    for first, last, unit, names in re.findall(r"^\| 0x([0-9A-F]{2})(?:-0x([0-9A-F]{2}))? \| (\w+) \| (.*?) \|", text, re.M):
-        first, last = int(first, 16), int(last or first, 16)
-        listed = re.findall(r"`([A-Z]+_[A-Z]+|TSET\d)`", names)
-        count = 8 if unit == "TSET" else len(listed)                   # TSET1 to TSET7 are written as a range
-        assert last - first + 1 == count, f"{unit}: {count} registers in {last - first + 1} indexes"
-        for index in range(first, last + 1):
-            assert index not in used, f"{unit} and {used.get(index)} both have {index:#04x}"
-            assert index >= 0xB0 > isa.reg_lane_dbg(isa.LANES - 1, isa.LANE_DBG_STRIDE - 1)
-            used[index] = unit
-    assert len(used) == 1 + 1 + 3 + 3 + 2 + 8 + 8 + 3
+    rows = {name: (int(index, 16), what) for index, name, what in re.findall(r"^\| (0x[0-9A-F]{2}) \| `(\w+)` \| (.*) \|$", text, re.M)}
+    ours = {name[4:]: value for name, value in vars(isa).items() if name.startswith("REG_") and 0xB0 <= value <= 0xFF}
+    assert {name: index for name, (index, _) in rows.items()} == ours and sorted(ours.values()) == list(range(0xB0, 0xC0))
+    rtl = dict(re.findall(r"\bR_(\w+) = 4'h([0-9A-F])", read("src/nandseq_dp.v")))
+    assert {name: 0xB0 + int(k, 16) for name, k in rtl.items()} == ours
+    feed, drain, sniff = (fields(rows[n][1]) for n in ("FEED_CTRL", "DRAIN_CTRL", "SNIFF_CTRL"))
+    for made, f in ((isa.feed_ctrl, feed), (isa.drain_ctrl, drain)):
+        assert made(lane=3) == mask(f["LANE"]) and made(flag=7) == mask(f["FLAG"]) | mask(f["FLAG_EN"])
+        for name in set(f) - {"LANE", "FLAG", "FLAG_EN"}:
+            assert made(**{name.lower(): 1}) == mask(f[name]), name
+    assert (isa.sniff_ctrl(lsb_first=1), isa.sniff_ctrl(high_first=1)) == (mask(sniff["LSB_FIRST"]), mask(sniff["HIGH_FIRST"]))
+    area = fields(rows["FEED_AREA"][1])
+    assert isa.area(0x3FF, 0) == mask(area["PTR"]) and isa.area(0, 0xFFFF) == mask(area["COUNT"]) and fields(rows["DRAIN_AREA"][1]) == area
+    status, ctrl = fields(rows["DP_STATUS"][1]), fields(rows["SCRIPT_CTRL"][1])
+    assert [getattr(isa, f"DP_{n}") for n in status] == [mask(f) for f in status.values()] and len(status) == 7
+    assert (isa.SCRIPT_GO, isa.SCRIPT_STOP, isa.SCRIPT_RUN) == (mask(ctrl["GO"]), mask(ctrl["STOP"]), mask(ctrl["RUN"]))
+
+
+def test_the_commands():
+    text = data_plane().split("### 14.4", 1)[1].split("**Rules**", 1)[0]
+    rows = re.findall(r"^\| (\d) \| ([A-Z]+) \| (.*?) \| ", text, re.M)
+    assert [(int(k), name) for k, name, _ in rows] == [(getattr(script, name), name) for _, name, _ in rows] and len(rows) == 8
+    f = {name: fields(what) for _, name, what in rows}
+
+    def word(build):
+        img = script.Image()
+        img.label("start")
+        build(img)
+        img.data("last", [])
+        return img.build()[0]
+
+    def at(name, **values):
+        return getattr(script, name) << 28 | sum(v << f[name][k][1] for k, v in values.items())
+
+    assert word(lambda i: i.end(0xA5)) == at("END", MASK=0xA5)
+    assert word(lambda i: i.write(0x86, 1, 2)) == at("WRITE", REG=0x86, N=2)
+    assert word(lambda i: i.write_same(4, [1])) == at("WRITE", REG=4, N=1, SAME=1)
+    assert word(lambda i: i.write_packed(18, [1, 2, 3])) == at("WRITE", REG=18, N=3, PACK=1)
+    assert word(lambda i: i.store(0xBC, 4)) == at("STORE", REG=0xBC, N=4)
+    assert word(lambda i: i.wait(6, 9)) == at("WAIT", FLAG=6, CLEAR=1) and word(lambda i: i.pause(9)) == at("WAIT", NONE=1)
+    assert word(lambda i: i.load(700, 0x86)) == at("LOAD", VAR=700, REG=0x86)
+    assert word(lambda i: i.add(700, -1)) == at("ADD", VAR=700, IMM=(1 << 18) - 1)
+    assert word(lambda i: i.djnz(700, 300)) == at("DJNZ", VAR=700, TARGET=300)
+    conds = re.search(r"COND 0: always; 1: CHECK has counted a wrong bit; 2: it has not; 3: TIMEOUT is set; 4: it is not", text)
+    assert conds and script.CONDS == ["always", "errors", "no errors", "timed out", "not timed out"]
+    assert word(lambda i: i.jump(300, "timed out")) == at("JUMP", COND=3, TARGET=300)

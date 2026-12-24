@@ -1,4 +1,4 @@
-# The host port and the data plane against the model of BUF (docs/isa.md 14.5), random SPI frames.
+# The host port and the data plane against the model of BUF (docs/isa.md 14.11), random SPI frames.
 #   make [BUF_AW=10|9|0] [SEEDS=20] [SEED0=1] [FRAMES=60]
 # One seed replays with make SEEDS=1 SEED0=<seed>.
 SIM ?= icarus

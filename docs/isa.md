@@ -684,6 +684,26 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   A test at clk/8 cannot tell 3 cycles from 4 in a simulation without delays, but on a board the fourth
   would use up all that is left for the pins and the host.
 
+- **D21** (v2 draft, 2026-12-25): experiments run from a list of eight commands (SCRIPT), not on a small
+  processor. A command is a register write, a wait, or a jump, so whoever can drive the chip from a host can
+  write a script, and a host library can record one. It has no pipeline, no interrupts and no cache, so its
+  cycles can be counted by hand (S8).
+- **D22** (v2 draft): the units write registers and pop FIFOs through the host port's own output flip-flops.
+  The core sees one bus, as in v1.2, and no path in it got longer. The other way, new inputs on the core,
+  would have cost the proof that the core is v1.2's.
+- **D23** (v2 draft): while a script runs the host is locked out (H2). Priorities alone would also keep the
+  units going, but every write of the host could still move something by a cycle, and "the same image takes
+  the same cycles" would be a hope. Now it is a proof (P8).
+- **D24** (v2 draft): a word is never copied more than needed. FEED's one word register is also its
+  generator's state, DRAIN's is also the expected word, and DRAIN works on a word while it still lies in the
+  lane's FIFO. That saves about 100 flip-flops, and the price is F2's last sentence.
+- **D25** (v2 draft): the generator is xorshift32 (Marsaglia, 2003): 61 XOR gates for 32 new bits on every
+  clock cycle, and all 2^32 - 1 words before one comes back. TRACE uses the same step. In a plain shift
+  register two errors on neighboring pins, one cycle apart, cancel out; here an error spreads at once.
+- **D26** (v2 draft): STORE uses BUF on every third cycle only. Without the pause, FEED, DRAIN and STORE
+  could fill every cycle, and the host would read an old word without knowing it. With it the wait has a
+  bound (P9).
+
 ## 13. How this page is checked
 
 1. `sw/tests/`: unit tests for the assembler (every encoding) and the model (every rule above has at
@@ -700,7 +720,7 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
    quiet pins until set up, the SPI port, one power cut per arming), and `core_v12.sh`: the core is
    still, cycle by cycle, the core of tag `v1.2-rc1`.
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
-   every one.
+   every one. The data plane has its own list (14.11).
 6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0
    parameter on every edge (`sw/nandseq/onfi.py`), on the model (`sw/tests/test_onfi_program.py`) and on
    the whole chip through the SPI port (`test/test_onfi.py`). `sw/tests/test_onfi.py` shows that the
@@ -711,28 +731,49 @@ starts here.
 
 ## 14. The data plane (v2 draft)
 
-*Draft, for review. Sections 1-13 are v1.2 and do not change. BUF (14.1) is built, and so are chips with
-fewer lanes (14.2). For the other units 14.3 only reserves register indexes; 14.4 lists what is still open.*
+*Draft, for review. Sections 1-13 are v1.2 and do not change. Everything here is built; 14.10 lists what is
+open and what was left out.*
 
-A lane moves data between the pins and its FIFOs. The other end of every FIFO is the SPI port, and that
-is slower than a NAND flash's bus: a page of 2,112 bytes takes 1.7 ms at SCK = 10 MHz, and 0.21 ms on an
-ONFI bus in timing mode 0 (100 ns a byte). The data plane puts a memory in between. A page waits on the
-chip, and small units move it between the memory and the FIFOs while the host does something else.
+An experiment on a storage device is a loop: write a page, cut the power on some clock cycle, power up, read
+the page back, count the wrong bits, move the cut, again. On v1.2 the host runs that loop through the SPI
+port. That is slow, as a page of 2,112 bytes takes 1.7 ms at SCK = 10 MHz and 0.21 ms on an ONFI bus in
+timing mode 0. And no two rounds are alike, because the host is never late by the same amount twice.
 
-Every unit keeps these promises:
+With the data plane the loop is an **image**: up to 4 KB, a script and its data, that the host writes into a
+memory on the chip. The host says GO. The chip runs the experiment by itself and leaves the results in the
+same memory.
 
-1. **Off is v1.2.** After reset every unit is off, and until the host uses one the chip is v1.2, on every
+```
+           ┌─► SCRIPT ──► any register, as if the host wrote it
+           │
+ host ◄─► BUF ─► FEED ──► TX FIFO ──► lane ──► pins ──► the device
+           ▲                                    │           │
+           │                                    ▼           │
+           │                                  TRACE         │
+           └── DRAIN ◄── RX FIFO ◄── lane ◄── pins ◄────────┘
+               CHECK, SNIFF
+```
+
+What the data plane promises:
+
+1. **Same image, same cycles.** From GO to the end, what the chip does on every clock cycle follows from the
+   image, from the state at GO and from what the device answers. Nothing the host sends in the meantime,
+   except STOP, moves a single cycle (proven: `formal/`, P8). One condition: the lane programs do not read
+   pins 16-18, because those are the host's own SPI pins.
+2. **Off is v1.2.** After reset every unit is off, and until the host uses one the chip is v1.2, on every
    clock cycle.
-2. **A dead SRAM costs only the data plane.** There is no CMOS5L SRAM silicon yet, so the instruction
+3. **Nothing new is wired to the lanes.** The units do what a host can do: they write registers and pop RX
+   words. They tell each other that something is done with the IRQ flags, as lanes do (D11).
+4. **A dead SRAM costs only the data plane.** There is no CMOS5L SRAM silicon yet, so the instruction
    memory stays in flip-flops and no lane depends on BUF.
-3. **Data loss is never silent** (10.4).
-4. **Nothing here knows about NAND.** NAND is in the programs, not in the registers.
-5. **Units meet in the IRQ flags** (D11), so the host does not have to be in the loop.
+5. **Data loss is never silent** (10.4).
+6. **Nothing here knows about NAND.** NAND is in the programs and in the image, not in the registers.
 
 ### 14.1 BUF: a memory the host can write and read
 
 BUF is an SRAM of N words of 32 bits. N is 1024 (4 KB; a page of 2,048 + 64 bytes fills 528 words) or 512,
-and is fixed when the chip is built. A chip can also be built without BUF; N is then 0.
+and is fixed when the chip is built. A chip can also be built without BUF; N is then 0, and the units of
+14.4 to 14.8 are not there either.
 
 Two SPI commands reach it. A is the address of a word; W0, W1, ... are the words at A, A + 1, ...
 
@@ -762,7 +803,8 @@ So byte 3 + 4*k* + *b* of a BUF_WRITE, and byte 4 + 4*k* + *b* of the answer to 
 - **B3. Whole words.** A word is written when the SCK edge of its last bit arrives. If CS_N rises before
   that, BUF keeps the old word; the words before it in the frame are written.
 - **B4. Reading changes nothing.** A BUF_READ may ask for any number of words and may end at any bit.
-- **B5. Order.** A frame sees everything that the frames before it wrote.
+- **B5. Order.** A frame sees everything that the frames before it wrote. (While a script runs, BUF_WRITE
+  writes nothing: H2.)
 - **B6. MISO** carries the status byte in every byte that returns no word of BUF, as the table says.
 - **B7. Speed.** SCK runs at clk/4 at most, and at clk/8 at most when the host reads MISO, so for every
   BUF_READ. CS_N falls at least 4 clock cycles before the first rising edge of SCK, stays low for at
@@ -783,8 +825,8 @@ is the lane's business: `SHIFTCTRL` decides. `programs/onfi.pio` shifts right, s
 bits 7:0 of its first word, which is the *last* of the four bytes that BUF_READ returns for that word.
 
 **Why a dummy byte.** The SRAM takes 3 clock cycles from a request to a word that is ready to send. At
-clk/8, W0 would be due 4 cycles after the last bit of the address, and once FEED and DRAIN share the
-SRAM's only port, the host will have to wait its turn. The dummy byte adds 64 cycles. Each later word is
+clk/8, W0 would be due 4 cycles after the last bit of the address, and the units use the SRAM's only port
+before the host does (H1). The dummy byte adds 64 cycles; the host waits 12 at most (H4). Each later word is
 read while the one before it goes out.
 
 ### 14.2 A chip with fewer lanes
@@ -810,47 +852,228 @@ and the chip says how many there are.
   instruction, its bits in `CTRL`. No flag is set either. So a host that pushes without looking at TX full
   can lose data without a sign (14.4).
 - **L4. The units that name a lane** keep what was written and read it back (`NSCTRL`, the lane in
-  `CRC_CTRL`), and nothing comes of it: a lane that is not there never waits and never moves a byte.
+  `CRC_CTRL`), and nothing comes of it: a lane that is not there never waits and never moves a byte. FEED and
+  DRAIN wait for such a lane for ever, as its TX FIFO is always full and its RX FIFO always empty, so a WAIT
+  with a limit finds the mistake.
 
-### 14.3 Where everything goes
+### 14.3 The registers
 
-All registers of the data plane are at 0xB0 and above, where v1.2 reads 0. The names of the units that
-are not built yet may still change; the indexes are meant to stay.
+They are at 0xB0-0xBF, where v1.2 reads 0. The host writes and reads them like any other register, and so
+does a script. All are 0 after a reset, `DP_INFO` apart. Bits that are not listed read 0 and ignore writes.
+0xC0-0xFF stay free.
 
-| Index | Unit | Registers | What the unit does |
-|---|---|---|---|
-| 0xB0 | all | `DP_INFO`: 15:0 N, read only. From bit 16 on, one bit for each other unit that the chip has | tells the host what was built |
-| 0xB1 | all | `DP_STATUS`: sticky, write 1 to clear | every underrun, overflow and late access of the data plane |
-| 0xB4-0xB6 | FEED | `FEED_CTRL`, `FEED_PTR`, `FEED_COUNT` | moves words from BUF, or a pseudo-random sequence, into a lane's TX FIFO whenever there is room |
-| 0xB8-0xBA | DRAIN | `DRAIN_CTRL`, `DRAIN_PTR`, `DRAIN_COUNT` | moves words from a lane's RX FIFO into BUF, or compares them with the words that are there |
-| 0xBC-0xBD | INJ | `INJ_INDEX`, `INJ_MASK` | flips chosen bits of one word on its way through FEED: one error at a known place |
-| 0xC0-0xC7 | SNIFF | `SNIFF_CTRL`, `SNIFF_POLY`, `SNIFF_STATE`, `SNIFF_MATCH`, `SNIFF_WORDS`, `SNIFF_ERRS`, `SNIFF_BITS`, `SNIFF_ONES` | a 32-bit LFSR with a programmable polynomial on the words that FEED or DRAIN moves: a CRC, a pseudo-random sequence, or a count of the wrong bits |
-| 0xD0-0xD7 | TSET | `TSET_CTRL`, then `TSET1` to `TSET7` at 0xD0 + *k* | delay *k* (1-7) of an instruction means the *k*-th of seven 8-bit times, so one program runs at another timing with seven new numbers |
-| 0xE0-0xE2 | REC | `REC_CTRL`, `REC_MASK`, `REC_PTR` | writes the pins and the time into BUF whenever a pin changes |
-| 50 + 6*n* | FRAC | bits 15:8 of `SMn_CLKDIV`, where PIO has them | PIO's fractional clock divider |
-| in 0xB4 | ENC | a mode of `FEED_CTRL` | sends each bit as the two halves of its Manchester code |
-
-The other indexes from 0xB2 to 0xFF are free and read 0. The data plane needs no SPI command beyond the
-two of BUF, because registers and flags start the other units; `0x0B` and above stay unknown commands.
-
-### 14.4 Open questions
-
-| Unit | Question | Proposal |
+| Index | Name | Fields |
 |---|---|---|
-| all | When does `ID` (0x80) change? It still reads 1.2. | Once, to `0x4E530200`, when v2 is frozen. Until then `DP_INFO` tells what is there |
-| lanes | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. Should it set `TXOVER`? | No. TX full says so before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
-| BUF | The SRAM has one port. Who goes first when the host, FEED, DRAIN and REC want it on the same edge? | REC and DRAIN (they lose data if they wait), then FEED, then the host: B7 gives the host's first read 68 cycles and every other access more than 100 |
-| FEED, DRAIN | One of each, or one for each lane? | One of each, with the lane in `_CTRL`: one bus at a time is the storage case, and area is short |
-| FEED, DRAIN | Which flag says "done", and may a unit start again by itself? | A flag number in `_CTRL`, set when `_COUNT` reaches 0; starting again takes a flag or a write |
-| SNIFF | 8, 16 or 32 bits a step, and which bit first? ONFI's CRC-16 takes the high bit of a byte first, Ethernet's CRC-32 the low bit | a width and a direction in `SNIFF_CTRL`; bytes in the order of the lane's shift direction |
-| TSET | What do delays above 7 mean, and what does an entry of 0 mean? | they stay literal; 0 means no delay |
-| FRAC | v1.2 ignores the field and reads it back as 0. A program that sets it will now run at another speed | accept it: that speed is the one the program asked for |
-| REC | How wide is the time, and what happens when it runs out? | decide with the first use |
+| 0xB0 | `DP_INFO` | read only: 15:0 N, the words of BUF |
+| 0xB1 | `SCRIPT_CTRL` | write: 9:0 ADDR; 16 GO; 17 STOP. Read: 9:0 PC, the word of the script that comes next; 16 RUN |
+| 0xB2 | `SCRIPT_RP` | 9:0 where the next STORE goes |
+| 0xB3 | `FEED_DATA` | write only: the generator's next word, so before a transfer its seed |
+| 0xB4 | `FEED_AREA` | 9:0 PTR; 31:16 COUNT, in words |
+| 0xB5 | `FEED_CTRL` | write only, starts FEED: 1:0 LANE; 4 GEN; 5 SNIFF; 10:8 FLAG; 11 FLAG_EN |
+| 0xB6 | `DRAIN_DATA` | write only: the seed of the words CHECK expects |
+| 0xB7 | `DRAIN_AREA` | 9:0 PTR; 31:16 COUNT, in words |
+| 0xB8 | `DRAIN_CTRL` | write only, starts DRAIN: 1:0 LANE; 4 GEN; 5 SNIFF; 6 STORE; 7 CHECK; 10:8 FLAG; 11 FLAG_EN; 12 INV; 13 CLEAR |
+| 0xB9 | `SNIFF_CTRL` | write only: 0 LSB_FIRST; 1 HIGH_FIRST |
+| 0xBA | `SNIFF_POLY` | write only: the polynomial |
+| 0xBB | `SNIFF_DATA` | the CRC so far; a write sets its start value |
+| 0xBC | `CHECK_COUNT` | 15:0 bits that should be 0 and read 1; 31:16 bits that should be 1 and read 0. Any write clears CHECK |
+| 0xBD | `CHECK_FIRST` | read only: 7:0 DQ, the bits of a byte that were ever wrong; the first wrong byte: 9:8 BYTE, its place in the word, and 31:16 LEFT, the COUNT at that word |
+| 0xBE | `TRACE` | the signature of the pins; any write sets it to 1 |
+| 0xBF | `DP_STATUS` | read only: 0 SCRIPT, 1 FEED, 2 DRAIN is at work; 3 ERRORS, CHECK has counted a wrong bit. Sticky, write 1 to clear: 8 TIMEOUT; 9 BAD; 10 LOST |
 
-### 14.5 How this section is checked
+`sw/nandseq/isa.py` has all of these, and `sw/nandseq/script.py` builds images.
 
-Every rule has a test that fails when the rule is broken. `test/mutation/run_rtl_mutants.py` shows it: it
-puts 29 bugs into the RTL, one at a time, 22 for BUF and 7 for missing lanes, and each one is caught.
+### 14.4 SCRIPT: the experiment as a list of commands
+
+A script is a list of words in BUF. Bits 31:28 of a word say which command it is.
+
+| 31:28 | Command | Other fields | What it does |
+|---|---|---|---|
+| 0 | END | 17:10 MASK | sets the IRQ flags in MASK, and the script ends |
+| 1 | WRITE | 17:10 REG; 25:18 N; 26 PACK; 27 SAME | the next N words of the script go to the registers REG, REG + 1, and so on; with SAME, all of them to REG. With PACK a word carries two 16-bit values, the low half first, and N counts values |
+| 2 | STORE | 17:10 REG; 25:18 N | the registers REG, REG + 1, and so on go to BUF at `SCRIPT_RP`, which moves on by one for each |
+| 3 | WAIT | 12:10 FLAG; 13 CLEAR; 14 NONE | waits until the IRQ flag FLAG is set, and with CLEAR then clears it. The next word of the script is the limit in clock cycles; 0 is no limit. With NONE it waits for no flag, only for that many cycles |
+| 4 | LOAD | 9:0 VAR; 17:10 REG | the word at VAR goes to the register REG |
+| 5 | ADD | 9:0 VAR; 27:10 IMM | adds IMM, a signed number, to the word at VAR |
+| 6 | DJNZ | 9:0 VAR; 19:10 TARGET | subtracts 1 from the word at VAR, and goes on at TARGET unless that word is 0 now |
+| 7 | JUMP | 2:0 COND; 19:10 TARGET | goes on at TARGET if COND is true. COND 0: always; 1: CHECK has counted a wrong bit; 2: it has not; 3: TIMEOUT is set; 4: it is not. 5-7 are reserved |
+
+**Rules**
+
+- **S1. GO starts clean.** A write of GO to `SCRIPT_CTRL` starts the script at the word ADDR. It also puts
+  away what the last run left: FEED and DRAIN stop, CHECK is cleared, TIMEOUT and BAD are cleared, and TRACE
+  is 1. While a script runs, GO does nothing. The lanes, the pins and the other registers stay as they are:
+  an image that must not depend on the past sets up what it uses, beginning with RESTART for its lanes.
+- **S2. One after the other.** The commands do what the table says, in order. A register that a script
+  writes does what it does for the host: a write to `TXFn` pushes, one to `SMn_INSTR` forces an instruction.
+  STORE reaches the data plane's registers only; another index stores 0. It stores LOST as 0, because that
+  bit is about the host.
+- **S3. Numbers wrap.** Sums are modulo 2^32, addresses modulo N, register indexes modulo 256. N = 0 in
+  WRITE and STORE means 256.
+- **S4. Time runs out visibly.** When a WAIT reaches its limit, the script goes on with the next command and
+  TIMEOUT is set. A flag that is set by the last cycle still counts. NONE never sets TIMEOUT.
+- **S5. No command.** A word with 8-15 in bits 31:28 ends the script and sets BAD.
+- **S6. STOP** ends the script, FEED and DRAIN at once, wherever they are. It is the only write of the host
+  that works while a script runs. If GO comes with it, STOP wins.
+- **S7. A script is data.** It can change words of BUF that are executed later, its own operands included.
+  That is how it keeps variables, and how one loop runs with a new address or a new delay every round.
+- **S8. Cycles.** If no other unit wants BUF or the bus at that moment, a command takes this many clock
+  cycles. What it wrote last into a register is there one cycle later.
+
+  | Command | Clock cycles |
+  |---|---|
+  | END, JUMP | 4 |
+  | LOAD, ADD, DJNZ | 8 |
+  | WRITE | 4 + 4N; with PACK 4 + N + 3 for each word |
+  | STORE | 3 + 3N |
+  | WAIT | 7 + the cycles it waits, 1 at least; one more if it clears a flag |
+
+One round of an experiment, as a script. `k`, `page` and `rounds` are words of BUF:
+
+```
+round:  LOAD  k, TRIG_DELAY           the cycle of this round's power cut, counted from the 10h cycle
+        WRITE TRIG_CTRL, arm          the trigger waits for the bus match to see 10h (9.3, 9.4)
+        WRITE DRAIN_AREA, DRAIN_CTRL  the four words the lane sends when the device gets busy and ready
+        WRITE FEED_AREA, FEED_CTRL    command, address, a page of data, 10h: 24 words for the lane
+        WAIT  flag 0                  the power is off
+        ...                           power up, reset, read the page back into CHECK, the same way
+        STORE CHECK_COUNT, 4          wrong bits, where the first one was, the pins' signature, the status
+        ADD   k, 960                  the next cut comes 24 µs later,
+        ADD   page, 32                in the next page
+        DJNZ  rounds, round
+        END   flag 6
+```
+
+`test_dp_power_cut_experiment` runs this one: 144 words of BUF for three rounds, and the chip's counts equal
+what is in the model of the flash, bit by bit.
+
+### 14.5 FEED: words to a lane
+
+- **F1. What goes.** A write to `FEED_CTRL` starts FEED: COUNT words go into the TX FIFO of LANE, in order,
+  from BUF at PTR on. PTR and COUNT are always those of the word in work. When COUNT is 0, all words are in
+  the FIFO, and with FLAG_EN the IRQ flag FLAG is set. A transfer of 0 words only sets the flag.
+- **F2. The generator.** With GEN the words do not come from BUF. The first one is `FEED_DATA`, and each next
+  one is made from the one before by *x ^= x << 13; x ^= x >> 17; x ^= x << 5* (xorshift32). The words
+  repeat after 2^32 - 1 of them; from 0 comes only 0. After the transfer `FEED_DATA` is the next word, so
+  another transfer goes on where this one stopped. A transfer from BUF overwrites it.
+- **F3. Never too much.** FEED pushes a word only when the FIFO has room. A slow lane makes it wait.
+- **F4. Stop first.** A write to `FEED_DATA` or `FEED_AREA` stops a transfer that is still in work, and its
+  flag is not set.
+- **F5. Cycles.** With room in the FIFO, and nobody else on BUF or the bus, a word takes 4 clock cycles from BUF
+  and 2 from the generator, and 8 more with SNIFF.
+
+### 14.6 DRAIN and CHECK: words from a lane
+
+- **R1. What comes.** A write to `DRAIN_CTRL` starts DRAIN: it takes COUNT words out of the RX FIFO of LANE, and
+  waits for them if it has to. PTR, COUNT, FLAG and FLAG_EN are like FEED's, and a write to `DRAIN_DATA` or
+  `DRAIN_AREA` stops it.
+- **R2. What happens to a word.** With STORE it goes to BUF at PTR. With CHECK it is compared, see C1. With
+  both, CHECK gets the word that was at PTR before STORE overwrites it. With neither the word is dropped.
+- **R3. The lane's words are DRAIN's.** A word leaves the FIFO when DRAIN is done with it, not before. While
+  DRAIN is at work the host cannot pop from that lane: such a pop does nothing and sets LOST.
+- **R4. Cycles.** With a word there, and nobody else on BUF or the bus, a word takes 3 clock cycles, 1 more with
+  STORE, 3 more with CHECK, 2 more if CHECK reads BUF, and 8 more with SNIFF.
+- **C1. What is right.** CHECK compares a word with the one in BUF at PTR, or with GEN with the generator's,
+  which is FEED's (F2) with its own state, `DRAIN_DATA`. With INV the inverse is right: seed 0 and INV is a
+  page of FFh.
+- **C2. Two counts.** A flash cell fails in two ways, so `CHECK_COUNT` has two sums: bits that should be 0 and
+  read 1, and bits that should be 1 and read 0. A sum that reaches 65535 stays there.
+- **C3. Where.** `CHECK_FIRST` has the first wrong byte since the last clear, counted from the low end of its
+  word, and which bits of a byte (DQ lines) were ever wrong. The word's place in its transfer is the COUNT
+  that the transfer began with, minus LEFT.
+- **C4. It adds up** over transfers until it is cleared: by CLEAR in `DRAIN_CTRL`, by a write to `CHECK_COUNT`,
+  or by GO.
+
+### 14.7 SNIFF: a CRC of the words on their way
+
+FEED or DRAIN with SNIFF set passes its words through one CRC register of 32 bits. The name is that of the
+RP2040's DMA, which has the same unit.
+
+- **N1. The CRC.** For each bit of data the register shifts left by one, and if the bit that falls out
+  differs from the bit of data, `SNIFF_POLY` is XORed in. A CRC of fewer than 32 bits lies in the high bits:
+  its polynomial, its start value and its result are shifted up.
+- **N2. The order of the bits.** The byte in bits 7:0 of a word goes first, or with HIGH_FIRST the one in
+  31:24. In each byte the highest bit goes first, or with LSB_FIRST the lowest. A CRC that is defined on
+  reflected data then has its bits in `SNIFF_DATA` in reverse order.
+- **N3. Whole words.** A word takes 8 clock cycles, and FEED or DRAIN waits for it. If both use the one CRC
+  register, each word is taken whole, DRAIN's first.
+
+| CRC | LSB_FIRST | `SNIFF_POLY` | start | the result is |
+|---|---|---|---|---|
+| ONFI parameter page, CRC-16 | 0 | 0x80050000 | 0x4F4E0000 | bits 31:16 |
+| CRC-32 (Ethernet, zip) | 1 | 0x04C11DB7 | 0xFFFFFFFF | all bits, reversed and inverted |
+| CRC-32C (iSCSI, NVMe) | 1 | 0x1EDC6F41 | 0xFFFFFFFF | all bits, reversed and inverted |
+| CRC-8 (SMBus) | 0 | 0x07000000 | 0 | bits 31:24 |
+
+### 14.8 TRACE: one number for every pin on every cycle
+
+- **T1. What it is.** GO sets `TRACE` to 1. On every clock cycle on which a script runs, it steps like the
+  generator (F2) and is XORed with the output pins as they are on that cycle: 7:0 `uio_out`, 15:8 `uio_oe`,
+  22:16 `uo_out[6:0]`. It keeps its value when the script ends. A write starts it again at 1, so a script
+  can have a signature for each round.
+- **T2. What it says.** Two runs with the same number did the same on every pin and every cycle, except with a
+  chance of 2^-32. So an experiment that ran in the model, on the RTL, on the netlist and on the chip needs
+  one comparison. MISO is not in it, since it belongs to the host.
+
+The device is part of an experiment. A program that waits for a real NAND's R/B# waits a little longer or
+shorter each time, and the signature shows that. For equal signatures the device must answer on the same
+cycles, as a model does; a round that does not wait for the device is the same in any case.
+
+### 14.9 The host in the meantime
+
+- **H1. Who goes first.** BUF has one port, and the registers have one bus. If several want one of them on
+  the same clock cycle, the order is DRAIN, FEED, SCRIPT, and for BUF then the host. The others ask again on
+  the next cycle.
+- **H2. While a script runs the host can look but not touch.** It can read registers, the status byte and
+  BUF. Its register writes, pushes, forced instructions, RX pops and BUF_WRITEs do nothing, and set LOST.
+  STOP is the exception (S6).
+- **H3. Without a script the host goes first** on the bus. A unit that wanted the same cycle asks again on
+  the next one, and nothing is lost.
+- **H4. The host is not forgotten.** Whatever the units do, an access of the host to BUF waits 12 clock cycles at
+  most (proven: `formal/`, P9), and the dummy byte gives it 64.
+- **H5. Reading registers** is promised at SCK = clk/8 and slower, as everywhere (B7). A faster host that
+  reads a register of the data plane may get the value of the register before it.
+
+### 14.10 What is open, and what was left out
+
+| | |
+|---|---|
+| `ID` (0x80) | still reads 1.2. It changes once, to `0x4E530200`, when v2 is frozen. Until then `DP_INFO` tells what is there |
+| missing lanes | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. It stays so: TX full says it before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
+| FRAC, the fractional clock divider | may come later, in bits 15:8 of `SMn_CLKDIV`, where PIO has it. A program that sets the field today gets 0 |
+| a table of delays (TSET) and injected errors (INJ) | left out. A script can change the delay field of an instruction, or a word of BUF, between two rounds |
+| a logic analyzer (REC) | left out. `TRACE` answers the question that matters here, whether two runs were the same |
+| Manchester coding (ENC) | left out: a lane program does it |
+| one FEED and one DRAIN for each lane | left out: one bus at a time is the storage case, and the area is short |
+
+### 14.11 How this section is checked
+
+There is a model of the data plane, `sw/nandseq/dataplane.py`, exact to the clock cycle like the model of the
+lanes. Three things tie it to this page and to the RTL:
+
+1. **The model keeps the rules.** `sw/tests/test_dataplane.py` has a test for every rule of 14.4 to 14.9; the
+   test's name begins with the rule's. The right answers come from elsewhere where that is possible: from
+   zlib's CRC-32, from the pins, from what the flash model really holds.
+2. **The RTL is the model, on every clock cycle.** `test/dp/` runs the whole chip and the model side by side:
+   random images, a random host on the SPI pins that never stops talking, random levels on the other pins.
+   After every clock edge it compares the state of the core, of every unit and of the host port, and at the
+   end all of BUF. A list makes sure that the rare moments were there, such as all three units asking for
+   BUF on one edge.
+3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 73 bugs into the RTL, one at a time:
+   22 for BUF, 7 for missing lanes and 44 for the units. Each one is caught.
+
+On the chip itself, through its pins, on the RTL and on a gate-level netlist:
+
+| Rules | Tests (`test/`) | Proofs (`formal/`) |
+|---|---|---|
+| S1-S8 | `test_dp_script`, `test_dp_stop` | |
+| F1-F5, R1-R4, C1-C4 | `test_dp_feed_and_drain`, `test_dp_generator_and_check`, `test_dp_counts_stay_at_their_end`, `test_dp_the_host_cannot_pop_from_drain` | |
+| N1-N3 | `test_dp_sniff` | |
+| T1, T2 | `test_dp_trace` | |
+| H1-H5 | `test_dp_the_host_cannot_change_a_cycle`, `test_dp_the_host_reads_while_a_script_runs` | H2: P8, H4: P9 |
+| all of them in one experiment | `test_dp_power_cut_experiment`: its TRACE is 0x07b297e9 on the model, on the RTL and on a netlist | |
+
+BUF and the missing lanes are older than the model, and have tables of their own:
 
 | Rule | Through the chip's pins, on RTL and netlist (`test/`) | At random against a model | Proof (`formal/`) |
 |---|---|---|---|
@@ -871,8 +1094,8 @@ puts 29 bugs into the RTL, one at a time, 22 for BUF and 7 for missing lanes, an
 | promise 1 | | | P7: without a BUF command, a chip with BUF does what v1.2 does |
 
 All whole-chip tests run on a chip with three lanes too; the one that needs four is skipped there, and
-says why. `test_buf_random_frames` runs B2 to B6 together, on the netlist too.
+says why. `test_buf_random_frames` runs B2 to B6 together, on the netlist too. BUF's model for these is
+`sw/nandseq/buf.py`: 14.1 in twenty lines of Python.
 
-BUF's model is `sw/nandseq/buf.py`: 14.1 in twenty lines of Python. The same AI wrote the model, the RTL and
-this page, so the comparison catches slips, not a rule that we all misread. The rules are short so that a
-person can check them.
+The same AI wrote the models, the RTL and this page. So the comparison catches slips, not a rule that all
+three misread. The rules are short so that a person can check them.
