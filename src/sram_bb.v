@@ -1,9 +1,11 @@
 /*
+ * Copyright (c) 2026 Tiny Tapeout B.V.
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
  * Black-box declarations of the IHP SRAM macros BUF can use (nandseq_dp.v), for synthesis
- * and linting, as in Tiny Tapeout's ttihp-cmos5l-sram-example. The layout comes from the PDK
+ * and linting. From src/sram_bb.v of Tiny Tapeout's ttihp-cmos5l-sram-example, changed: that
+ * file declares another macro, this one the two of BUF. The layout comes from the PDK
  * (MACROS in src/config.json). Simulation uses IHP's behavioural models in test/sram_model
  * instead, so this file is skipped when SIM is defined.
  */

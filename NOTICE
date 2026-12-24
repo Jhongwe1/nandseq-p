@@ -1,0 +1,40 @@
+NANDseq-P
+Copyright (c) 2026 Chung-Wei Lan. Licensed under the Apache License 2.0; the text is in LICENSE.
+
+The files below are other people's work, or start from it.
+
+
+Apache License 2.0 (the text in LICENSE)
+
+  odb_stripes.py
+      (c) Ken Pettit, https://github.com/kdp1965/ihp-um-janestreet-prism.
+      Unchanged from https://github.com/TinyTapeout/ttihp-cmos5l-sram-example, which adapted it.
+
+  librelane_plugin_sram_pdn.py
+      Tiny Tapeout, based on Ken Pettit's librelane_plugin_prism_pdn.py (the repository above).
+      Unchanged from ttihp-cmos5l-sram-example.
+
+  src/pdn_cfg.tcl
+      (c) 2025 LibreLane Contributors, (c) 2020-2022 Efabless Corporation.
+      Unchanged from ttihp-cmos5l-sram-example.
+
+  src/sram_bb.v
+      (c) 2026 Tiny Tapeout B.V. Changed: it declares the two macros that this chip can use.
+
+  src/config.json, the "IHP SRAM macro" part and the PDN_ values
+      From ttihp-cmos5l-sram-example. Changed for this chip's macros and their place.
+
+  test/sram_model/
+      (c) IHP PDK Authors, https://github.com/IHP-GmbH/IHP-Open-PDK (sg13cmos5l_sram/verilog).
+      Unchanged.
+
+  info.yaml, test/Makefile, test/tb.v, test/README.md, .github/workflows/
+      From https://github.com/TinyTapeout/ttihp-verilog-template. Changed for this project.
+
+
+BSD 3-Clause License (the text in test/corpus/pico-examples/LICENSE.TXT)
+
+  programs/i2c.pio, programs/spi.pio, programs/uart_rx.pio, programs/uart_tx.pio
+  test/corpus/pico-examples/
+      (c) 2020 Raspberry Pi (Trading) Ltd., https://github.com/raspberrypi/pico-examples.
+      Unchanged; test/corpus/pico-examples/COMMIT names the commit.
