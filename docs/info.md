@@ -54,15 +54,19 @@ its first byte is a command:
 | `0x06` RXF_POP32 | lane, then 4 dummy bytes per word | RX words, MSB first; a word leaves the FIFO after its 4th byte |
 | `0x07` READ_REG | register index, then 4 dummy bytes per register | register values, MSB first (reading RXFn pops it) |
 | `0x08` FORCE | lane, instruction high, low | status; runs the instruction on the stopped lane |
+| `0x09` BUF_WRITE (v2 draft) | word address high, low, then 4 bytes (MSB first) per word of BUF; the address auto-increments | status |
+| `0x0A` BUF_READ (v2 draft) | word address high, low, one dummy byte, then 4 dummy bytes per word | status up to the dummy byte, then words of BUF, MSB first |
 
-Status byte: bits 7:4 RX not empty for lanes 3-0, bits 3:0 TX full for lanes 3-0.
+Status byte: bits 7:4 RX not empty for lanes 3-0, bits 3:0 TX full for lanes 3-0. On a chip with fewer than
+four lanes (v2 draft) the missing ones read TX full; DBG_CFGINFO (17) bits 11:8 say how many there are.
 
 Main registers (32 bits, PIO layout): 0 CTRL (3:0 enable, 7:4 restart, 11:8 clock divider restart,
 one bit per lane), 1 FSTAT, 2 FDEBUG, 3 FLEVEL, 4-7 TXF0-3, 8-11 RXF0-3, 12 IRQ, 13 IRQ_FORCE,
 18-49 INSTR_MEM0-31, and for lane *n* at 50 + 6*n*: CLKDIV, EXECCTRL, SHIFTCTRL, ADDR, INSTR, PINCTRL.
 NANDseq-P's own: 0x80 ID (`0x4E530102`), 0x81 NSDEBUG, 0x82 PAD_OEINV, 0x83 TS, 0x84 NSCTRL (WAIT
 timeouts), 0x85-0x87 TRIG_CTRL, TRIG_DELAY, TRIG_WIDTH, 0x88 MATCH_CTRL, 0x89-0x8A CRC_CTRL, CRC,
-0x90 + 8*n* lane *n* debug (X, Y, ISR, OSR, shift counts, state, divider).
+0x90 + 8*n* lane *n* debug (X, Y, ISR, OSR, shift counts, state, divider), 0xB0 DP_INFO (v2 draft: the
+words in BUF; [isa.md](isa.md) section 14 has the rules).
 
 ## How to test
 

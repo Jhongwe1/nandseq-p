@@ -4,6 +4,7 @@ Status: v1.2, four lanes and the storage extensions. This page is the contract. 
 (`sw/nandseq/iss.py`) and the RTL (`src/`) all implement this page, and the differential test checks
 that the model and the RTL agree on every register, pin and FIFO entry of every lane, every clock cycle.
 Version 0 (the spike) is kept in [isa-v0.md](isa-v0.md) for history.
+Section 14, the data plane, is the draft of version 2; v1.2 is everything before it.
 
 Scope of v1.2: four lanes that share one 32-word instruction memory, the pins and eight IRQ flags, as
 the four state machines of one RP2040 PIO block do; the register map is PIO's. On top of PIO, the
@@ -532,6 +533,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 0x89 | CRC_CTRL | 0 EN; 2:1 LANE; 3 OUT (9.5) | 0 |
 | 0x8A | CRC | the CRC-32C so far; a write sets it (9.5) | 0 |
 | 0x90 + 8*n* | lane *n* debug, read only | +0 X; +1 Y; +2 ISR; +3 OSR; +4 SHIFTCNT (5:0 ISR count, 13:8 OSR count); +5 STATE (4:0 delay, 8 stalled, 9 EXEC latch full, 31:16 EXEC latch); +6 divider counter | |
+| 0xB0 and above | the data plane | v2 draft (14.3); reads 0 on v1.2 | |
 
 Bits and indexes not listed read 0 and ignore writes. The reset values are PIO's. Writing a burst
 from SM*n*_CLKDIV onward reaches SM*n*_INSTR, which forces an instruction: write PINCTRL on its own,
@@ -664,6 +666,16 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   lane keeps the word in its own 16-bit register and runs it from there on the next edge, like the
   EXEC latch. The host cannot see the difference: an SPI frame takes far longer than one edge. The
   differential test, which writes on consecutive edges, checks the new rule.
+- **D17** (v2 draft, 2026-12-25): the host reaches BUF with two SPI commands, not with an address and a
+  data register. A register frame moves on to the next index after each word, so every word would cost a
+  frame of its own: 6 bytes on the wire for 4 of data, where BUF_WRITE has 3 bytes of overhead for a whole page.
+- **D18** (v2 draft): a reset leaves BUF undefined (B8) instead of clearing it. The SRAM has no reset, and
+  a circuit that walks through 1,024 words would only hide a host that reads what it never wrote.
+- **D19** (v2 draft): a chip without BUF does not know BUF's commands (B10). It is then v1.2 for every
+  input, which can be proven (P7) and needs no argument about corner cases. `DP_INFO` lets a host ask first.
+- **D20** (v2 draft): the SPI port promises a time, 3 clock cycles (B7), and not only a top speed for SCK.
+  A test at clk/8 cannot tell 3 cycles from 4 in a simulation without delays, but on a board the fourth
+  would use up all that is left for the pins and the host.
 
 ## 13. How this page is checked
 
@@ -687,3 +699,171 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 
 If the model and the RTL disagree, the usual cause is a rule this page did not state clearly. The fix
 starts here.
+
+## 14. The data plane (v2 draft)
+
+*Draft, for review. Sections 1-13 are v1.2 and do not change. BUF (14.1) is built, and so are chips with
+fewer lanes (14.2). For the other units 14.3 only reserves register indexes; 14.4 lists what is still open.*
+
+A lane moves data between the pins and its FIFOs. The other end of every FIFO is the SPI port, and that
+is slower than a NAND flash's bus: a page of 2,112 bytes takes 1.7 ms at SCK = 10 MHz, and 0.21 ms on an
+ONFI bus in timing mode 0 (100 ns a byte). The data plane puts a memory in between. A page waits on the
+chip, and small units move it between the memory and the FIFOs while the host does something else.
+
+Every unit keeps these promises:
+
+1. **Off is v1.2.** After reset every unit is off, and until the host uses one the chip is v1.2, on every
+   clock cycle.
+2. **A dead SRAM costs only the data plane.** There is no CMOS5L SRAM silicon yet, so the instruction
+   memory stays in flip-flops and no lane depends on BUF.
+3. **Data loss is never silent** (10.4).
+4. **Nothing here knows about NAND.** NAND is in the programs, not in the registers.
+5. **Units meet in the IRQ flags** (D11), so the host does not have to be in the loop.
+
+### 14.1 BUF: a memory the host can write and read
+
+BUF is an SRAM of N words of 32 bits. N is 1024 (4 KB; a page of 2,048 + 64 bytes fills 528 words) or 512,
+and is fixed when the chip is built. A chip can also be built without BUF; N is then 0.
+
+Two SPI commands reach it. A is the address of a word; W0, W1, ... are the words at A, A + 1, ...
+
+| Byte of the frame | `0x09` BUF_WRITE: MOSI | MISO | `0x0A` BUF_READ: MOSI | MISO |
+|---|---|---|---|---|
+| 0 | `0x09` | status | `0x0A` | status |
+| 1 | A, bits 15:8 | status | A, bits 15:8 | status |
+| 2 | A, bits 7:0 | status | A, bits 7:0 | status |
+| 3 | W0, bits 31:24 | status | anything (the dummy byte) | status |
+| 4 | W0, bits 23:16 | status | anything | W0, bits 31:24 |
+| 5 | W0, bits 15:8 | status | anything | W0, bits 23:16 |
+| 6 | W0, bits 7:0 | status | anything | W0, bits 15:8 |
+| 7 | W1, bits 31:24 | status | anything | W0, bits 7:0 |
+| 8 and on | W1, W2, ... | status | anything | W1, W2, ... |
+
+So byte 3 + 4*k* + *b* of a BUF_WRITE, and byte 4 + 4*k* + *b* of the answer to a BUF_READ, is byte *b* of word
+*k*, where byte 0 is bits 31:24. *Status* is the status byte that the other commands send
+([info.md](info.md)). For example, with N = 1024 the frame `09 03 ff 11 22 33 44 55 66 77 88` writes
+0x11223344 to the last word and 0x55667788 to word 0, and `0a 03 ff 00 00 00 00 00 00 00 00 00` answers
+`11 22 33 44 55 66 77 88` in its last eight bytes.
+
+**Rules**
+
+- **B1. Size.** `DP_INFO` (0xB0) reads N in bits 15:0. It is read only.
+- **B2. Addresses.** Word *k* of a frame is the one at (A + *k*) mod N. So the bits of A above BUF's size are
+  ignored (they are reserved: send 0), and a frame that runs past the last word goes on at word 0.
+- **B3. Whole words.** A word is written when the SCK edge of its last bit arrives. If CS_N rises before
+  that, BUF keeps the old word; the words before it in the frame are written.
+- **B4. Reading changes nothing.** A BUF_READ may ask for any number of words and may end at any bit.
+- **B5. Order.** A frame sees everything that the frames before it wrote.
+- **B6. MISO** carries the status byte in every byte that returns no word of BUF, as the table says.
+- **B7. Speed.** SCK runs at clk/4 at most, and at clk/8 at most when the host reads MISO, so for every
+  BUF_READ. CS_N falls at least 4 clock cycles before the first rising edge of SCK, stays low for at
+  least 2 cycles after the last one, and stays high for at least 2 cycles between frames. A bit of MISO is
+  valid 3 clock cycles after the falling edge of SCK (the first bit: of CS_N), plus the delay of the
+  pins. At clk/8 that leaves one clock cycle, 25 ns at 40 MHz, for the pins, the board and the host.
+- **B8. Reset** promises nothing about BUF. After power-up and after every reset its content is
+  undefined: write a word before you read it.
+- **B9. Nobody else notices.** BUF frames change no register, FIFO, IRQ flag or lane pin, and cost no lane
+  a clock cycle.
+- **B10. Without BUF** (N = 0), `DP_INFO` reads 0 and `0x09` and `0x0A` are unknown commands: the chip
+  ignores the frame, with the status byte on MISO to its end. v1.2 does the same and also reads 0 at 0xB0,
+  so a host can ask any version of the chip for the size of its BUF.
+
+**Bytes and words.** BUF holds the words that the FIFOs hold, and like TXF_PUSH32 and RXF_POP32 the port
+sends each word as a number, most significant byte first. Which byte of a word reaches the pins first
+is the lane's business: `SHIFTCTRL` decides. `programs/onfi.pio` shifts right, so the first byte of a page is
+bits 7:0 of its first word, which is the *last* of the four bytes that BUF_READ returns for that word.
+
+**Why a dummy byte.** The SRAM takes 3 clock cycles from a request to a word that is ready to send. At
+clk/8, W0 would be due 4 cycles after the last bit of the address, and once FEED and DRAIN share the
+SRAM's only port, the host will have to wait its turn. The dummy byte adds 64 cycles. Each later word is
+read while the one before it goes out.
+
+### 14.2 A chip with fewer lanes
+
+The layout decides whether v2 has four lanes or three. The register map has room for four either way,
+and the chip says how many there are.
+
+- **L1. How many.** `DBG_CFGINFO` bits 11:8 (PIO's SM_COUNT) read L, the number of lanes. Lanes 0 to
+  L - 1 are there. A host needs to read nothing else; v1.2 reads 4.
+- **L2. A lane that is not there** reads as stopped, empty, and with a full TX FIFO:
+
+  | Where | Bits | Read |
+  |---|---|---|
+  | `FSTAT` | TXFULL, TXEMPTY, RXEMPTY | 1 |
+  | status byte | TX full | 1 |
+  | `FSTAT` RXFULL, the status byte's RX not empty, `CTRL` EN, `FLEVEL`, `FDEBUG`, `NSDEBUG` | | 0 |
+  | `RXFn`, `SMn_*`, lane debug | all | 0, not the reset values of 10.1 |
+
+  Full, on purpose: a host that waits for room before it pushes, as it must, never pushes to such a lane.
+  It waits forever instead of losing its data, so on a chip with too few lanes a program stops at its
+  first word, which is where the mistake is. No lane that is there reads full and empty at once.
+- **L3. What is written to it does nothing**, to it or to any other lane: `TXFn`, `SMn_*`, a forced
+  instruction, its bits in `CTRL`. No flag is set either. So a host that pushes without looking at TX full
+  can lose data without a sign (14.4).
+- **L4. The units that name a lane** keep what was written and read it back (`NSCTRL`, the lane in
+  `CRC_CTRL`), and nothing comes of it: a lane that is not there never waits and never moves a byte.
+
+### 14.3 Where everything goes
+
+All registers of the data plane are at 0xB0 and above, where v1.2 reads 0. The names of the units that
+are not built yet may still change; the indexes are meant to stay.
+
+| Index | Unit | Registers | What the unit does |
+|---|---|---|---|
+| 0xB0 | all | `DP_INFO`: 15:0 N, read only. From bit 16 on, one bit for each other unit that the chip has | tells the host what was built |
+| 0xB1 | all | `DP_STATUS`: sticky, write 1 to clear | every underrun, overflow and late access of the data plane |
+| 0xB4-0xB6 | FEED | `FEED_CTRL`, `FEED_PTR`, `FEED_COUNT` | moves words from BUF, or a pseudo-random sequence, into a lane's TX FIFO whenever there is room |
+| 0xB8-0xBA | DRAIN | `DRAIN_CTRL`, `DRAIN_PTR`, `DRAIN_COUNT` | moves words from a lane's RX FIFO into BUF, or compares them with the words that are there |
+| 0xBC-0xBD | INJ | `INJ_INDEX`, `INJ_MASK` | flips chosen bits of one word on its way through FEED: one error at a known place |
+| 0xC0-0xC7 | SNIFF | `SNIFF_CTRL`, `SNIFF_POLY`, `SNIFF_STATE`, `SNIFF_MATCH`, `SNIFF_WORDS`, `SNIFF_ERRS`, `SNIFF_BITS`, `SNIFF_ONES` | a 32-bit LFSR with a programmable polynomial on the words that FEED or DRAIN moves: a CRC, a pseudo-random sequence, or a count of the wrong bits |
+| 0xD0-0xD7 | TSET | `TSET_CTRL`, then `TSET1` to `TSET7` at 0xD0 + *k* | delay *k* (1-7) of an instruction means the *k*-th of seven 8-bit times, so one program runs at another timing with seven new numbers |
+| 0xE0-0xE2 | REC | `REC_CTRL`, `REC_MASK`, `REC_PTR` | writes the pins and the time into BUF whenever a pin changes |
+| 50 + 6*n* | FRAC | bits 15:8 of `SMn_CLKDIV`, where PIO has them | PIO's fractional clock divider |
+| in 0xB4 | ENC | a mode of `FEED_CTRL` | sends each bit as the two halves of its Manchester code |
+
+The other indexes from 0xB2 to 0xFF are free and read 0. The data plane needs no SPI command beyond the
+two of BUF, because registers and flags start the other units; `0x0B` and above stay unknown commands.
+
+### 14.4 Open questions
+
+| Unit | Question | Proposal |
+|---|---|---|
+| all | When does `ID` (0x80) change? It still reads 1.2. | Once, to `0x4E530200`, when v2 is frozen. Until then `DP_INFO` tells what is there |
+| lanes | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. Should it set `TXOVER`? | No. TX full says so before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
+| BUF | The SRAM has one port. Who goes first when the host, FEED, DRAIN and REC want it on the same edge? | REC and DRAIN (they lose data if they wait), then FEED, then the host: B7 gives the host's first read 68 cycles and every other access more than 100 |
+| FEED, DRAIN | One of each, or one for each lane? | One of each, with the lane in `_CTRL`: one bus at a time is the storage case, and area is short |
+| FEED, DRAIN | Which flag says "done", and may a unit start again by itself? | A flag number in `_CTRL`, set when `_COUNT` reaches 0; starting again takes a flag or a write |
+| SNIFF | 8, 16 or 32 bits a step, and which bit first? ONFI's CRC-16 takes the high bit of a byte first, Ethernet's CRC-32 the low bit | a width and a direction in `SNIFF_CTRL`; bytes in the order of the lane's shift direction |
+| TSET | What do delays above 7 mean, and what does an entry of 0 mean? | they stay literal; 0 means no delay |
+| FRAC | v1.2 ignores the field and reads it back as 0. A program that sets it will now run at another speed | accept it: that speed is the one the program asked for |
+| REC | How wide is the time, and what happens when it runs out? | decide with the first use |
+
+### 14.5 How this section is checked
+
+Every rule has a test that fails when the rule is broken. `test/mutation/run_rtl_mutants.py` shows it: it
+puts 29 bugs into the RTL, one at a time, 22 for BUF and 7 for missing lanes, and each one is caught.
+
+| Rule | Through the chip's pins, on RTL and netlist (`test/`) | At random against a model | Proof (`formal/`) |
+|---|---|---|---|
+| B1 | `test_buf_info` | SPI frames (`test/port/`) | |
+| B2 | `test_buf_write_then_read`, `test_buf_ignores_the_address_bits_above_its_size`, `test_buf_many_frames_and_registers` | yes | |
+| B3 | `test_buf_writes_whole_words_only` | yes; the SRAM itself is compared after every frame | |
+| B4 | `test_buf_reading_changes_nothing` | yes | |
+| B5 | `test_buf_many_frames_and_registers` | yes | |
+| B6 | `test_buf_status_on_miso` | yes | |
+| B7 | `test_buf_at_the_limits_of_spi` | yes, at the limits, with SCK at any phase of clk | |
+| B8 | `test_buf_after_a_reset`: BUF works again | no word is compared that was not written since the last reset | |
+| B9 | `test_buf_leaves_the_lanes_alone` | | |
+| B10 | `test_no_buf` | with `BUF_AW=0` | P7: such a chip is v1.2, for every input |
+| L1 | `test_lanes_that_are_there_and_not` | the lanes (`test/lane/`) with `LANES=1` to 4: on every cycle the host reads a random index | |
+| L2 | `test_lanes_that_are_there_and_not` | the same | |
+| L3 | `test_lanes_that_are_there_and_not` | the same | |
+| L4 | `test_lanes_that_are_there_and_not` | the same | |
+| promise 1 | | | P7: without a BUF command, a chip with BUF does what v1.2 does |
+
+All whole-chip tests run on a chip with three lanes too; the one that needs four is skipped there, and
+says why. `test_buf_random_frames` runs B2 to B6 together, on the netlist too.
+
+BUF's model is `sw/nandseq/buf.py`: 14.1 in twenty lines of Python. The same AI wrote the model, the RTL and
+this page, so the comparison catches slips, not a rule that we all misread. The rules are short so that a
+person can check them.
