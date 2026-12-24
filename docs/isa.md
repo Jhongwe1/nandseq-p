@@ -761,7 +761,7 @@ What the data plane promises:
    except STOP, moves a single cycle (proven: `formal/`, P8). One condition: the lane programs do not read
    pins 16-18, because those are the host's own SPI pins.
 2. **Off is v1.2.** After reset every unit is off, and until the host uses one the chip is v1.2, on every
-   clock cycle.
+   clock cycle (proven: P7).
 3. **Nothing new is wired to the lanes.** The units do what a host can do: they write registers and pop RX
    words. They tell each other that something is done with the IRQ flags, as lanes do (D11).
 4. **A dead SRAM costs only the data plane.** There is no CMOS5L SRAM silicon yet, so the instruction
@@ -1091,7 +1091,7 @@ BUF and the missing lanes are older than the model, and have tables of their own
 | L2 | `test_lanes_that_are_there_and_not` | the same | |
 | L3 | `test_lanes_that_are_there_and_not` | the same | |
 | L4 | `test_lanes_that_are_there_and_not` | the same | |
-| promise 1 | | | P7: without a BUF command, a chip with BUF does what v1.2 does |
+| promise 2 | | | P7: until a host uses the data plane, the chip does what v1.2 does |
 
 All whole-chip tests run on a chip with three lanes too; the one that needs four is skipped there, and
 says why. `test_buf_random_frames` runs B2 to B6 together, on the netlist too. BUF's model for these is

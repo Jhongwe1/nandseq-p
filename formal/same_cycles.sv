@@ -17,7 +17,7 @@
 module same_cycles (
     input wire         clk,
     input wire [1:0]   sck, mosi, cs_n,             // the two hosts
-    input wire [31:0]  core_rdata,
+    input wire [1:0][31:0] core_rdata,              // each host reads registers of its own choice
     input wire [7:0]   status, irq,
     input wire [127:0] rx_heads,
     input wire [22:0]  pins
@@ -34,7 +34,7 @@ module same_cycles (
       nandseq_host_spi #(.HAS_BUF(1)) host (
           .clk, .rst_n(1'b1), .sck_in(sck[i]), .mosi_in(mosi[i]), .cs_n_in(cs_n[i]), .miso(miso[i]),
           .bus_we(bus_we[i]), .bus_addr(bus_addr[i]), .bus_wdata(bus_wdata[i]), .bus_raddr(bus_raddr[i]),
-          .bus_rdata(core_rdata | dp_rdata[i]), .rx_pop(rx_pop[i]), .rx_under(rx_under[i]), .rx_lane(rx_lane[i]),
+          .bus_rdata(core_rdata[i] | dp_rdata[i]), .rx_pop(rx_pop[i]), .rx_under(rx_under[i]), .rx_lane(rx_lane[i]),
           .rx_nonempty(status[7:4]), .status,
           .hb_req(hb_req[i]), .hb_we(hb_we[i]), .hb_addr(hb_addr[i]), .hb_wdata(hb_wdata[i]), .hb_rdata(hb_rdata[i]),
           .dp_we(dp_we[i]), .dp_addr(dp_addr[i]), .dp_wdata(dp_wdata[i]), .dp_we_ok(dp_we_ok[i]), .dp_pop(dp_pop[i]),

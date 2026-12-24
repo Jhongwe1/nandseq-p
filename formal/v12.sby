@@ -1,4 +1,4 @@
-# Formal proof that the host port with BUF is the one without, unless a frame uses BUF. See README.md, P7.
+# Formal proof that a data plane which nobody uses changes nothing. See README.md, P7.
 #   sby -f v12.sby          prove (k-induction) and cover (the property is not vacuous)
 # slang, not Yosys' own reader: the lemma names registers inside the two ports.
 [tasks]
@@ -16,11 +16,18 @@ smtbmc yices
 
 [script]
 plugin -i slang
-read_slang --top v12_port v12_port.sv nandseq_host_spi.v
+read_slang --top v12_port v12_port.sv nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
 prep -top v12_port
+cutpoint -blackbox
 # the command decoder became a ROM, and induction would let a ROM hold anything
 memory_map -rom-only
 
 [files]
 v12_port.sv
 ../src/nandseq_host_spi.v
+../src/nandseq_dp.v
+../src/nandseq_feed.v
+../src/nandseq_drain.v
+../src/nandseq_sniff.v
+../src/nandseq_script.v
+../src/sram_bb.v
