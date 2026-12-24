@@ -1,0 +1,46 @@
+# Formal proofs about the data plane. See README.md, P8 and P9.
+#   sby -f dp.sby
+[tasks]
+same_cycles
+same_cycles_cover
+host_waits
+host_waits_cover
+
+[options]
+same_cycles: mode prove
+same_cycles: depth 3
+same_cycles_cover: mode cover
+same_cycles_cover: depth 30
+host_waits: mode prove
+host_waits: depth 24
+host_waits_cover: mode cover
+host_waits_cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+plugin -i slang
+same_cycles: read_slang --top same_cycles same_cycles.sv nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
+same_cycles_cover: read_slang --top same_cycles same_cycles.sv nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
+same_cycles: prep -top same_cycles
+same_cycles_cover: prep -top same_cycles
+host_waits: read_slang --top host_waits host_waits.sv nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
+host_waits_cover: read_slang --top host_waits host_waits.sv nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
+host_waits: prep -top host_waits
+host_waits_cover: prep -top host_waits
+# the SRAM macro has no contents here: what it returns is any word
+cutpoint -blackbox
+# a decoder that became a ROM must keep its contents: induction would let it hold anything
+memory_map -rom-only
+
+[files]
+same_cycles.sv
+host_waits.sv
+../src/nandseq_host_spi.v
+../src/nandseq_dp.v
+../src/nandseq_feed.v
+../src/nandseq_drain.v
+../src/nandseq_sniff.v
+../src/nandseq_script.v
+../src/sram_bb.v

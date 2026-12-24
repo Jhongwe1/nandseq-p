@@ -17,10 +17,13 @@
  * so nandseq_core is the file of v1.2 and sees nothing new.
  *
  * Same image, same cycles. While a script runs, nothing the host does can change what the chip does on any
- * cycle, except STOP: its register writes, RX pops and BUF writes are dropped, and LOST in DP_STATUS says so;
- * its reads use the SRAM and the registers only on cycles when nobody else does. The units share the SRAM and
- * the bus in a fixed order: DRAIN, FEED, SCRIPT, the host. Together they never keep the SRAM busy for long:
- * FEED and DRAIN use it once or twice for a word, which takes them 4 cycles or more, and SCRIPT pauses.
+ * cycle, except STOP (proven in formal/same_cycles.sv): its register writes, RX pops and BUF writes are
+ * dropped, and LOST in DP_STATUS says so; its reads use the SRAM and the registers only on cycles when nobody
+ * else does. One condition: the lane programs do not read pins 16-18, which are the host's SPI pins.
+ *
+ * The units share the SRAM and the bus in a fixed order: DRAIN, FEED, SCRIPT, the host. Together they never
+ * keep the SRAM busy for long (formal/host_waits.sv): FEED and DRAIN use it once or twice for a word, which
+ * takes them 4 cycles or more, and SCRIPT pauses.
  *
  * The macro takes every input from a flop, and its output goes into a flop before anything uses it: its
  * clock-to-output is 7.3 ns at the slow corner, and the macro has no silicon yet. An access that is taken on
@@ -152,8 +155,9 @@ module nandseq_dp #(
 
       // ------------------------------------------------- TRACE and DP_STATUS
       // TRACE is 1 when a script starts, and on each edge until it ends it steps like the generator in
-      // nandseq_feed.v and takes the output pins in. So it also counts cycles: with idle pins no value
-      // comes back before 2^32 - 1 of them.
+      // nandseq_feed.v and takes the output pins in. So it also counts cycles: while the pins stand still,
+      // a value comes back after 2^32 - 1 of them. One value of the 2^32 is different, it stays as it is:
+      // 0 when the pins are 0, which TRACE never reaches from 1, and another for other levels.
       reg  [31:0] trace_q;
       wire [31:0] t1 = trace_q ^ (trace_q << 13);
       wire [31:0] t2 = t1 ^ (t1 >> 17);
@@ -180,6 +184,7 @@ module nandseq_dp #(
       // For the script's STORE at once; for the host through a flop, so that nandseq_core's read multiplexer
       // gets no longer. The host cannot tell: its port sets bus_raddr at least three edges before it takes
       // the value, and STORE reads on every third edge at most.
+      // A script reads LOST as 0: that bit is about the host, and a run must not depend on the host.
       wire [7:0] raddr = r_sel ? r_addr : bus_raddr;
       reg [31:0] rdata_q;
       always @(*) begin
@@ -195,7 +200,7 @@ module nandseq_dp #(
             R_CHECK_COUNT: rvalue = check_count;
             R_CHECK_FIRST: rvalue = check_first;
             R_TRACE:       rvalue = trace_q;
-            R_DP_STATUS:   rvalue = {21'd0, lost_q, bad_q, timeout_q, 4'd0, errors, drain_busy, feed_busy, run};
+            R_DP_STATUS:   rvalue = {21'd0, lost_q && !r_sel, bad_q, timeout_q, 4'd0, errors, drain_busy, feed_busy, run};
             default: ;
           endcase
       end
@@ -210,11 +215,12 @@ module nandseq_dp #(
       reg [BUF_AW-1:0] addr_q;
       reg [31:0]       din_q, hb_rdata_q;
 
-      // the host's strobe waits here while the others go first; a write during a script is dropped
+      // the host's strobe waits here while the others go first. During a script it can only read
+      wire        h_we   = hb_we && !run;
       assign h_m = (hb_req && !(hb_we && run)) || h_wait_q;
       wire        h_ok   = !d_m && !f_m && !s_m;
       wire        m_req  = d_m || f_m || s_m || h_m;
-      wire        m_we   = d_m ? d_mwe : f_m ? 1'b0 : s_m ? s_mwe : hb_we;
+      wire        m_we   = d_m ? d_mwe : f_m ? 1'b0 : s_m ? s_mwe : h_we;
       wire [9:0]  m_addr = d_m ? drain_ptr : f_m ? feed_ptr : s_m ? s_maddr : hb_addr;
 
       always @(posedge clk or negedge rst_n) begin

@@ -126,7 +126,7 @@ jobs:
       - name: Formal proofs (SymbiYosys, k-induction) and cover tasks
         run: |
           cd formal
-          for f in fifo lane host_spi core v12; do sby -f $f.sby; done
+          for f in fifo lane host_spi core v12 dp; do sby -f $f.sby; done
       - name: Without BUF the chip is v1.2, and the core is v1.2's (Yosys, against the RTL of the tag)
         run: |
           git fetch --depth=1 --no-tags origin tag v1.2-rc1

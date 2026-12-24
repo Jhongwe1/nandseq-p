@@ -15,6 +15,8 @@ happen.
 | `host_spi.sby` | **P5. No write unless selected.** No register write, no RX pop and no access to BUF happens unless CS_N was low on the cycle before. | Noise on SCK or MOSI while the chip is not selected cannot change its state. |
 | `v12.sh`, `v12.sby` | **P7. Without BUF, v1.2** (v2 draft, docs/isa.md 14.1). A chip built without BUF is v1.2 for every input sequence (`v12.sh`: the lanes are the files of tag `v1.2-rc1`, and Yosys proves the core and everything around it equivalent to the tag's). In a chip with BUF, as long as no frame starts with one of BUF's two commands, the host port does on every cycle what the port without BUF does, and never accesses the SRAM (`v12.sby`). | v2 adds units to a chip that is already verified. Whatever was shown for v1.2 still holds as long as nobody uses the new parts. |
 | `core.sby` | **P6. One power cut per arming.** Once the trigger's pulse has ended, the trigger stays done, and its pin inactive, until the host writes TRIG_CTRL. | The trigger cuts a device's power in power-loss experiments (docs/isa.md 9.3). A program that loops, or a bus match that hits again, must never cut it a second time in one run: the experiment would record one cut and the device would have seen two. The property also covers the pin: the flip-flop behind it always holds what the trigger's state asks for (docs/isa.md 4). |
+| `dp.sby` (`same_cycles.sv`) | **P8. Same image, same cycles** (v2 draft). Two copies of the host port and the data plane run the same script from the same state, any state, while their two hosts send whatever they like except STOP. On every cycle until the script ends, the core gets the same register writes and the same RX pops from both, and BUF, the units' registers and TRACE stay the same. | An experiment that cuts the power on a chosen cycle is worth something only if it can be repeated. This says that a host which is late, chatty or faulty cannot move a single cycle of it. The proof found two holes that the tests had missed: a script could store the LOST bit, which is about the host, into BUF; and a read of the host that was still waiting could have turned into a write. It does not cover lane programs that read pins 16-18, the host's own SPI pins. |
+| `dp.sby` (`host_waits.sv`) | **P9. The host gets its word of BUF in time** (v2 draft). However busy the units are, an access of the host to BUF waits 12 clock cycles at most. | The units go first, so without a bound the host could read an old word and never know. The port needs the word 64 cycles after it asks, at the fastest SCK that can read. 12 is exact: with a limit of 11 there is a counterexample. |
 | `core_v12.sh` | **The core is still v1.2-rc1.** Every output of the core, every signal it gives a lane and every register is the same as in the RTL of tag `v1.2-rc1`, in every cycle, for every input sequence. | After that tag the output pins got flip-flops of their own. That removes glitches within a cycle, and must not move anything to another cycle. |
 
 The resets are asynchronous (`src/project.v`, `docs/isa.md` D10). SymbiYosys's default `async2sync`
@@ -37,6 +39,7 @@ sby -f lane.sby
 sby -f host_spi.sby
 sby -f core.sby        # all four lanes; about 20 seconds
 sby -f v12.sby         # about 25 seconds, for the cover task
+sby -f dp.sby          # about 30 seconds
 ./v12.sh               # runs core_v12.sh too; needs the tag v1.2-rc1; a few seconds
 ```
 
@@ -45,7 +48,8 @@ Each `sby` prints `DONE (PASS, rc=0)` for its `prove` and `cover` tasks, and `v1
 
 ## Depths
 
-`prove` uses k-induction: depth 4 (FIFO, lane, SPI port) and 3 (core, `v12`) are enough because every
-property above is inductive at that depth with the others as lemmas. `cover` depths are long enough
-to reach each cover statement: 16 for the FIFO, 24 for the lane, 80 for the SPI port (one whole frame),
-90 for `v12` and 8 for the core.
+`prove` uses k-induction: depth 4 (FIFO, lane, SPI port) and 3 (core, `v12`, P8) are enough because every
+property above is inductive at that depth with the others as lemmas. P9 needs 24, as it is about a number of
+cycles. Both proofs of `dp.sby` start from any state at all, not only from those a reset leads to. `cover`
+depths are long enough to reach each cover statement: 16 for the FIFO, 24 for the lane, 80 for the SPI port
+(one whole frame), 90 for `v12`, 8 for the core, 30 and 24 for `dp`.

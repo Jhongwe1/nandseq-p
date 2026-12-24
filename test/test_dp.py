@@ -386,6 +386,5 @@ async def test_dp_the_host_cannot_change_a_cycle(dut):
     dut._log.info(f"{frames} frames during the run; TRACE {trace:08x} and {trace_noisy:08x}")
     assert frames > 30 and nand.violations == []
     assert status_noisy == status | isa.DP_LOST
-    # DP_STATUS in the results has LOST as well: the host did try
-    assert [w & ~isa.DP_LOST if i % 4 == 3 else w for i, w in enumerate(noisy)] == quiet
+    assert noisy == quiet, "and that has DP_STATUS in it: a script reads LOST as 0"
     assert trace_noisy == trace
