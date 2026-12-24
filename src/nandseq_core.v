@@ -42,6 +42,11 @@ module nandseq_core #(
     output wire [7:0]  uio_oe,
     output wire [6:0]  uo_lane,
 
+    // for the data plane (nandseq_dp.v): the IRQ flags, and the oldest word in each lane's RX FIFO, lane 0 in
+    // 31:0, which is 0 when the FIFO is empty
+    output wire [7:0]  irq_flags,
+    output wire [127:0] rx_heads,
+
     // whole state, for the differential test only (unused on the chip)
     output wire [752 + 601 * LANES - 1:0] dbg_state
 );
@@ -340,6 +345,7 @@ module nandseq_core #(
         assign rxempty_v[g] = l_rxl[g] == 3'd0;
         assign {fd_forceerr[g], fd_illegal[g], fd_rxstall[g], fd_rxunder[g], fd_txover[g], fd_txstall[g]} = l_fd[g];
         assign flevel_v[8 * g +: 8] = {1'b0, l_rxl[g], 1'b0, l_txl[g]};
+        assign rx_heads[32 * g +: 32] = l_rxhead[g];
       end else begin : off
         assign en_v[g] = 1'b0;
         assign txfull_v[g] = 1'b1;
@@ -348,10 +354,12 @@ module nandseq_core #(
         assign rxempty_v[g] = 1'b1;
         assign {fd_forceerr[g], fd_illegal[g], fd_rxstall[g], fd_rxunder[g], fd_txover[g], fd_txstall[g]} = 6'd0;
         assign flevel_v[8 * g +: 8] = 8'd0;
+        assign rx_heads[32 * g +: 32] = 32'd0;
       end
     end
   endgenerate
 
+  assign irq_flags   = irq_q;
   assign rx_nonempty = ~rxempty_v;
   // MISO status byte: RX not empty for lanes 3..0, TX full for lanes 3..0
   assign status_byte = {~rxempty_v, txfull_v};

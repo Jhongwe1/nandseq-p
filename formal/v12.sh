@@ -4,7 +4,8 @@
 # The reference is the RTL frozen at tag v1.2-rc1. core_v12.sh comes first: the lanes and the FIFOs are the
 # tag's files, byte for byte, and the core is proven equal to the tag's. Then everything around the core
 # (project.v, the host port, the data plane) is proven equivalent by Yosys. The core is cut out for that,
-# its pins turned into ports: whatever it answers, both chips send it the same.
+# its pins turned into ports: whatever it answers, both chips send it the same. (irq_flags and rx_heads are
+# two outputs of the core that the tag does not have; without BUF nothing listens to them.)
 #
 #   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; a few seconds
 set -euo pipefail
@@ -29,6 +30,8 @@ read_verilog -sv ../../src/project.v ../../src/nandseq_host_spi.v ../../src/nand
 read_verilog -sv -lib ../../src/nandseq_core.v
 hierarchy -top tt_um_jhongwe1_nandseq -chparam BUF_AW 0
 $CHIP
+delete -port */w:core.irq_flags */w:core.rx_heads
+opt_clean
 rename -top gate
 design -stash gate
 design -copy-from gold -as gold gold

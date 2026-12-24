@@ -4,7 +4,8 @@
 # After that tag the output pins moved behind flip-flops of their own (docs/isa.md 4, D13). That changes
 # when a pin settles within a cycle, and must not change what it shows in any cycle. nandseq_lane.v and
 # nandseq_fifo.v must be the tag's files, byte for byte. The lanes are cut out for the proof, their pins
-# turned into ports: whatever they answer, both cores send them the same and show the same.
+# turned into ports: whatever they answer, both cores send them the same and show the same. The core has two
+# more outputs now, irq_flags and rx_heads, for the data plane; the tag has nothing to compare them with.
 #
 #   cd formal && ./core_v12.sh          with OSS CAD Suite in the PATH; a few seconds
 set -euo pipefail
@@ -28,6 +29,7 @@ design -stash gold
 read_verilog -sv ../../src/nandseq_core.v
 read_verilog -sv -lib nandseq_lane.v
 $CORE
+delete -output nandseq_core/o:irq_flags nandseq_core/o:rx_heads
 rename -top gate
 design -stash gate
 design -copy-from gold -as gold gold
