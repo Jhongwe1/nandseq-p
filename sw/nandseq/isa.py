@@ -48,7 +48,21 @@ REG_CRC_CTRL = 0x89              # 0 EN, 2:1 LANE, 3 OUT (9.5)
 REG_CRC = 0x8A                   # the CRC-32C of the bytes since the last write; a write sets it
 REG_LANE_DBG0 = 0x90             # per lane, 8 apart: X, Y, ISR, OSR, SHIFTCNT, STATE, DIV
 LANE_DBG_STRIDE = 8
-REG_DP_INFO = 0xB0               # read only: 15:0 the words BUF has, 0 = no BUF (v2 draft, 14.1)
+# The data plane (v2 draft, 14); a chip without BUF has none of these
+REG_DP_INFO = 0xB0               # read only: 15:0 the words BUF has, 0 = no BUF (14.1)
+REG_SCRIPT_CTRL = 0xB1           # write: 9:0 ADDR, 16 GO, 17 STOP; read: 9:0 PC, 16 RUN
+REG_SCRIPT_RP = 0xB2             # 9:0, where the next STORE goes
+REG_FEED_DATA, REG_FEED_AREA, REG_FEED_CTRL = 0xB3, 0xB4, 0xB5          # the seed; PTR and COUNT; start
+REG_DRAIN_DATA, REG_DRAIN_AREA, REG_DRAIN_CTRL = 0xB6, 0xB7, 0xB8
+REG_SNIFF_CTRL, REG_SNIFF_POLY, REG_SNIFF_DATA = 0xB9, 0xBA, 0xBB
+REG_CHECK_COUNT = 0xBC           # read: 15:0 bits that read 1 for a 0, 31:16 bits that read 0 for a 1; a write clears
+REG_CHECK_FIRST = 0xBD           # 7:0 DQ lines ever wrong; the first wrong byte: 9:8 in its word, 31:16 COUNT then
+REG_TRACE = 0xBE                 # the signature of the output pins; a write starts it again
+REG_DP_STATUS = 0xBF             # 0 SCRIPT, 1 FEED, 2 DRAIN at work, 3 CHECK has seen an error; write 1 to clear:
+                                 # 8 TIMEOUT, 9 BAD, 10 LOST
+SCRIPT_GO, SCRIPT_STOP, SCRIPT_RUN = 1 << 16, 1 << 17, 1 << 16
+DP_SCRIPT, DP_FEED, DP_DRAIN, DP_ERRORS = 1 << 0, 1 << 1, 1 << 2, 1 << 3
+DP_TIMEOUT, DP_BAD, DP_LOST = 1 << 8, 1 << 9, 1 << 10
 DBG_X, DBG_Y, DBG_ISR, DBG_OSR, DBG_SHIFTCNT, DBG_STATE, DBG_DIV = range(7)
 
 
@@ -159,6 +173,37 @@ def match_ctrl(en=1, flag=0, strobe=0, fall=0, qual=31, qual_level=0, pattern=0,
 def crc_ctrl(en=1, lane=0, out=0):
     """CRC_CTRL value (9.5): out=0 takes the bytes the lane reads with IN PINS, out=1 those it writes."""
     return (en & 1) | ((lane & 3) << 1) | ((out & 1) << 3)
+
+
+def area(ptr, count):
+    """FEED_AREA and DRAIN_AREA value (v2 draft, 14)."""
+    return (ptr & 0x3FF) | ((count & 0xFFFF) << 16)
+
+
+def _flag(flag):
+    return 0 if flag is None else ((flag & 7) << 8) | (1 << 11)
+
+
+def feed_ctrl(lane=0, gen=0, sniff=0, flag=None):
+    """FEED_CTRL value: words for `lane` from BUF, or from the generator; then IRQ flag `flag`, if any."""
+    return (lane & 3) | ((gen & 1) << 4) | ((sniff & 1) << 5) | _flag(flag)
+
+
+def drain_ctrl(lane=0, store=0, check=0, gen=0, inv=0, clear=0, sniff=0, flag=None):
+    """DRAIN_CTRL value: words from `lane` into BUF (store), compared with BUF or the generator (check)."""
+    return ((lane & 3) | ((gen & 1) << 4) | ((sniff & 1) << 5) | ((store & 1) << 6) | ((check & 1) << 7)
+            | _flag(flag) | ((inv & 1) << 12) | ((clear & 1) << 13))
+
+
+def sniff_ctrl(lsb_first=0, high_first=0):
+    return (lsb_first & 1) | ((high_first & 1) << 1)
+
+
+def xorshift32(x):
+    """One step of the data plane's generator, and of TRACE."""
+    x ^= (x << 13) & 0xFFFFFFFF
+    x ^= x >> 17
+    return x ^ ((x << 5) & 0xFFFFFFFF)
 
 
 def crc32c_byte(state, byte):

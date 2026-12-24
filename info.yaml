@@ -23,6 +23,10 @@ project:
     - "nandseq_host_spi.v"
     - "nandseq_fifo.v"
     - "nandseq_dp.v"
+    - "nandseq_feed.v"
+    - "nandseq_drain.v"
+    - "nandseq_sniff.v"
+    - "nandseq_script.v"
     - "sram_bb.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.

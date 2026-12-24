@@ -31,6 +31,10 @@
  *                     Without BUF (HAS_BUF = 0) both are unknown commands, as they are in v1.2
  * MISO sends the status byte during every byte that returns no data: RX not empty for lanes
  * 3..0, then TX full for lanes 3..0.
+ *
+ * The data plane's register writes and RX pops (dp_*, nandseq_dp.v) leave through the same flops, so
+ * nandseq_core sees one bus, and no path in it gets longer. The host goes first, but while a script runs
+ * (dp_lock) its writes and pops are dropped, all but STOP; and while DRAIN works, its pops from that lane.
  */
 
 `default_nettype none
@@ -62,14 +66,27 @@ module nandseq_host_spi #(
     output reg         hb_we,
     output reg  [9:0]  hb_addr,
     output reg  [31:0] hb_wdata,
-    input  wire [31:0] hb_rdata       // the word of the last BUF read
+    input  wire [31:0] hb_rdata,      // the word of the last BUF read
+
+    input  wire        dp_we,         // the data plane writes a register
+    input  wire [7:0]  dp_addr,
+    input  wire [31:0] dp_wdata,
+    output wire        dp_we_ok,      // 0: not on this edge
+    input  wire        dp_pop,        // the data plane pops an RX word
+    input  wire [1:0]  dp_lane,
+    output wire        dp_pop_ok,
+    input  wire        dp_lock,       // a script runs
+    input  wire        dp_drain,      // DRAIN works, on dp_lane
+    output wire        dp_lost,       // a write or a pop of the host is dropped on this edge
+    output reg         dp_stop        // one-cycle strobe: the host wrote STOP to SCRIPT_CTRL
 );
 
   localparam [7:0] CMD_WRITE_IMEM = 8'h01, CMD_TXF_PUSH8 = 8'h02, CMD_WRITE_REG = 8'h03,
                    CMD_READ_STATUS = 8'h04, CMD_TXF_PUSH32 = 8'h05, CMD_RXF_POP32 = 8'h06,
                    CMD_READ_REG = 8'h07, CMD_FORCE = 8'h08, CMD_BUF_WRITE = 8'h09,
                    CMD_BUF_READ = 8'h0A;
-  localparam [7:0] REG_TXF0 = 8'd4, REG_RXF0 = 8'd8, REG_INSTR_MEM0 = 8'd18, REG_SM0_INSTR = 8'd54;
+  localparam [7:0] REG_TXF0 = 8'd4, REG_RXF0 = 8'd8, REG_INSTR_MEM0 = 8'd18, REG_SM0_INSTR = 8'd54,
+                   REG_SCRIPT_CTRL = 8'hB1;
 
   localparam [4:0] S_CMD = 5'd0, S_IMEM_ADDR = 5'd1, S_IMEM_HI = 5'd2, S_IMEM_LO = 5'd3,
                    S_LANE = 5'd4, S_PUSH8 = 5'd5, S_PUSH32 = 5'd6, S_REG_IDX = 5'd7,
@@ -123,6 +140,17 @@ module nandseq_host_spi #(
   wire       idx_is_rxf = idx_q[7:2] == REG_RXF0[7:2];     // RXF0..RXF3
   assign bus_raddr = idx_q;
 
+  // what the host does on this edge, for the data plane (each is an assignment to bus_we or rx_pop below)
+  wire       last_byte = byte_done && nbyte_q == 2'd3;
+  wire       host_we   = (byte_done && (state_q == S_IMEM_LO || state_q == S_PUSH8 || state_q == S_FORCE_LO))
+                      || (last_byte && (state_q == S_PUSH32 || state_q == S_REG_VAL));
+  wire       host_pop  = last_byte && state_q == S_RREG && idx_is_rxf;
+  wire       host_stop = last_byte && state_q == S_REG_VAL && idx_q == REG_SCRIPT_CTRL && acc_q[9];
+  wire       pop_lock  = dp_lock || (dp_drain && idx_q[1:0] == dp_lane);
+  assign dp_we_ok  = HAS_BUF != 0 && (dp_lock || !host_we);
+  assign dp_pop_ok = HAS_BUF != 0 && (pop_lock || !host_pop);
+  assign dp_lost   = HAS_BUF != 0 && ((dp_lock && host_we && !host_stop) || (pop_lock && host_pop));
+
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       bit_q      <= 3'd0;
@@ -150,6 +178,7 @@ module nandseq_host_spi #(
       rx_pop     <= 1'b0;
       rx_under   <= 1'b0;
       rx_lane    <= 2'd0;
+      dp_stop    <= 1'b0;
     end else begin
       // one-cycle strobes
       bus_we   <= 1'b0;
@@ -334,6 +363,21 @@ module nandseq_host_spi #(
           default: ;
         endcase
       end
+
+      // the data plane, when the host leaves the bus free or is locked out
+      dp_stop <= HAS_BUF != 0 && host_stop;
+      if (dp_we_ok) begin
+        bus_we <= dp_we;
+        if (dp_we) begin
+          bus_addr  <= dp_addr;
+          bus_wdata <= dp_wdata;
+        end
+      end
+      if (dp_pop_ok) begin
+        rx_pop   <= dp_pop;
+        rx_under <= 1'b0;
+        if (dp_pop) rx_lane <= dp_lane;
+      end
     end
   end
 
@@ -343,10 +387,14 @@ module nandseq_host_spi #(
   always @(posedge clk) f_past_valid <= 1'b1;
   always @(*) if (!f_past_valid) assume(!rst_n);
 
-  // P5: no register write and no RX pop unless the host selected the chip on the cycle before
+  // P5: no register write and no RX pop unless the host selected the chip on the cycle before, or the
+  // data plane asked for it
   always @(posedge clk) begin
-    if (f_past_valid && $past(rst_n) && $past(cs_s[1]))
-      assert(!bus_we && !rx_pop && !rx_under && !hb_req);
+    if (f_past_valid && $past(rst_n) && $past(cs_s[1])) begin
+      assert(!rx_under && !hb_req && !dp_stop);
+      assert(!bus_we || $past(dp_we));
+      assert(!rx_pop || $past(dp_pop));
+    end
   end
 
   // the proof is not vacuous: a frame does write

@@ -11,7 +11,7 @@ export FRAMES ?= 60
 
 ROOT = $(CURDIR)/../..
 SIM_BUILD = sim_build/$(BUF_AW)
-VERILOG_SOURCES = $(ROOT)/src/nandseq_host_spi.v $(ROOT)/src/nandseq_dp.v $(wildcard $(ROOT)/test/sram_model/*.v) $(CURDIR)/port_tb.v
+VERILOG_SOURCES = $(addprefix $(ROOT)/src/,nandseq_host_spi.v nandseq_dp.v nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v) $(wildcard $(ROOT)/test/sram_model/*.v) $(CURDIR)/port_tb.v
 COMPILE_ARGS += -DSIM -DFUNCTIONAL -Pport_tb.BUF_AW=$(BUF_AW)
 TOPLEVEL = port_tb
 COCOTB_TEST_MODULES = test_port

@@ -32,7 +32,7 @@ class NandOnChip:
         return self
 
     def _sample(self):
-        uo = int(self.dut.uo_out.value)
+        uo = int(self.dut.uo_out.value[6:0])        # not MISO: it may carry a word of BUF nobody wrote
         oe, out = int(self.dut.uio_oe.value), int(self.dut.uio_out.value)
         return dict(cle=uo & 1, ale=(uo >> 1) & 1, we=(uo >> 2) & 1, re=(uo >> 3) & 1, ce=(uo >> 4) & 1,
                     wp=(uo >> 5) & 1, dq=out if oe else None, power=0 if (uo >> PCUT_BIT) & 1 else 1)
@@ -73,7 +73,7 @@ class ForeignController:
 
     async def _watch_power(self):
         while True:
-            p = 0 if (int(self.dut.uo_out.value) >> PCUT_BIT) & 1 else 1
+            p = 0 if self.dut.uo_out.value[PCUT_BIT] == 1 else 1
             if p != self.power:
                 self.power = p
                 self.nand.pins(ns(), **self.s, power=p)

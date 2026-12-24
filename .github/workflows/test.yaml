@@ -29,7 +29,8 @@ jobs:
           for n in 4 3 2; do
             for b in 10 9 0; do
               verilator --lint-only -Wall -Wno-DECLFILENAME -GLANES=$n -GBUF_AW=$b --top-module tt_um_jhongwe1_nandseq \
-                project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v nandseq_dp.v sram_bb.v
+                project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v nandseq_dp.v \
+                nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
             done
           done
 

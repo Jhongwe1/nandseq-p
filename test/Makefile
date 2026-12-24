@@ -6,7 +6,8 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v sram_bb.v
+PROJECT_SOURCES = project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v \
+                  nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v sram_bb.v
 
 # IHP's behavioural models of the SRAM macros BUF can use (from the PDK's sg13cmos5l_sram/verilog),
 # for RTL and gate-level simulation; SIM keeps src/sram_bb.v's black boxes out. FUNCTIONAL picks the
