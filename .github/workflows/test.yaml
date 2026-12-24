@@ -50,7 +50,7 @@ jobs:
           make SEEDS=200 CYCLES=1500
           python -m cocotb_tools.check_results results.xml
 
-      - name: Mutation test (the differential test must catch 25 known model bugs)
+      - name: Mutation test (the differential test must catch 28 known model bugs)
         run: cd test/mutation && python run_mutants.py 60
 
       - name: Test Summary
@@ -72,6 +72,31 @@ jobs:
             test/lane/results.xml
             test/lane/diff_*.jsonl
             test/output/*
+
+  # The chip in its other shapes
+  shapes:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "three lanes", dir: test, run: "make LANES=3"}
+          - {name: "RTL against the model, three lanes", dir: test/lane, run: "make LANES=3 SEEDS=100"}
+          - {name: "RTL against the model, two lanes", dir: test/lane, run: "make LANES=2 SEEDS=100"}
+          - {name: "RTL against the model, one lane", dir: test/lane, run: "make LANES=1 SEEDS=100"}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: ${{ matrix.run }}
+        run: |
+          cd ${{ matrix.dir }}
+          ${{ matrix.run }}
+          python -m cocotb_tools.check_results results.xml
 
   formal:
     runs-on: ubuntu-26.04

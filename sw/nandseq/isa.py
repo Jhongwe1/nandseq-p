@@ -22,7 +22,8 @@ IRQ_MODES = ["", "prev", "rel", "next"]
 # ------------------------------------------------------------- registers
 # Register indexes are RP2040 PIO register offsets divided by 4 (RP2040 datasheet 3.7), so a value
 # the Pico SDK computes for a PIO register is written here unchanged, at PIO's own index.
-LANES = 4                        # state machines ("lanes") in the block
+LANES = 4                        # state machines ("lanes") in v1.2, and the most the register map has room for;
+                                 # a v2 chip may have fewer: see lane_count (v2 draft, 14.2)
 REG_CTRL, REG_FSTAT, REG_FDEBUG, REG_FLEVEL = 0, 1, 2, 3
 REG_TXF0 = 4                     # TXF0..TXF3: a write pushes into that lane's TX FIFO
 REG_RXF0 = 8                     # RXF0..RXF3: the head of that lane's RX FIFO (the SPI port pops it)
@@ -76,7 +77,19 @@ RESET_EXECCTRL = 0x0001F000
 RESET_SHIFTCTRL = 0x000C0000
 RESET_PINCTRL = 0x14000000
 ID_VALUE = 0x4E530102            # "NS", ISA 1.2
-CFGINFO_VALUE = (32 << 16) | (LANES << 8) | 4    # IMEM_SIZE, SM_COUNT, FIFO_DEPTH; VERSION 0
+
+
+def cfginfo(lanes=LANES):
+    """What DBG_CFGINFO reads on a chip with that many lanes: IMEM_SIZE, SM_COUNT, FIFO_DEPTH; VERSION 0."""
+    return (32 << 16) | (lanes << 8) | 4
+
+
+def lane_count(cfginfo_value):
+    """How many lanes a chip has, from its DBG_CFGINFO."""
+    return (cfginfo_value >> 8) & 15
+
+
+CFGINFO_VALUE = cfginfo()        # v1.2
 
 # Writable bits of each configuration register (the rest read 0)
 MASK_CLKDIV = 0xFFFF0000

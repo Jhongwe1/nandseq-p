@@ -153,7 +153,7 @@ class Core:
         if index == isa.REG_CTRL:
             return sum(l.en << k for k, l in enumerate(L))
         if index == isa.REG_FSTAT:
-            v = 0
+            v = sum(0x01010100 << k for k in range(self.nlanes, isa.LANES))   # not there: empty, and TX full (14.2)
             for k, l in enumerate(L):
                 v |= ((len(l.rxf) == FIFO_DEPTH) << k) | ((not l.rxf) << (8 + k))
                 v |= ((len(l.txf) == FIFO_DEPTH) << (16 + k)) | ((not l.txf) << (24 + k))
@@ -173,7 +173,7 @@ class Core:
         if index == isa.REG_DBG_PADOE:
             return self.dirs | isa.PADOE_FIXED
         if index == isa.REG_DBG_CFGINFO:
-            return (isa.IMEM_WORDS << 16) | (self.nlanes << 8) | FIFO_DEPTH
+            return isa.cfginfo(self.nlanes)
         if isa.REG_SM0 <= index < isa.REG_SM0 + isa.SM_STRIDE * self.nlanes:
             l = L[(index - isa.REG_SM0) // isa.SM_STRIDE]
             r = (index - isa.REG_SM0) % isa.SM_STRIDE
@@ -234,7 +234,8 @@ class Core:
         return 0
 
     def status_byte(self):
-        """MISO status byte: RX not empty for lanes 3..0, then TX full for lanes 3..0."""
+        """MISO status byte: RX not empty for lanes 3..0, then TX full for lanes 3..0. A lane that is not
+        there is full (14.2)."""
         rx = tx = 0
         for k in range(isa.LANES):
             if k < self.nlanes:

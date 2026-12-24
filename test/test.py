@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""NANDseq-P whole-chip tests (ISA v1.1, four lanes).
+"""NANDseq-P whole-chip tests (ISA v1.1, four lanes; a v2 chip may have fewer, docs/isa.md 14.2).
 
 Every test talks to the chip only through its pins, the way the demo board's microcontroller will, so
 the same tests run on the RTL and on the gate-level netlist (make GATES=yes). The protocol programs
@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "sw"))
 from nandseq import asm, host, isa  # noqa: E402
 from nandseq.iss import Core, uart_decode  # noqa: E402
 
+from build import LANES  # noqa: E402
+
 CLK_HZ = 40_000_000      # info.yaml clock_hz
 CLK_NS = 25              # cocotb needs an even period in ps
 SPI_HALF = 6             # clock cycles per SCK half period: reads need > 3 (MISO latency)
@@ -27,6 +29,19 @@ UART_PIN = 8             # uo_out[0]
 RX_PIN = 19              # ui_in[3]
 SPI_SCK, SPI_MOSI, SPI_MISO = 9, 10, 20    # uo_out[1], uo_out[2], ui_in[4]
 SDA, SCL = 2, 3          # uio[2], uio[3]: I2C needs bidirectional pins, and SCL = SDA + 1
+
+
+ABSENT = 0b1111 & ~((1 << LANES) - 1)      # the lanes that this chip does not have, one bit each
+
+
+def needs_lanes(count):
+    """Skip a test on a chip with fewer lanes. cocotb does not print the reason, so this does."""
+    def mark(test):
+        why = f"needs {count} lanes, and this chip has {LANES}"
+        if LANES < count:
+            cocotb.log.warning("skipping %s: it %s", test.__name__, why)
+        return cocotb.skipif(LANES < count, reason=why)(test)
+    return mark
 
 
 def program(file, name):
@@ -39,6 +54,9 @@ SPI_CPHA0 = program("spi.pio", "spi_cpha0")
 SPI_CPHA1 = program("spi.pio", "spi_cpha1")
 I2C = program("i2c.pio", "i2c")
 SET_SCL_SDA = program("i2c.pio", "set_scl_sda")
+
+
+TOGGLE = asm.assemble_one(".program toggle\n.wrap_target\n    set pins, 1 [3]\n    set pins, 0 [3]\n.wrap\n")
 
 
 class Host:
@@ -146,14 +164,62 @@ async def test_registers_after_reset(dut):
     """ID, configuration info and every lane's PIO reset values read back through the SPI port."""
     h = await start(dut)
     assert await h.read_reg(isa.REG_ID) == isa.ID_VALUE
-    assert await h.read_reg(isa.REG_DBG_CFGINFO) == isa.CFGINFO_VALUE
-    for k in range(isa.LANES):
+    assert await h.read_reg(isa.REG_DBG_CFGINFO) == isa.cfginfo(LANES)
+    for k in range(LANES):
         regs = await h.read_reg(isa.reg_sm(k, isa.SM_CLKDIV), 3)
         assert regs == [isa.RESET_CLKDIV, isa.RESET_EXECCTRL, isa.RESET_SHIFTCTRL], [hex(r) for r in regs]
         assert await h.read_reg(isa.reg_sm(k, isa.SM_PINCTRL)) == isa.RESET_PINCTRL
-    await h.write_reg(isa.reg_sm(3, isa.SM_PINCTRL), 0x12345678)
-    assert await h.read_reg(isa.reg_sm(3, isa.SM_PINCTRL)) == 0x12345678
-    assert await h.read_reg(isa.reg_sm(2, isa.SM_PINCTRL)) == isa.RESET_PINCTRL
+    last = LANES - 1
+    await h.write_reg(isa.reg_sm(last, isa.SM_PINCTRL), 0x12345678)
+    assert await h.read_reg(isa.reg_sm(last, isa.SM_PINCTRL)) == 0x12345678
+    if last:
+        assert await h.read_reg(isa.reg_sm(last - 1, isa.SM_PINCTRL)) == isa.RESET_PINCTRL
+
+
+@cocotb.test()
+async def test_lanes_that_are_there_and_not(dut):
+    """L1, L2, L3, L4: DBG_CFGINFO alone says how many lanes there are. A lane that is not there reads as
+    stopped, empty and with a full TX FIFO, and what is written to it does nothing, to no lane. One CTRL
+    write with all four bits starts the lanes that are there, on one edge."""
+    h = await start(dut)
+    lanes = isa.lane_count(await h.read_reg(isa.REG_DBG_CFGINFO))
+    assert lanes == LANES
+    there, all_four = (1 << lanes) - 1, 0b1111
+    empty = (all_four << 24) | (ABSENT << 16) | (all_four << 8)                   # TXEMPTY, TXFULL, RXEMPTY
+    assert await h.read_reg(isa.REG_FSTAT) == empty
+    assert await h.status() == {"rx_not_empty": 0, "tx_full": ABSENT}
+    # everything a host can write to a lane, to each one that is not there
+    for k in range(lanes, 4):
+        await h.xfer(host.push32([1, 2, 3, 4, 5], lane=k))
+        await h.xfer(host.push8(b"x", lane=k))
+        await h.force(0xE03F, lane=k)                                             # set x, 31
+        await h.write_reg(isa.reg_sm(k, isa.SM_CLKDIV), 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF)
+        await h.write_reg(isa.reg_sm(k, isa.SM_PINCTRL), 0xFFFFFFFF)
+        assert await h.pop(2, lane=k) == [0, 0]
+        assert await h.read_reg(isa.reg_rxf(k)) == 0
+        assert await h.read_reg(isa.reg_sm(k, isa.SM_CLKDIV), isa.SM_STRIDE) == [0] * isa.SM_STRIDE
+        assert await h.read_reg(isa.reg_lane_dbg(k, 0), 7) == [0] * 7
+    assert await h.read_reg(isa.REG_FSTAT) == empty
+    assert await h.status() == {"rx_not_empty": 0, "tx_full": ABSENT}
+    for reg in (isa.REG_CTRL, isa.REG_FDEBUG, isa.REG_NSDEBUG, isa.REG_FLEVEL, isa.REG_IRQ, isa.REG_DBG_PADOUT):
+        assert await h.read_reg(reg) == 0, f"register {reg:#04x}: a lane that is not there left a trace"
+    for k in range(lanes):                                                        # and the others are as after reset
+        assert await h.read_reg(isa.reg_lane_dbg(k, 0), 7) == [0, 0, 0, 0, 32 << 8, 0, 0], f"lane {k}"
+        assert await h.read_reg(isa.reg_sm(k, isa.SM_CLKDIV), 3) == [isa.RESET_CLKDIV, isa.RESET_EXECCTRL, isa.RESET_SHIFTCTRL]
+        assert await h.read_reg(isa.reg_sm(k, isa.SM_PINCTRL)) == isa.RESET_PINCTRL
+    # the units that name a lane keep the number, and nothing comes of it
+    await h.write_reg(isa.REG_NSCTRL, all_four)
+    await h.write_reg(isa.REG_CRC_CTRL, isa.crc_ctrl(lane=3))
+    assert [await h.read_reg(r) for r in (isa.REG_NSCTRL, isa.REG_CRC_CTRL)] == [all_four, isa.crc_ctrl(lane=3)]
+    for k in range(lanes):
+        await h.load(TOGGLE, lane=k, clkdiv=3, pinctrl=isa.pinctrl(set_count=1, set_base=8 + k))
+    recorder = cocotb.start_soon(capture(dut, 1500))
+    await ClockCycles(dut.clk, 20)
+    await h.start(all_four)
+    trace = await recorder
+    assert await h.read_reg(isa.REG_CTRL) == there
+    moves = [[i for i in range(1, len(trace)) if (trace[i] ^ trace[i - 1]) >> k & 1] for k in range(4)]
+    assert len(moves[0]) >= 4 and all(moves[k] == (moves[0] if k < lanes else []) for k in range(4)), moves
 
 
 @cocotb.test()
@@ -300,7 +366,7 @@ async def test_fifo_overflow_and_restart(dut):
     """Five pushes into lane 1's 4-entry FIFO: level 4 and TXOVER; RESTART of lane 1 clears both."""
     h = await start(dut)
     await h.xfer(host.push8(b"12345", lane=1))
-    assert (await h.status())["tx_full"] == 0b0010
+    assert (await h.status())["tx_full"] == 0b0010 | ABSENT
     assert await h.read_reg(isa.REG_FLEVEL) == 4 << 8
     assert await h.read_reg(isa.REG_FDEBUG) == 1 << (16 + 1)          # TXOVER, lane 1
     await h.write_reg(isa.REG_CTRL, isa.ctrl(restart=0b0010))
@@ -309,6 +375,7 @@ async def test_fifo_overflow_and_restart(dut):
 
 
 @cocotb.test()
+@needs_lanes(3)
 async def test_rx_register_reads_pop(dut):
     """Reading RXFn through READ_REG pops it, as on PIO; an empty read returns 0 and sets RXUNDER."""
     h = await start(dut)
@@ -377,10 +444,8 @@ async def test_two_lanes_uart_and_spi_at_once(dut):
     assert await h.read_reg(isa.REG_NSDEBUG) == 0
 
 
-TOGGLE = asm.assemble_one(".program toggle\n.wrap_target\n    set pins, 1 [3]\n    set pins, 0 [3]\n.wrap\n")
-
-
 @cocotb.test()
+@needs_lanes(4)
 async def test_four_lanes_start_together(dut):
     """One CTRL write starts four lanes with their dividers restarted: their pins move on the same edge."""
     h = await start(dut)
@@ -653,12 +718,14 @@ async def run_i2c(dut, freq, stretch=0):
 
 
 @cocotb.test()
+@needs_lanes(3)
 async def test_i2c_100k(dut):
     """pico-examples i2c.pio, unchanged, at 96.2 kHz (clkdiv 13): write, read back, NAK and recover."""
     await run_i2c(dut, 100_000)
 
 
 @cocotb.test()
+@needs_lanes(3)
 async def test_i2c_400k_with_clock_stretching(dut):
     """The same program at 312.5 kHz (clkdiv 4), with a target that stretches SCL over every write ACK."""
     target = await run_i2c(dut, 400_000, stretch=300)

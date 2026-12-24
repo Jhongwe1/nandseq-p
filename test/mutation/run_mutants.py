@@ -62,10 +62,15 @@ MUTANTS = [
     ("CRC takes bits most significant first",
      "isa.crc32c_byte(self.crc_state, self.crc_byte) if self.crc_valid",
      "isa.crc32c_byte(self.crc_state, int(f'{self.crc_byte:08b}'[::-1], 2)) if self.crc_valid"),
+    # what the host reads, and chips with fewer lanes (v2 draft, 14.2)
+    ("FLEVEL has the two FIFOs the wrong way round", "(len(l.txf) << (8 * k)) | (len(l.rxf) << (8 * k + 4))",
+     "(len(l.rxf) << (8 * k)) | (len(l.txf) << (8 * k + 4))"),
+    ("a lane that is not there has room", "v = sum(0x01010100 << k", "v = sum(0x01000100 << k", 3),
+    ("CFGINFO always says four lanes", "return isa.cfginfo(self.nlanes)", "return isa.cfginfo()", 3),
 ]
 
 
-def run_one(name, old, new, seeds):
+def run_one(name, old, new, seeds, lanes=4):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         shutil.copytree(ROOT / "src", tmp / "src")
@@ -81,7 +86,7 @@ def run_one(name, old, new, seeds):
         # PWD too: a child process keeps the parent's PWD even with a different cwd
         env = dict(os.environ, PWD=str(lane))
         env.pop("NANDSEQ_SW", None)
-        r = subprocess.run(["make", f"SEEDS={seeds}", "CYCLES=1500"], cwd=lane, env=env,
+        r = subprocess.run(["make", f"SEEDS={seeds}", "CYCLES=1500", f"LANES={lanes}"], cwd=lane, env=env,
                            capture_output=True, text=True)
         out = r.stdout + r.stderr
         if "first mismatch" in out:
@@ -97,8 +102,8 @@ def main():
     only = sys.argv[2] if len(sys.argv) > 2 else ""
     mutants = [m for m in MUTANTS if only in m[0]]
     counts = {"CAUGHT": 0, "MISSED": 0, "ERROR": 0}
-    for name, old, new in mutants:
-        verdict, detail = run_one(name, old, new, seeds)
+    for name, old, new, *lanes in mutants:                      # lanes: how many the chip has, if not four
+        verdict, detail = run_one(name, old, new, seeds, *lanes)
         counts[verdict] += 1
         if verdict == "ERROR":
             print(f"ERROR   {name}\n{detail}", flush=True)

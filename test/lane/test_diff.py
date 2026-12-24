@@ -10,6 +10,7 @@ lines to diff_<seed>_{rtl,iss}.jsonl. Seeds that ever failed are kept in regress
 first, every time.
 """
 import os
+import random
 import sys
 from pathlib import Path
 
@@ -26,6 +27,8 @@ SEEDS = int(os.environ.get("SEEDS", "200"))
 CYCLES = int(os.environ.get("CYCLES", "1500"))
 SEED0 = int(os.environ.get("SEED0", "1"))
 LANES = int(os.environ.get("LANES", str(isa.LANES)))
+# What the host reads: every index of the register map, those with something in them more often
+INDEXES = [i for i in range(256)] + 3 * [*range(18), *range(50, 74), *range(0x80, 0x8B), *range(0x90, 0xB0)]
 
 
 def regression_seeds():
@@ -65,16 +68,22 @@ async def run_seed(dut, seed):
 
     # the setup traffic, one host event per cycle, then the random run
     schedule = [([e], 0, 0) for e in sc.setup()]
+    reads = random.Random(seed)
     rtl_hist, iss_hist = [], []
     total = len(schedule) + CYCLES
 
     async def one(events, ui, uio):
         drive(dut, events, ui, uio)
+        dut.bus_raddr.value = index = reads.choice(INDEXES)
         randprog.track_enables(sc, events)
         randprog.apply_to_model(core, events)
         await RisingEdge(dut.clk)
         core.step(ui_in=ui, uio_ext=uio)
         await FallingEdge(dut.clk)
+        for what, rtl, model in ((f"the register at index {index:#04x}", dut.bus_rdata, core.bus_read(index)),
+                                 ("the status byte", dut.status_byte, core.status_byte())):
+            assert rtl.value.to_unsigned() == model, \
+                f"seed {seed}: first mismatch at cycle {len(rtl_hist)} in {what}: RTL {rtl.value.to_unsigned():#x}, model {model:#x}"
         rec = trace.decode_dbg(dut.dbg_state.value.to_unsigned(), LANES, uo=dut.uo_lane.value.to_unsigned())
         rtl_hist.append(trace.architectural(rec))
         iss_hist.append(state(core))
@@ -100,7 +109,8 @@ async def run_seed(dut, seed):
 
 @cocotb.test()
 async def test_differential(dut):
-    """RTL and model agree on every field, every cycle, for regression seeds and SEEDS random seeds."""
+    """RTL and model agree on every field, on the status byte and on what the host reads at a random index,
+    every cycle, for regression seeds and SEEDS random seeds."""
     cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
     seeds = regression_seeds() + list(range(SEED0, SEED0 + SEEDS))
     cycles = 0
