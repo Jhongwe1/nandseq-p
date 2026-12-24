@@ -93,6 +93,10 @@ then `make -C heldout controls`. The third is [captures.py](controls/captures.py
 7. **The end is 10 January 2027.** By then we publish all eight, each with its program, test, recording and
    attempt log. What has not passed by then has failed.
 
+After the eight, if there is time, we go on with the other 36: rules 1 to 6, in the order of the same draw
+(smallest SHA-256 first). Every one that we start is listed, passed or failed, apart from the eight. They do
+not change the result of the eight.
+
 Reported too, but not counted: when a protocol passes, the same session writes a second program that
 hears the recorded wires on the chip's input pins and hands the host the same message.
 
