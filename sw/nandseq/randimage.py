@@ -81,8 +81,8 @@ def dp_writes(r, area):
     return r.choice(list(DP_REGS)), [value(r) & ~isa.SCRIPT_GO]
 
 
-KINDS = dict(trip=7, dp=8, push=2, pack=1, irq=1, core=1, store=2, wait=3, pause=1, load=1, add=1, djnz=2, jump=4,
-             go=0.5, raw=0.4)
+KINDS = dict(trip=7, dp=8, blink=3, push=2, pack=1, irq=1, core=1, store=3, wait=3, pause=1, load=1, add=2, djnz=2,
+             jump=4, go=0.5, raw=0.4)
 
 
 def random_image(r, words, lanes):
@@ -124,6 +124,11 @@ def random_image(r, words, lanes):
             # the areas are known when the image is complete: they come in then
             places = (isa.REG_FEED_AREA, isa.REG_DRAIN_AREA, isa.REG_SCRIPT_RP)
             img.write(reg, *((lambda v=v: v | area()) if reg + k in places else v for k, v in enumerate(values)))
+        elif kind == "blink":                                          # flags of DRAIN while FEED is busy
+            if r.random() < 0.5:
+                img.write(isa.REG_FEED_DATA, value(r), isa.area(0, r.randint(20, 300)), isa.feed_ctrl(gen=1))
+            for _ in range(r.randint(1, 4)):
+                img.write(isa.REG_DRAIN_AREA, isa.area(0, r.randrange(3)), isa.drain_ctrl(flag=r.randrange(8)))
         elif kind == "push":                                           # mostly one word each, sometimes two values in one
             n, pack, same = r.randint(1, 6), r.random() < 0.4, r.random() < 0.8
             img.code += [script.WRITE << 28 | same << 27 | pack << 26 | n << 18 | isa.reg_txf(r.choice([0, r.randrange(4)])) << 10,
@@ -137,7 +142,7 @@ def random_image(r, words, lanes):
             img.write(r.choice([isa.REG_CTRL, isa.REG_FDEBUG, isa.reg_sm(0, isa.SM_INSTR), r.randrange(256)]),
                       r.choice([0xFFF, 0xF0F, value(r)]))
         elif kind == "store":
-            img.store(r.choice([*DP_REGS, r.randrange(256)]), r.randint(1, 6))
+            img.store(r.choice([*DP_REGS, isa.REG_CHECK_COUNT, isa.REG_DP_STATUS, r.randrange(256)]), r.randint(1, 6))
         elif kind == "wait":
             img.wait(r.randrange(8), limit(), clear=r.random() < 0.6)
         elif kind == "pause":
@@ -145,7 +150,8 @@ def random_image(r, words, lanes):
         elif kind == "load":
             img.load(var(), r.choice([isa.reg_txf(0), isa.REG_FEED_DATA, isa.REG_IRQ_FORCE, isa.REG_TRIG_DELAY]))
         elif kind == "add":
-            img.add(var(), r.randrange(-1 << 17, 1 << 17))
+            # a variable, or the word that the script fetches next
+            img.add(var() if r.random() < 0.6 else (name, 1), r.choice([1, -1, r.randrange(-1 << 17, 1 << 17)]))
         elif kind == "djnz":
             img.djnz(("loops", r.randrange(8)), r.choice(names))
         elif kind == "jump":                                           # forward, mostly: a jump back may never end
@@ -172,7 +178,7 @@ def random_frame(r, words, running):
     if r.random() < (0.05 if running else 0.35):
         return host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO | r.choice([0, 0, 0, r.randrange(256)]))
     kind = r.choices(["stop", "dp", "push", "pop", "read", "write", "buf_read", "buf_write", "force", "push8"],
-                     weights=[2 if running else 0.5, 9, 3, 6, 5, 1, 4, 1.5, 0.7, 0.7])[0]
+                     weights=[2 if running else 0.5, 9, 3, 6, 5, 1, 7, 1.5, 0.7, 0.7])[0]
     if kind == "stop":
         return host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_STOP | r.getrandbits(32) & (isa.SCRIPT_GO | 0xFC0003FF))
     if kind == "dp":

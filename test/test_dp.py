@@ -31,9 +31,10 @@ async def go(h, img, wait=True):
 
 
 async def finish(h):
-    while await h.read_reg(isa.REG_SCRIPT_CTRL) & isa.SCRIPT_RUN:
-        pass
-    return await h.read_reg(isa.REG_DP_STATUS)
+    for _ in range(500):                                               # 0.3 million clock cycles
+        if not await h.read_reg(isa.REG_SCRIPT_CTRL) & isa.SCRIPT_RUN:
+            return await h.read_reg(isa.REG_DP_STATUS)
+    raise AssertionError("the script does not end")
 
 
 async def results(h, img, name, count):
@@ -106,9 +107,11 @@ async def test_dp_script(dut):
     busy.end()
     assert await go(h, busy) == isa.DP_ERRORS | isa.DP_FEED | isa.DP_DRAIN
     # a word that is no command stops the script and says so; writing the bits clears them
-    await h.xfer(host.buf_write(0, [0x9ABCDEF0, 0]))
+    await h.write_reg(isa.REG_IRQ, 0xFF)
+    await h.xfer(host.buf_write(0, [0x9ABCDEF0, 0xFF << 10]))          # an END that would set all flags comes next
     await h.write_reg(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO)
     assert await finish(h) == isa.DP_BAD, "GO cleared TIMEOUT"
+    assert await h.read_reg(isa.REG_IRQ) == 0
     await h.write_reg(isa.REG_DP_STATUS, isa.DP_BAD)
     assert await h.read_reg(isa.REG_DP_STATUS) == 0
 
@@ -231,6 +234,7 @@ async def test_dp_trace(dut):
         cocotb.start_soon(go(h, img, wait=False))
         pins = []
         while not any(p & 0b100 << 16 for p in pins[:-40]):          # until 40 cycles after the pulse began
+            assert len(pins) < 60_000, "no pulse"
             await FallingEdge(dut.clk)
             pins.append(int(dut.uo_out.value[6:0]) << 16 | int(dut.uio_oe.value) << 8 | int(dut.uio_out.value))
         await h.xfer(host.status())
@@ -326,6 +330,7 @@ async def noise(h, rng, nand):
     reads, BUF frames, GO, and frames cut short on any bit. Returns how many frames it sent."""
     sent = 0
     while len(nand.cuts) < len(DELAYS):
+        assert sent < 1000, "the script does not cut the power three times"
         lane, reg = rng.randrange(4), rng.choice([0, 2, 12, 13, 18, 50, 54, 0x85, 0xB4, 0xB5, 0xB8, 0xBE, 0xBF])
         frame = rng.choice([host.write_regs(reg, rng.getrandbits(32)), host.push32([rng.getrandbits(32)], lane),
                             host.pop32(1, lane), host.read_regs(rng.randrange(256), 1), host.force(0xE001, lane),

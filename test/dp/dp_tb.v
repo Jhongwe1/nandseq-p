@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * The whole chip, for test_lockstep.py. uio_in is the pad: a pin that the chip drives reads back its own level.
- * Four vectors show the inside, so that the test reads the whole state with four accesses on a clock cycle.
+ * Five vectors show the inside, so that the test reads the whole state with five accesses on a clock cycle.
  * Their layouts are in test_lockstep.py.
  */
 `default_nettype none
@@ -31,6 +31,9 @@ module dp_tb #(
   wire [161:0] port = {chip.bus_we, chip.bus_addr, chip.bus_wdata, chip.rx_pop, chip.rx_under, chip.rx_lane,
                        chip.hb_req, chip.hb_we, chip.hb_addr, chip.hb_wdata, chip.dp_stop, chip.hb_rdata, chip.dp_rdata,
                        chip.bus_raddr};
+  // the SRAM's inputs: what the last edge asked of BUF
+  wire [9:0]   addr = chip.dp.g_buf.addr_q;
+  wire [43:0]  sram = {chip.dp.g_buf.men_q, chip.dp.g_buf.wen_q, addr, chip.dp.g_buf.din_q};
   // the units
   wire [303:0] units = {chip.dp.g_buf.run, chip.dp.g_buf.script.pc_q, chip.dp.g_buf.script.rp_q,
                         chip.dp.g_buf.feed_busy, chip.dp.g_buf.feed.word_q, chip.dp.g_buf.feed.ptr_q,

@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """The whole chip and the model (sw/nandseq/dataplane.py) in lockstep: the state of the core, of every unit of
-the data plane and of the host port's outputs is compared after every clock edge, and all of BUF at the end.
+the data plane, of the host port's outputs and of the SRAM's inputs is compared after every clock edge, and all
+of BUF at the end.
 
 Each seed is one chip after a reset: BUF is full, with a random image (sw/nandseq/randimage.py). A random host
 talks to the SPI pins the whole time, also while scripts run. It says GO, sometimes STOP, starts transfers itself,
@@ -20,7 +21,7 @@ from cocotb.triggers import ClockCycles, FallingEdge
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sw"))
 from nandseq import host, isa, randimage, script, trace  # noqa: E402
-from nandseq.dataplane import Bus, Chip, Crc, Keep, Pop, Read, Write  # noqa: E402
+from nandseq.dataplane import Bus, Chip, Crc, Keep, Look, Pop, Read, Write  # noqa: E402
 from nandseq.iss import state  # noqa: E402
 
 LANES, SEEDS, SEED0, CYCLES = (int(os.environ[k]) for k in ("LANES", "SEEDS", "SEED0", "CYCLES"))
@@ -29,6 +30,7 @@ WORDS = 1 << int(os.environ["BUF_AW"])
 HOST = [("we", 1), ("pop", 1), ("valid", 1), ("stop", 1), ("look", 1), ("lane", 2)]
 PORT = [("we", 1), ("addr", 8), ("wdata", 32), ("pop", 1), ("under", 1), ("lane", 2), ("req", 1), ("hwe", 1), ("haddr", 10),
         ("hwdata", 32), ("stop", 1), ("hrdata", 32), ("rdata", 32), ("raddr", 8)]
+SRAM = [("men", 1), ("wen", 1), ("addr", 10), ("din", 32)]
 UNITS = [("run", 1), ("pc", 10), ("rp", 10), ("feed", 1), ("feed data", 32), ("feed ptr", 10), ("feed count", 16),
          ("drain", 1), ("drain data", 32), ("drain ptr", 10), ("drain count", 16), ("check count", 32),
          ("check first", 32), ("poly", 32), ("crc", 32), ("high first", 1), ("lsb first", 1), ("trace", 32),
@@ -75,14 +77,19 @@ def note(seen, chip, h, bus, before):
             seen[f"WAIT clear={c >> 13 & 1} none={c >> 14 & 1}"] += 1
         elif op == script.JUMP:
             seen[f"JUMP cond={c & 7}"] += 1
+        elif op == script.ADD:
+            seen["ADD to the next word"] += c & 0x3FF == dp.pc
     if bus and bus[0] == isa.REG_FEED_CTRL:
         seen[f"FEED gen={bus[1] >> 4 & 1} sniff={bus[1] >> 5 & 1}"] += 1
         seen["FEED starts while it is at work"] += before["feed"]
     if bus and bus[0] == isa.REG_DRAIN_CTRL:
         seen["DRAIN " + " ".join(f"{n}={bus[1] >> k & 1}" for n, k in (("store", 6), ("check", 7), ("gen", 4), ("sniff", 5)))] += 1
         seen["DRAIN starts while it is at work"] += before["drain"]
+    looks = [w.reg for w in wants.values() if isinstance(w, Look)]
+    seen["STORE of DP_STATUS when LOST is set"] += isa.REG_DP_STATUS in looks and before["lost"]
     if bus and bus[0] == isa.REG_SCRIPT_CTRL and bus[1] & isa.SCRIPT_GO:
         seen["GO while a script runs" if before["run"] else "GO"] += 1
+        seen["GO after a run with errors"] += not before["run"] and before["errors"]
         seen["GO while FEED or DRAIN is at work"] += not before["run"] and (before["feed"] or before["drain"])
     seen["TIMEOUT"] += dp.timeout and not before["timeout"]
     seen["LOST"] += dp.lost and not before["lost"]
@@ -91,7 +98,8 @@ def note(seen, chip, h, bus, before):
 
 
 EXPECTED = ([f"command {k}" for k in range(8)] + ["no command", "GO", "GO while a script runs", "STOP", "STOP without a script",
-            "GO while FEED or DRAIN is at work", "FEED starts while it is at work", "DRAIN starts while it is at work",
+            "GO while FEED or DRAIN is at work", "GO after a run with errors",
+            "STORE of DP_STATUS when LOST is set", "ADD to the next word", "FEED starts while it is at work", "DRAIN starts while it is at work",
             "TIMEOUT", "LOST", "the host waits for BUF", "a unit waits for the host on the bus",
             "drain and feed want Crc", "drain and feed want BUF", "drain and script want BUF", "feed and script want BUF",
             "feed and script want Bus"]
@@ -131,7 +139,7 @@ async def run_seed(dut, memory, seed, seen):
         dp = chip.dp
         before = dict(wants=dict(dp.wants), run=dp.running(), commands=dp.commands, timeout=dp.timeout,
                       lost=dp.lost, feed=dp.units["feed"] is not None, drain=dp.units["drain"] is not None,
-                      fed=dp.feed.count, drained=dp.drain.count)
+                      fed=dp.feed.count, drained=dp.drain.count, errors=dp.dq != 0)
         bus = chip.bus
         if not h["look"]:                                        # a STORE of the script has the multiplexer
             register = dp.read(port["raddr"])
@@ -152,17 +160,20 @@ async def run_seed(dut, memory, seed, seen):
         rtl = (port["we"], port["addr"], port["wdata"], port["pop"], port["under"], port["hrdata"], port["rdata"])
         model = (int(chip.bus is not None), a, d, int(chip.pop is not None), int(chip.under is not None), dp.host_word, register)
         assert rtl == model, f"{where}: the host port's outputs (we addr wdata pop under BUF register): RTL {rtl}, model {model}"
+        sram = fields(dut.sram, SRAM)
+        rtl = (sram["addr"], sram["din"])[:1 + sram["wen"]] if sram["men"] else None
+        assert rtl == dp.port, f"{where}: BUF: RTL {rtl}, model {dp.port}"
         lane = chip.pop if chip.pop is not None else chip.under
         assert lane is None or lane == port["lane"], f"{where}: pops from lane {port['lane']}, not {lane}"
         rec = trace.decode_dbg(dut.core.value.to_unsigned(), LANES, uo=dut.uo_out.value.to_unsigned() & 0x7F)
         rec, core = trace.architectural(rec), state(chip.core)
         assert rec == core, f"{where}: the core differs in {trace.diff_fields(rec, core)}"
-    # let the last access finish, then look at all of BUF
-    model = list(chip.dp.mem)
+    await FallingEdge(dut.clk)                                  # the last access reaches the SRAM
+    wrong = [a for a, w in enumerate(chip.dp.mem) if memory[a].value.to_unsigned() != w]
+    if (written := fields(dut.sram, SRAM))["men"] and written["wen"]:
+        wrong = [a for a in wrong if a != written["addr"]]      # one that the model does not know of yet
+    assert not wrong, f"seed {seed}: BUF differs at {wrong}"
     seen["cycles"] += CYCLES
-    dut.ui_in.value = 0b100 | ui
-    await ClockCycles(dut.clk, 1)
-    return model
 
 
 @cocotb.test()

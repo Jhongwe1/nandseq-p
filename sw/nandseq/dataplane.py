@@ -103,6 +103,7 @@ class DataPlane:
         self.wants = dict.fromkeys(self.ORDER)
         self.access = None                                 # the host's access to BUF, waiting for its turn
         self.on_the_way = [None, None]                     # (who, word): read on the last edge, on the one before
+        self.port = None                                   # what the last edge did to BUF: (addr,) or (addr, value)
         self.host_word = 0                                 # the last word of BUF that the host asked for
 
     def start(self, name, *args):
@@ -352,11 +353,14 @@ class DataPlane:
         elif self.access is not None:
             who, want = "host", Read(*self.access) if len(self.access) == 1 else Write(*self.access)
             self.access = None
-        reading = None
-        if isinstance(want, Read):
-            reading = (who, self.mem[want.addr % self.words])
-        elif want is not None:
-            self.mem[want.addr % self.words] = want.value if isinstance(want, Write) else rx[want.lane] or 0
+        reading = self.port = None
+        if want is not None:
+            addr = want.addr % self.words
+            if isinstance(want, Read):
+                reading, self.port = (who, self.mem[addr]), (addr,)
+            else:
+                self.mem[addr] = want.value if isinstance(want, Write) else rx[want.lane] or 0
+                self.port = addr, self.mem[addr]
         self.on_the_way = [reading, self.on_the_way[0]]
 
         # the bus and the pop: while a script runs the host is locked out, else it goes first

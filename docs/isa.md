@@ -1064,11 +1064,11 @@ lanes. Three things tie it to this page and to the RTL:
    zlib's CRC-32, from the pins, from what the flash model really holds.
 2. **The RTL is the model, on every clock cycle.** `test/dp/` runs the whole chip and the model side by side:
    random images, a random host on the SPI pins that never stops talking, random levels on the other pins.
-   After every clock edge it compares the state of the core, of every unit and of the host port, and at the
-   end all of BUF. A list makes sure that the rare moments were there, such as all three units asking for
+   After every clock edge it compares the state of the core, of every unit and of the host port and what
+   the SRAM is asked to do, and at the end all of BUF. A list makes sure that the rare moments were there, such as all three units asking for
    BUF on one edge.
-3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 73 bugs into the RTL, one at a time:
-   22 for BUF, 7 for missing lanes and 44 for the units. Each one is caught.
+3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 74 bugs into the RTL, one at a time:
+   22 for BUF, 7 for missing lanes and 45 for the units. Each one is caught.
 
 On the chip itself, through its pins, on the RTL and on a gate-level netlist:
 

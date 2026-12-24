@@ -29,7 +29,7 @@ BUILDS = {
     "nobuf": ("test", ["COCOTB_TEST_MODULES=test_nobuf", "BUF_AW=0"]),
     "port": ("test/port", ["SEEDS=6", "BUF_AW=10"]),
     "chip3": ("test", ["COCOTB_TEST_MODULES=test", "COCOTB_TEST_FILTER=lanes_that_are", "LANES=3"]),
-    "lock": ("test/dp", ["SEEDS=12", "CYCLES=4000"]),
+    "lock": ("test/dp", ["SEEDS=20", "CYCLES=4000"]),
     "dp": ("test", ["COCOTB_TEST_MODULES=test_dp"]),
 }
 WRITE_WORD = "              hb_addr  <= baddr_q;\n              hb_wdata <= {acc_q, rx_byte};\n"
@@ -141,9 +141,12 @@ MUTANTS = [
     ("H2", "the host writes registers while a script runs", SPI, "HAS_BUF != 0 && (dp_lock || !host_we);", "HAS_BUF != 0 && !host_we;", ["lock", "dp"]),
     ("H2", "a dropped pop does not set LOST", SPI, " || (pop_lock && host_pop));", ");", ["lock"]),
     ("H3", "a push is lost when the host has the bus", DP, ".b_ok(dp_we_ok && !d_b), .tx_full", ".b_ok(!d_b), .tx_full", ["lock"]),
-    ("H4", "the host does not get BUF when it has to wait", DP, "h_wait_q <= h_m && !h_ok;", "h_wait_q <= 1'b0;", ["lock"]),
+    ("H4", "the host does not get BUF when it has to wait", DP, "h_wait_q <= h_m && !h_ok;", "h_wait_q <= 1'b0;", ["lock", "dp"]),
+    ("H5", "the host reads the register that the script reads", DP, "else if (!r_sel) rdata_q <= rvalue;", "else             rdata_q <= rvalue;", ["lock", "dp"]),
 ]
-EXTRA = {   # registers that some bugs need
+EXTRA = {   # what some bugs need besides: a register, or the same slip in the decoder of the host's strobes
+    "a BUF write also writes a register": (SPI, "(state_q == S_PUSH32 || state_q == S_REG_VAL));", "(state_q == S_PUSH32 || state_q == S_REG_VAL || state_q == S_BUF_WR));"),
+    "a BUF read pops an RX FIFO": (SPI, "host_pop  = last_byte && state_q == S_RREG && idx_is_rxf;", "host_pop  = last_byte && ((state_q == S_RREG && idx_is_rxf) || state_q == S_BUF_RD);"),
     "a write waits for the next one": (DP, "      reg [31:0]       din_q, hb_rdata_q;", "      reg [31:0]       din_q, hb_rdata_q, late_q = 32'd0;"),
     "SCK sampled every other cycle": (SPI, "  reg [2:0] sck_s, cs_s;", "  reg phase_q = 1'b0;\n  reg [2:0] sck_s, cs_s;"),
     "after a reset the port ignores the first BUF write": (
