@@ -78,11 +78,14 @@
   "//": "(librelane_plugin_sram_pdn.py, odb_stripes.py) runs after the PDN generator and puts the tile's",
   "//": "Metal4 stripes on the macro's power columns. Project.IRDropReport (librelane_plugin_sram_irdrop.py)",
   "//": "is the flow's own IR-drop report, with the macro's Metal4 as its GDS has it and not its LEF.",
+  "//": "Project.BridgeGuides (librelane_plugin_guides.py, odb_guides.py) looks for nets that would stop the",
+  "//": "detailed router with DRT-0218, and gives those a guide more. Any layout can have one, by chance.",
   "meta": {
     "flow": "Classic",
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
-      "OpenROAD.IRDropReport": "Project.IRDropReport"
+      "OpenROAD.IRDropReport": "Project.IRDropReport",
+      "-OpenROAD.DetailedRouting": "Project.BridgeGuides"
     }
   },
 
