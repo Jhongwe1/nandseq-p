@@ -30,7 +30,7 @@ module tt_um_jhongwe1_nandseq #(
 
   wire        bus_we, rx_pop, rx_under, miso;
   wire [7:0]  bus_addr, bus_raddr, status;
-  wire [31:0] bus_wdata, bus_rdata;
+  wire [31:0] bus_wdata, bus_rdata, dp_rdata;
   wire [1:0]  rx_lane;
   wire [3:0]  rx_nonempty;
   wire [6:0]  uo_lane;
@@ -56,17 +56,17 @@ module tt_um_jhongwe1_nandseq #(
     end
   end
 
-  nandseq_host_spi host (
+  nandseq_host_spi #(.HAS_BUF(BUF_AW != 0 ? 1 : 0)) host (
       .clk(clk), .rst_n(rst_core_n),
       .sck_in(ui_in[0]), .mosi_in(ui_in[1]), .cs_n_in(ui_in[2]), .miso(miso),
       .bus_we(bus_we), .bus_addr(bus_addr), .bus_wdata(bus_wdata), .bus_raddr(bus_raddr),
-      .bus_rdata(bus_rdata), .rx_pop(rx_pop), .rx_under(rx_under), .rx_lane(rx_lane),
+      .bus_rdata(bus_rdata | dp_rdata), .rx_pop(rx_pop), .rx_under(rx_under), .rx_lane(rx_lane),
       .rx_nonempty(rx_nonempty), .status(status),
       .hb_req(hb_req), .hb_we(hb_we), .hb_addr(hb_addr), .hb_wdata(hb_wdata), .hb_rdata(hb_rdata)
   );
 
   nandseq_dp #(.BUF_AW(BUF_AW)) dp (
-      .clk(clk), .rst_n(rst_core_n),
+      .clk(clk), .rst_n(rst_core_n), .bus_raddr(bus_raddr), .bus_rdata(dp_rdata),
       .hb_req(hb_req), .hb_we(hb_we), .hb_addr(hb_addr), .hb_wdata(hb_wdata), .hb_rdata(hb_rdata)
   );
 

@@ -2,17 +2,19 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P data plane (v2 draft). For now only BUF: one IHP SRAM macro of 32-bit words
- * (1024 or 512, BUF_AW) that the host reads and writes through the SPI port, commands
- * 0x09 BUF_WRITE and 0x0A BUF_READ (nandseq_host_spi.v). FEED, DRAIN and SNIFF come later,
- * and will share the macro's one port with the host.
+ * NANDseq-P data plane (v2 draft, docs/isa.md 14). For now only BUF: one IHP SRAM macro of
+ * 32-bit words (1024 or 512, BUF_AW) that the host reads and writes through the SPI port,
+ * commands 0x09 BUF_WRITE and 0x0A BUF_READ (nandseq_host_spi.v), and DP_INFO, the register
+ * that says how many words there are. FEED, DRAIN and SNIFF come later, and will share the
+ * macro's one port with the host.
  *
  * The macro takes every input from a flop, and its output goes into a flop before anything
  * uses it: its clock-to-output is 7.3 ns at the slow corner, and the macro has no silicon yet.
  * A host access that hb_req starts on edge E reaches the input flops on E+1 and the macro on
  * E+2; a read's word is in hb_rdata after E+3 and stays there until the next read.
  *
- * BUF_AW = 0 builds no macro (the chip is then v1.2 with the two commands ignored).
+ * BUF_AW = 0 builds no macro: DP_INFO reads 0, the host port does not know the two commands, and
+ * the chip is v1.2 (docs/isa.md 14.1, B10; proven in formal/v12.sh).
  */
 
 `default_nettype none
@@ -23,12 +25,25 @@ module nandseq_dp #(
     input  wire        clk,
     input  wire        rst_n,
 
+    input  wire [7:0]  bus_raddr,     // the register the host reads (nandseq_host_spi.v)
+    output reg  [31:0] bus_rdata,     // its value one edge later; 0 for a register that is not here
+
     input  wire        hb_req,        // one-cycle strobe from the host port
     input  wire        hb_we,         // with hb_req: 1 writes hb_wdata, 0 reads
     input  wire [9:0]  hb_addr,       // word address; the bits above BUF_AW are ignored
     input  wire [31:0] hb_wdata,
     output wire [31:0] hb_rdata       // the word of the last read
 );
+
+  // Registers. They are read through a flop, so that they never lengthen nandseq_core's read
+  // multiplexer. The host cannot tell: the port sets bus_raddr at least two edges before it takes
+  // the value (half an SCK period).
+  localparam [7:0]  REG_DP_INFO = 8'hB0;
+  localparam [31:0] DP_INFO     = (BUF_AW > 0) ? (32'd1 << BUF_AW) : 32'd0;     // 15:0 BUF's words
+  always @(posedge clk or negedge rst_n) begin          // rst_n is asynchronous (project.v)
+    if (!rst_n) bus_rdata <= 32'd0;
+    else        bus_rdata <= (bus_raddr == REG_DP_INFO) ? DP_INFO : 32'd0;
+  end
 
   generate
     if (BUF_AW > 0) begin : g_buf

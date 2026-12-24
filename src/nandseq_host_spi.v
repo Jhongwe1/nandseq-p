@@ -24,17 +24,21 @@
  *                     Reading RXFn pops it, as RXF_POP32 does
  *   0x08 FORCE        lane, hi, lo: run this instruction on the stopped lane (a write to SMn_INSTR)
  *   0x09 BUF_WRITE    address (2 bytes, MSB first), then 4 bytes (MSB first) per BUF word; the
- *                     address auto-increments and wraps at the end of BUF (v2 draft, nandseq_dp.v)
+ *                     address auto-increments and wraps at the end of BUF (v2 draft, docs/isa.md 14.1)
  *   0x0A BUF_READ     address (2 bytes), one dummy byte, then 4 dummy bytes per word: MISO returns
  *                     the BUF words from the address on, MSB first. The dummy byte gives the first
  *                     read time; each later word is read while the one before it goes out
+ *                     Without BUF (HAS_BUF = 0) both are unknown commands, as they are in v1.2
  * MISO sends the status byte during every byte that returns no data: RX not empty for lanes
  * 3..0, then TX full for lanes 3..0.
  */
 
 `default_nettype none
 
-module nandseq_host_spi (
+module nandseq_host_spi #(
+    parameter integer HAS_BUF = 1     // 0: this chip has no BUF (project.v), and this port is v1.2's:
+                                      // the S_BUF_ states then have no logic (formal/v12.sh)
+) (
     input  wire        clk,
     input  wire        rst_n,
 
@@ -171,7 +175,7 @@ module nandseq_host_spi (
           end else begin
             tx_q <= (nbyte_q == 2'd1) ? rd_q[23:16] : (nbyte_q == 2'd2) ? rd_q[15:8] : rd_q[7:0];
           end
-        end else if (state_q == S_BUF_RD) begin
+        end else if (HAS_BUF != 0 && state_q == S_BUF_RD) begin
           if (nbyte_q == 2'd0) begin
             // this word was read while the one before went out; read the next one now
             tx_q     <= hb_rdata[31:24];
@@ -209,7 +213,7 @@ module nandseq_host_spi (
               CMD_WRITE_REG:   state_q <= S_REG_IDX;
               CMD_READ_REG:    state_q <= S_RREG_IDX;
               CMD_BUF_WRITE,
-              CMD_BUF_READ:    state_q <= S_BUF_ADDR;
+              CMD_BUF_READ:    state_q <= (HAS_BUF != 0) ? S_BUF_ADDR : S_IGNORE;
               CMD_READ_STATUS: state_q <= S_IGNORE;     // status goes out on MISO anyway
               default:         state_q <= S_IGNORE;     // unknown command: ignore the frame
             endcase
@@ -296,7 +300,7 @@ module nandseq_host_spi (
             bus_we    <= 1'b1;
             state_q   <= S_IGNORE;
           end
-          S_BUF_ADDR: begin
+          S_BUF_ADDR: if (HAS_BUF != 0) begin
             if (nbyte_q == 2'd0) begin
               hi_q    <= rx_byte;
               nbyte_q <= 2'd1;
@@ -313,8 +317,8 @@ module nandseq_host_spi (
               end
             end
           end
-          S_BUF_DUMMY: state_q <= S_BUF_RD;
-          S_BUF_WR: begin
+          S_BUF_DUMMY: if (HAS_BUF != 0) state_q <= S_BUF_RD;
+          S_BUF_WR: if (HAS_BUF != 0) begin
             nbyte_q <= nbyte_q + 2'd1;
             if (nbyte_q == 2'd3) begin
               hb_req   <= 1'b1;
@@ -326,7 +330,7 @@ module nandseq_host_spi (
               acc_q <= {acc_q[15:0], rx_byte};
             end
           end
-          S_BUF_RD: nbyte_q <= nbyte_q + 2'd1;
+          S_BUF_RD: if (HAS_BUF != 0) nbyte_q <= nbyte_q + 2'd1;
           default: ;
         endcase
       end

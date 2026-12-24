@@ -48,6 +48,7 @@ REG_CRC_CTRL = 0x89              # 0 EN, 2:1 LANE, 3 OUT (9.5)
 REG_CRC = 0x8A                   # the CRC-32C of the bytes since the last write; a write sets it
 REG_LANE_DBG0 = 0x90             # per lane, 8 apart: X, Y, ISR, OSR, SHIFTCNT, STATE, DIV
 LANE_DBG_STRIDE = 8
+REG_DP_INFO = 0xB0               # read only: 15:0 the words BUF has, 0 = no BUF (v2 draft, 14.1)
 DBG_X, DBG_Y, DBG_ISR, DBG_OSR, DBG_SHIFTCNT, DBG_STATE, DBG_DIV = range(7)
 
 
