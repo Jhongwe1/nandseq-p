@@ -65,15 +65,15 @@ one bit per lane), 1 FSTAT, 2 FDEBUG, 3 FLEVEL, 4-7 TXF0-3, 8-11 RXF0-3, 12 IRQ,
 18-49 INSTR_MEM0-31, and for lane *n* at 50 + 6*n*: CLKDIV, EXECCTRL, SHIFTCTRL, ADDR, INSTR, PINCTRL.
 NANDseq-P's own: 0x80 ID (`0x4E530102`), 0x81 NSDEBUG, 0x82 PAD_OEINV, 0x83 TS, 0x84 NSCTRL (WAIT
 timeouts), 0x85-0x87 TRIG_CTRL, TRIG_DELAY, TRIG_WIDTH, 0x88 MATCH_CTRL, 0x89-0x8A CRC_CTRL, CRC,
-0x90 + 8*n* lane *n* debug (X, Y, ISR, OSR, shift counts, state, divider), 0xB0 DP_INFO (v2 draft: the
-words in BUF; [isa.md](isa.md) section 14 has the rules).
+0x90 + 8*n* lane *n* debug (X, Y, ISR, OSR, shift counts, state, divider), 0xB0-0xBF the data plane (v2
+draft: it runs a whole experiment out of BUF, without the host; [isa.md](isa.md) section 14).
 
 ## How to test
 
-The chip is timed for 40 MHz. The Tiny Tapeout demo board clocks projects at 60 MHz by default (its
-RP2350 at 120 MHz, divided by 2). For 40 MHz, divide by 3 instead: set the board's `config.ini` to
-`rp_clock_frequency = 120e6` and `clock_frequency = 40e6`. Not tried on hardware yet: there is no
-CMOS5L silicon so far.
+The chip is timed for 40 MHz. The Tiny Tapeout demo board clocks projects at 60 MHz by default. For
+40 MHz, set `clock_frequency = 40e6` in the board's `config.ini`. Its firmware divides its own clock by
+even numbers only, so it sets itself to 80 MHz and divides by 2: the clock is high for half of each period.
+Not tried on hardware yet: there is no CMOS5L silicon so far.
 
 UART transmit at 115200 baud from the 40 MHz clock on lane 0, with Raspberry Pi's own `uart_tx` PIO
 program. The divider is an integer, so the rate is 40 MHz / (8 × 43) = 116279 baud, 0.94 % fast:

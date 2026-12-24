@@ -290,7 +290,7 @@ routing, still seeing short wires, left minimum-size gates on long ones: after r
 `a221oi_1` had 4.9 ns of slew and 4 ns of delay. A 1 ns slew limit fixed that. What remained at 60
 and 50 MHz sat on paths from the host bus registers: the register-read multiplexer, and forced
 instructions through execution into the prefetch and the pins. That is logic depth, not wires, so
-the clock became 40 MHz, which the demo board makes by dividing its 120 MHz by 3; section 10 says
+the clock became 40 MHz, which the demo board makes by dividing 80 MHz by 2; section 10 says
 what would bring 50 MHz back. Inside each lane, the prefetched instruction register and the early
 divider tick (section 3) had already taken the instruction memory's read multiplexer and a 16-bit
 compare off the lanes' own critical paths.
