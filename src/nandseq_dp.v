@@ -75,6 +75,7 @@ module nandseq_dp #(
             .A_BIST_REN(1'b0), .A_BIST_ADDR(10'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0)
         );
       end else begin : g_mem
+        wire _unused = hb_addr[9];                          // 512 words: the address bits above are ignored
         RM_IHPSG13_1P_512x32_c2_bm_bist sram (
             .A_CLK(clk), .A_MEN(men_q), .A_WEN(wen_q), .A_REN(ren_q),
             .A_ADDR(addr_q), .A_DIN(din_q), .A_BM(32'hFFFFFFFF),

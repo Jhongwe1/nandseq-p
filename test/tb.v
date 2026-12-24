@@ -38,4 +38,12 @@ module tb ();
       .rst_n  (rst_n)     // not reset
   );
 
+  // make LANES=... BUF_AW=...: another shape than project.v's defaults (RTL only)
+`ifdef TB_LANES
+  defparam user_project.LANES = `TB_LANES;
+`endif
+`ifdef TB_BUF_AW
+  defparam user_project.BUF_AW = `TB_BUF_AW;
+`endif
+
 endmodule

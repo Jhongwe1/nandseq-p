@@ -23,12 +23,14 @@ jobs:
         shell: bash
         run: pip install -r test/requirements.txt
 
-      - name: Lint (Verilator -Wall), four lanes and two
+      - name: Lint (Verilator -Wall), every number of lanes and size of BUF
         run: |
           cd src
-          for n in 4 2; do
-            verilator --lint-only -Wall -Wno-DECLFILENAME -GLANES=$n --top-module tt_um_jhongwe1_nandseq \
-              project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v
+          for n in 4 3 2; do
+            for b in 10 9 0; do
+              verilator --lint-only -Wall -Wno-DECLFILENAME -GLANES=$n -GBUF_AW=$b --top-module tt_um_jhongwe1_nandseq \
+                project.v nandseq_core.v nandseq_lane.v nandseq_fifo.v nandseq_host_spi.v nandseq_dp.v sram_bb.v
+            done
           done
 
       - name: Unit tests (assembler and model)

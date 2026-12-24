@@ -7,16 +7,10 @@ import random
 
 import cocotb
 
+from build import BUF_WORDS
 from test import Host, start  # noqa: F401  (Host: the SPI controller the other tests use)
 
 BUF_WRITE, BUF_READ = 0x09, 0x0A
-
-
-def buf_words(dut):
-    try:
-        return 1 << int(dut.user_project.BUF_AW.value)
-    except AttributeError:
-        return 1024
 
 
 def write_frame(addr, words):
@@ -44,7 +38,7 @@ async def buf_read(h, addr, count):
 async def test_buf_write_then_read(dut):
     h = await start(dut)
     rng = random.Random(1)
-    n = buf_words(dut)
+    n = BUF_WORDS
     for addr, count in ((0, 8), (rng.randrange(n - 40), 33), (n - 3, 6)):   # the last one wraps
         words = [rng.getrandbits(32) for _ in range(count)]
         await buf_write(h, addr, words)
@@ -61,7 +55,7 @@ async def test_buf_many_frames_and_registers(dut):
     between: the BUF commands leave the v1.2 registers alone, and each word lands at its own address."""
     h = await start(dut)
     rng = random.Random(2)
-    n = buf_words(dut)
+    n = BUF_WORDS
     ident = await h.read_reg(0x80)
     mem = {}
     for _ in range(40):
