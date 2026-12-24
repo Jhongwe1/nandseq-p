@@ -16,8 +16,9 @@
  * register write, and take an RX word with a pop. The host port merges those into its own bus (dp_we, dp_pop),
  * so nandseq_core is the file of v1.2 and sees nothing new.
  *
- * Same image, same cycles. While a script runs, nothing the host does can change what the chip does on any
- * cycle, except STOP (proven in formal/same_cycles.sv): its register writes, RX pops and BUF writes are
+ * Same image, same cycles. GO starts clean: it stops FEED and DRAIN, clears CHECK, TIMEOUT and BAD, and sets
+ * TRACE to 1. While the script runs, nothing the host does can change what the chip does on any cycle,
+ * except STOP (proven in formal/same_cycles.sv): its register writes, RX pops and BUF writes are
  * dropped, and LOST in DP_STATUS says so; its reads use the SRAM and the registers only on cycles when nobody
  * else does. One condition: the lane programs do not read pins 16-18, which are the host's SPI pins.
  *
@@ -94,7 +95,7 @@ module nandseq_dp #(
       wire        wr = bus_we && bus_addr[7:4] == 4'hB;
       wire [3:0]  wa = bus_addr[3:0];
       wire        script_go = wr && wa == R_SCRIPT_CTRL && bus_wdata[16];
-      wire        restart   = script_go && !run;
+      wire        restart   = script_go && !run;                              // what the last run left goes
 
       // BUF, in this order: DRAIN, FEED, SCRIPT, the host. A read's word is on dout two edges after it was taken
       wire        d_m, f_m, s_m, d_mwe, s_mwe, h_m;
@@ -129,7 +130,7 @@ module nandseq_dp #(
 
       nandseq_feed feed (
           .clk(clk), .rst_n(rst_n), .wr_data(wr && wa == R_FEED_DATA), .wr_area(wr && wa == R_FEED_AREA),
-          .wr_ctrl(wr && wa == R_FEED_CTRL), .wdata(bus_wdata), .stop(dp_stop), .busy(feed_busy),
+          .wr_ctrl(wr && wa == R_FEED_CTRL), .wdata(bus_wdata), .stop(dp_stop || restart), .busy(feed_busy),
           .ptr(feed_ptr), .count(feed_count),
           .m_req(f_m), .m_ok(!d_m), .m_valid(read2_q[2]), .m_rdata(dout),
           .b_req(f_b), .b_addr(f_baddr), .b_wdata(f_bwdata), .b_ok(dp_we_ok && !d_b), .tx_full(status[3:0]),
@@ -139,8 +140,8 @@ module nandseq_dp #(
       wire [31:0] rx_word = rx_heads[{dp_lane, 5'd0} +: 32];
       nandseq_drain drain (
           .clk(clk), .rst_n(rst_n), .wr_data(wr && wa == R_DRAIN_DATA), .wr_area(wr && wa == R_DRAIN_AREA),
-          .wr_ctrl(wr && wa == R_DRAIN_CTRL), .wr_check(wr && wa == R_CHECK_COUNT), .wdata(bus_wdata),
-          .stop(dp_stop), .busy(drain_busy), .ptr(drain_ptr), .count(drain_count),
+          .wr_ctrl(wr && wa == R_DRAIN_CTRL), .wr_check((wr && wa == R_CHECK_COUNT) || restart), .wdata(bus_wdata),
+          .stop(dp_stop || restart), .busy(drain_busy), .ptr(drain_ptr), .count(drain_count),
           .check_count(check_count), .check_first(check_first), .errors(errors),
           .lane(dp_lane), .rx_some(status[{1'b1, dp_lane}]), .rx_word(rx_word), .pop(dp_pop), .pop_ok(dp_pop_ok),
           .m_req(d_m), .m_we(d_mwe), .m_ok(1'b1), .m_valid(read2_q[3]), .m_rdata(dout),
