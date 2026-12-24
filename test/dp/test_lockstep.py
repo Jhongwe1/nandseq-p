@@ -61,6 +61,9 @@ def note(seen, chip, h, bus, before):
         if len(asking) > 1:
             seen[f"{' and '.join(asking)} want {what}"] += 1
     seen["the host waits for BUF"] += dp.access is not None
+    seen["the host writes BUF while a script runs"] += h["buf_write"] and before["run"]
+    if "Crc" in kind.values():
+        seen[f"SNIFF lsb_first={int(dp.lsb_first)} high_first={int(dp.high_first)}"] += 1
     if h["we"] and "Bus" in kind.values() and not before["run"]:
         seen["a unit waits for the host on the bus"] += 1
     if h["pop"] and isinstance(wants["drain"], Pop) and not before["run"]:
@@ -100,12 +103,13 @@ def note(seen, chip, h, bus, before):
 EXPECTED = ([f"command {k}" for k in range(8)] + ["no command", "GO", "GO while a script runs", "STOP", "STOP without a script",
             "GO while FEED or DRAIN is at work", "GO after a run with errors",
             "STORE of DP_STATUS when LOST is set", "ADD to the next word", "FEED starts while it is at work", "DRAIN starts while it is at work",
-            "TIMEOUT", "LOST", "the host waits for BUF", "a unit waits for the host on the bus",
-            "drain and feed want Crc", "drain and feed want BUF", "drain and script want BUF", "feed and script want BUF",
+            "TIMEOUT", "LOST", "the host waits for BUF", "the host writes BUF while a script runs",
+            "a unit waits for the host on the bus", "drain and feed want Crc", "drain and feed want BUF", "drain and script want BUF", "feed and script want BUF",
             "feed and script want Bus"]
             + [f"WRITE pack={p} same={s}" for p in (0, 1) for s in (0, 1)]
             + [f"WAIT clear={c} none={n}" for c in (0, 1) for n in (0, 1)] + [f"JUMP cond={c}" for c in range(8)]
             + [f"FEED gen={g} sniff={s}" for g in (0, 1) for s in (0, 1)]
+            + [f"SNIFF lsb_first={a} high_first={b}" for a in (0, 1) for b in (0, 1)]
             + [f"DRAIN store={a} check={b} gen={c} sniff={d}" for a in (0, 1) for b in (0, 1) for c in (0, 1) for d in (0, 1)])
 RARE = ["DRAIN and the host pop on one edge", "drain and feed want Bus", "drain and script want Bus",
         "drain and feed and script want BUF"]                    # a few in 100 seeds
@@ -136,6 +140,7 @@ async def run_seed(dut, memory, seed, seen):
             uio ^= 1 << r.randrange(8)
         dut.ui_in.value, dut.uio_ext.value = levels = ui | next(spi), uio
         h, port = fields(dut.host, HOST), fields(dut.port, PORT)
+        h["buf_write"] = port["req"] and port["hwe"]
         dp = chip.dp
         before = dict(wants=dict(dp.wants), run=dp.running(), commands=dp.commands, timeout=dp.timeout,
                       lost=dp.lost, feed=dp.units["feed"] is not None, drain=dp.units["drain"] is not None,

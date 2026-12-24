@@ -29,7 +29,7 @@ BUILDS = {
     "nobuf": ("test", ["COCOTB_TEST_MODULES=test_nobuf", "BUF_AW=0"]),
     "port": ("test/port", ["SEEDS=6", "BUF_AW=10"]),
     "chip3": ("test", ["COCOTB_TEST_MODULES=test", "COCOTB_TEST_FILTER=lanes_that_are", "LANES=3"]),
-    "lock": ("test/dp", ["SEEDS=20", "CYCLES=4000"]),
+    "lock": ("test/dp", ["SEEDS=30", "CYCLES=4000"]),
     "dp": ("test", ["COCOTB_TEST_MODULES=test_dp"]),
 }
 WRITE_WORD = "              hb_addr  <= baddr_q;\n              hb_wdata <= {acc_q, rx_byte};\n"

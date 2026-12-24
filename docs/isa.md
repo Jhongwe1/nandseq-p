@@ -1019,8 +1019,8 @@ RP2040's DMA, which has the same unit.
   generator (F2) and is XORed with the output pins as they are on that cycle: 7:0 `uio_out`, 15:8 `uio_oe`,
   22:16 `uo_out[6:0]`. It keeps its value when the script ends. A write starts it again at 1, so a script
   can have a signature for each round.
-- **T2. What it says.** Two runs with the same number did the same on every pin and every cycle, except with a
-  chance of 2^-32. So an experiment that ran in the model, on the RTL, on the netlist and on the chip needs
+- **T2. What it says.** Two runs with the same number did the same on every pin and every cycle; the chance that
+  they did not, and the numbers are equal all the same, is about 2^-32. So an experiment that ran in the model, on the RTL, on the netlist and on the chip needs
   one comparison. MISO is not in it, since it belongs to the host.
 
 The device is part of an experiment. A program that waits for a real NAND's R/B# waits a little longer or
@@ -1064,9 +1064,9 @@ lanes. Three things tie it to this page and to the RTL:
    zlib's CRC-32, from the pins, from what the flash model really holds.
 2. **The RTL is the model, on every clock cycle.** `test/dp/` runs the whole chip and the model side by side:
    random images, a random host on the SPI pins that never stops talking, random levels on the other pins.
-   After every clock edge it compares the state of the core, of every unit and of the host port and what
-   the SRAM is asked to do, and at the end all of BUF. A list makes sure that the rare moments were there, such as all three units asking for
-   BUF on one edge.
+   After every clock edge it compares the state of the core, of every unit and of the host port, and what the
+   SRAM is asked to do; at the end it compares all of BUF. A list makes sure that the rare moments were
+   there, such as all three units asking for BUF on one edge.
 3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 74 bugs into the RTL, one at a time:
    22 for BUF, 7 for missing lanes and 45 for the units. Each one is caught.
 

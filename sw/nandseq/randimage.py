@@ -107,10 +107,15 @@ def random_image(r, words, lanes):
         """What real images are made of: words to a lane and words back, mostly as many, and a WAIT for both."""
         lane, n, flag, seed = r.choice([0, 0, 0, r.randrange(lanes)]), r.randint(1, 24), r.randrange(8), value(r)
         keep = ~3 & ~(15 << 8)
+        if r.random() < 0.4:
+            img.write(isa.REG_SNIFF_CTRL, r.getrandbits(2), value(r), value(r))
         img.write(isa.REG_DRAIN_DATA, seed, lambda: isa.area(area(), n),
                   drain_ctrl(r) & keep | isa.drain_ctrl(lane, check=r.random() < 0.3, flag=flag))
         img.write(isa.REG_FEED_DATA, r.choice([seed, value(r)]), lambda: isa.area(area(), r.choice([n, n, n, small(r)])),
                   feed_ctrl(r) & keep | isa.feed_ctrl(lane, flag=r.choice([None, r.randrange(8)])))
+        if r.random() < 0.3:                                           # again, while they are at work
+            img.pause(r.randint(1, 30))
+            img.write(*r.choice([(isa.REG_FEED_CTRL, feed_ctrl(r)), (isa.REG_DRAIN_CTRL, drain_ctrl(r))]))
         if r.random() < 0.5:                                           # else the script goes on beside them
             img.wait(flag, r.choice([600, 600, limit()]))
 
@@ -178,7 +183,7 @@ def random_frame(r, words, running):
     if r.random() < (0.05 if running else 0.35):
         return host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO | r.choice([0, 0, 0, r.randrange(256)]))
     kind = r.choices(["stop", "dp", "push", "pop", "read", "write", "buf_read", "buf_write", "force", "push8"],
-                     weights=[2 if running else 0.5, 9, 3, 6, 5, 1, 7, 1.5, 0.7, 0.7])[0]
+                     weights=[2 if running else 0.5, 9, 3, 6, 5, 1, 7, 4, 0.7, 0.7])[0]
     if kind == "stop":
         return host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_STOP | r.getrandbits(32) & (isa.SCRIPT_GO | 0xFC0003FF))
     if kind == "dp":
@@ -198,7 +203,7 @@ def random_frame(r, words, running):
     if kind == "buf_read":
         return host.buf_read(r.randrange(1 << 16), r.randint(0, 3))
     if kind == "buf_write":
-        return host.buf_write(r.randrange(1 << 16), [value(r) for _ in range(r.randint(0, 3))])
+        return host.buf_write(r.randrange(1 << 16), [value(r) for _ in range(r.randint(1, 3))])
     if kind == "force":
         return host.force(randprog.random_instruction(r, 32), lane)
     return host.push8(r.randbytes(3), lane)
