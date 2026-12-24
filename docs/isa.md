@@ -680,8 +680,8 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
    quiet pins until set up, the SPI port, one power cut per arming).
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
    every one.
-6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0
-   parameter on every edge (`sw/nandseq/onfi.py`), on the model (`sw/tests/test_onfi_program.py`) and on
+6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks 22 minimum times of ONFI timing
+   mode 0 on every edge (`sw/nandseq/onfi.py`), on the model (`sw/tests/test_onfi_program.py`) and on
    the whole chip through the SPI port (`test/test_onfi.py`). `sw/tests/test_onfi.py` shows that the
    NAND model catches each timing violation alone.
 
