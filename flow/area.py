@@ -3,13 +3,16 @@
     source <oss-cad-suite>/environment
     PDK_ROOT=<IHP-Open-PDK checkout> python3 flow/area.py
 
-Prints three tables, in µm² of standard cells:
-  1. the whole chip with 1 to 4 lanes (LANES parameter), flattened: what one lane costs;
+Prints four tables, in µm² of standard cells:
+  1. the whole chip without its data plane, with 1 to 4 lanes (LANES parameter), flattened: what one lane
+     costs;
   2. one lane split into parts (its 32-bit shifters, its 16- and 32-bit multiplexers, its adders and
      comparators, its two FIFOs, the rest). The parts are synthesized separately, so their sum is
      larger than the lane synthesized whole; the shares are what matter;
   3. two parts alone: one lane's port into the instruction memory (a 32-word, 16-bit read
-     multiplexer) and a 32-bit counter like TS.
+     multiplexer) and a 32-bit counter like TS;
+  4. the units of the data plane (v2 draft, docs/isa.md 14), each alone, and all of it. The SRAM is a macro
+     and not in any of these numbers.
 
 This is Yosys's generic `synth` and `abc` mapping, not the LibreLane flow that builds the GDS: the
 routed design has more cells (buffers for timing and the clock tree). Use it to compare parts.
@@ -22,7 +25,10 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ["project.v", "nandseq_core.v", "nandseq_lane.v", "nandseq_host_spi.v", "nandseq_fifo.v"]
+UNITS = {"SCRIPT": "nandseq_script", "FEED, with its generator": "nandseq_feed", "DRAIN and CHECK": "nandseq_drain",
+         "SNIFF": "nandseq_sniff", "all of the data plane, with TRACE and the way to BUF": "nandseq_dp"}
+SRC = ["project.v", "nandseq_core.v", "nandseq_lane.v", "nandseq_host_spi.v", "nandseq_fifo.v", "sram_bb.v",
+       *(f"{m}.v" for m in UNITS.values())]
 PARTS = """
 module imem_port(input [511:0] d, input [4:0] a, output [15:0] y);  // nandseq_core.v: fetch_data
   assign y = d[{a, 4'd0} +: 16];
@@ -67,7 +73,7 @@ def main():
         print("   lanes  area µm²   flip-flops")
         prev = None
         for n in (1, 2, 3, 4):
-            log = yosys(read + f"chparam -set LANES {n} tt_um_jhongwe1_nandseq\n"
+            log = yosys(read + f"chparam -set LANES {n} -set BUF_AW 0 tt_um_jhongwe1_nandseq\n"
                         + mapped("tt_um_jhongwe1_nandseq", lp), d)
             a = areas(log)["tt_um_jhongwe1_nandseq"]
             ff = int(re.findall(r"(\d+)\s+[0-9.E+]+\s+sg13cmos5l_dfrbpq_1", log)[-1])
@@ -97,6 +103,10 @@ def main():
             (Path(d) / "parts.v").write_text(PARTS)
             log = yosys(f"read_verilog {Path(d) / 'parts.v'}\n" + mapped(top, lp), d)
             print(f"   {what:40s} {areas(log)[top]:9,.0f}")
+
+        print("\n4. The data plane, each unit synthesized alone")
+        for what, top in UNITS.items():
+            print(f"   {what:60s} {areas(yosys(read + mapped(top, lp), d))[top]:9,.0f}")
 
 
 if __name__ == "__main__":

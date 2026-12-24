@@ -24,6 +24,8 @@ test/lane/results.xml
 test/lane/diff_*.jsonl
 test/port/sim_build/
 test/port/results.xml
+test/dp/sim_build/
+test/dp/results.xml
 .pytest_cache/
 # SymbiYosys work directories
 formal/*/
