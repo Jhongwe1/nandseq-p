@@ -37,6 +37,9 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
 
+      - name: Every output pin of the netlist comes straight from a flop
+        run: python3 flow/gl_xcheck.py pins test/gate_level_netlist.v
+
   viewer:
     needs: gds
     runs-on: ubuntu-26.04

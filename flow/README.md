@@ -4,9 +4,9 @@ What is here:
 
 - [rc_fit.py](rc_fit.py) fits the wire capacitance and resistance per metal layer that LibreLane's
   estimates should use, from a routed design and its extracted SPEF.
-- [gl_xcheck.py](gl_xcheck.py) checks a gate-level netlist and its simulation for X: what drives every
-  flop's reset pin, which nets still hold X at a given time, and, for an X flop, the logic behind its
-  D input.
+- [gl_xcheck.py](gl_xcheck.py) checks a gate-level netlist and its simulation: what drives every flop's
+  reset pin, what drives every output pin, which nets still hold X at a given time, and, for an X flop,
+  the logic behind its D input.
 - [figures.py](figures.py), with [wave_svg.py](wave_svg.py), draws the write-up's waveform figures
   (`docs/figures/`) from the whole-chip tests: each test runs alone with only the chip's pins in the
   waveform (`+dump_top` in `test/tb.v`), and the window to draw is found from the pins.
@@ -74,3 +74,21 @@ X \core.dbg_state[2016]  <- sg13cmos5l_dfrbpq_1 _63244_ (RESET_B=net17225, D=_02
 That is D = ~((a & A2) | ~(a | e)), where a is the flop's own output XNOR another signal, and e is
 `_00919_`. During reset the waveform has A2 = 1 and e = 0, so D = 0 for either value of a. `fst2vcd` (OSS CAD Suite) reads the waveform;
 the script itself needs only Python.
+
+## Output pins straight from a flop
+
+`uo_out[6]` cuts the power of a flash chip in the write-up's experiment. It used to be decoded from the
+trigger's state, and in one layout it cut twice: the state went from armed (001) to delay (010), bit 1
+arrived before bit 0, and for a moment the pin showed pulse (011). The RTL has no such moment, and the
+proof of "one cut per arming" looks at whole cycles, so neither could see it. In a gate-level simulation
+without delays it depends on the buffers that the layout puts between each of the two flops and the
+decoder: here two hold buffers for bit 0 and one for bit 1. Two four-lane layouts of the same RTL had
+other buffers there and passed the same tests. So the netlist itself is checked:
+
+```sh
+# exit 1 if there is logic between a flop and an output pin
+python3 flow/gl_xcheck.py pins test/gate_level_netlist.v
+```
+
+On the netlists made before the change it finds 15 pins, `uo_out[6:0]` and `uio_oe[7:0]`. The change
+gives them flip-flops that are loaded with the pin's next level (`docs/isa.md` 4 and D13).

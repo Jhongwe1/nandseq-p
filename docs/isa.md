@@ -116,6 +116,9 @@ lanes can use 20.
   `OEOVER = INVERT`, and what Raspberry Pi's `i2c.pio` expects: with it, a direction of 1 releases the
   line and 0 pulls it low. Lanes read the pads, so they see the result. `DBG_PADOE` reports the lanes'
   directions before the inversion.
+- **No glitches.** Every output, and every output enable, comes straight from a flip-flop, with no logic
+  in between. A pin changes at most once per clock edge, so it never shows a level for a moment that no
+  clock cycle has. The other side may take such a moment for a clock edge, or for a power cut (9.3).
 - **Several lanes.** All lanes read the same synchronized pins. When lanes write the same pin on the
   same edge, the highest-numbered lane wins (5.8), as on PIO.
 
@@ -647,6 +650,10 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 - **D13** (v1.2): one trigger, counted in clock cycles, firing once per arming (9.3). Clock cycles,
   not lane ticks, so a 25 ns cut resolution does not depend on any lane's divider. Once per arming,
   because a looping program that cut power twice would ruin an experiment; `formal/` proves it (P6).
+  Revised 2026-12-25: the pin is a flip-flop of its own (section 4). Before, it was decoded from the
+  trigger's state. From armed (001) to delay (010) two bits change, and when bit 1 is the faster one
+  the pin shows pulse (011) for a moment: a second cut that no clock cycle has. P6 and all tests of
+  the RTL look at whole cycles, so they passed. A three-lane layout showed it in the gate-level test.
   The pin wins over the lanes, and the reset value (PIN = 7) drives nothing, so a chip that was never
   told about the trigger behaves as v1.1 (P4).
 - **D14** (v1.2): the match unit samples the synchronized pins at the clock rate (9.4). It costs one
@@ -687,9 +694,11 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 3. `test/`: whole-chip tests through the SPI port: UART TX and RX, SPI modes 0 and 1, I2C at 100 and
    400 kHz with clock stretching, two lanes running UART and SPI at once, four lanes started on one
    edge, two lanes that wait for each other, and a pin-by-pin lockstep against the model. The same
-   tests run on the gate-level netlist (`make GATES=yes`).
+   tests run on the gate-level netlist (`make GATES=yes`), and `flow/gl_xcheck.py pins` checks that
+   every output pin of that netlist comes straight from a flip-flop (section 4).
 4. `formal/`: properties proven by k-induction for every input sequence (prefetch, divider, FIFOs,
-   quiet pins until set up, the SPI port, one power cut per arming).
+   quiet pins until set up, the SPI port, one power cut per arming), and `core_v12.sh`: the core is
+   still, cycle by cycle, the core of tag `v1.2-rc1`.
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
    every one.
 6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0

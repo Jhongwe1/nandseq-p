@@ -1,9 +1,15 @@
-"""Gate-level X check for a Tiny Tapeout netlist on IHP sg13cmos5l.
+"""Gate-level checks for a Tiny Tapeout netlist on IHP sg13cmos5l: resets, output pins, X.
 
   python3 flow/gl_xcheck.py resets NETLIST
       What drives each flop's RESET_B. A flop whose RESET_B is tied off takes its reset value
       through its D logic, where synthesis may shape the logic so that a simulator keeps an X
       that the silicon would clear (docs/isa.md D10).
+
+  python3 flow/gl_xcheck.py pins NETLIST
+      What drives each output pin. It has to be a flop, with nothing but buffers and inverters in
+      between. Behind logic a pin can glitch when two flops change on one clock edge. The RTL, a
+      proof and a test look at whole cycles and do not see that; a gate-level simulation without
+      delays shows it in one layout and not in the next (docs/isa.md 4, D13).
 
   python3 flow/gl_xcheck.py xs WAVEFORM TIME_NS [--netlist NETLIST] [--depth N]
       The nets that hold X at TIME_NS in a gate-level waveform, leaving out the cell models'
@@ -56,6 +62,48 @@ def cmd_resets(args):
     if tied:
         print(f"{len(tied)} flops reset only through their D logic, e.g. {', '.join(tied[:5])}")
     return 1 if tied else 0
+
+
+def cmd_pins(args):
+    text = open(args.netlist).read()
+    driver, _ = read_netlist(args.netlist)
+    same = {a.strip(): b.strip() for a, b in re.findall(r"^\s*assign\s+(\\\S+\s|\S+)\s*=\s*([^;]+);", text, re.M)}
+    pins = []
+    for hi, lo, names in re.findall(r"^\s*output\s+(?:wire\s+)?(?:\[(\d+):(\d+)\]\s*)?([\w\s,]+);", text, re.M):
+        for n in names.replace(",", " ").split():
+            pins += [f"{n}[{i}]" for i in range(int(lo), int(hi) + 1)] if hi else [n]
+
+    def back(net):
+        """What drives a net, through the cells that have one input: (instance, cell, pins) or None."""
+        while True:
+            net = same.get(net, net)
+            d = driver.get(net)
+            ins = [p for p in d[2] if p not in OUT_PINS] if d else []
+            if d is None or "CLK" in d[2] or len(ins) != 1:
+                return d
+            net = d[2][ins[0]]
+
+    def flops(d, seen):
+        """The flops that the logic in front of a pin looks at."""
+        if d is None or d[0] in seen:
+            return set()
+        seen.add(d[0])
+        if "CLK" in d[2]:
+            return {d[2]["Q"]}
+        return set().union(*(flops(back(n), seen) for p, n in d[2].items() if p not in OUT_PINS))
+
+    bad = 0
+    for pin in pins:
+        d = back(pin)
+        if d is None:
+            bad += 1
+            print(f"{pin}: no cell drives it")
+        elif "CLK" not in d[2] and any(p not in OUT_PINS for p in d[2]):    # a tie cell is fine too
+            bad += 1
+            on = sorted(flops(d, set()))
+            print(f"{pin}: {d[1]} {d[0]}, logic on {len(on)} flops: {' '.join(on[:6])}{' ...' if len(on) > 6 else ''}")
+    print(f"{len(pins)} output pins, {len(pins) - bad} of them straight from a flop")
+    return 1 if bad or not pins else 0
 
 
 def vcd_lines(path):
@@ -162,6 +210,8 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("resets", help="what drives each flop's RESET_B")
     r.add_argument("netlist")
+    o = sub.add_parser("pins", help="what drives each output pin")
+    o.add_argument("netlist")
     x = sub.add_parser("xs", help="nets that hold X at a time in a gate-level waveform")
     x.add_argument("waveform")
     x.add_argument("time_ns", type=float)
@@ -169,7 +219,7 @@ def main():
     x.add_argument("--depth", type=int, default=8)
     x.add_argument("--scope", default="tb.user_project")
     args = ap.parse_args()
-    sys.exit(cmd_resets(args) if args.cmd == "resets" else cmd_xs(args))
+    sys.exit({"resets": cmd_resets, "pins": cmd_pins, "xs": cmd_xs}[args.cmd](args))
 
 
 if __name__ == "__main__":

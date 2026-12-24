@@ -1,0 +1,44 @@
+#!/bin/bash
+# The core is the core of v1.2-rc1, cycle by cycle, for every input sequence.
+#
+# After that tag the output pins moved behind flip-flops of their own (docs/isa.md 4, D13). That changes
+# when a pin settles within a cycle, and must not change what it shows in any cycle. nandseq_lane.v and
+# nandseq_fifo.v must be the tag's files, byte for byte. The lanes are cut out for the proof, their pins
+# turned into ports: whatever they answer, both cores send them the same and show the same.
+#
+#   cd formal && ./core_v12.sh          with OSS CAD Suite in the PATH; a few seconds
+set -euo pipefail
+cd "$(dirname "$0")"
+TAG=v1.2-rc1
+OUT=core_v12; rm -rf $OUT; mkdir $OUT
+git rev-parse -q --verify "$TAG^{commit}" > /dev/null ||
+	{ echo "no tag $TAG here: git fetch origin tag $TAG --no-tags"; exit 1; }
+for f in nandseq_core nandseq_lane nandseq_fifo; do git show "$TAG:src/$f.v" > $OUT/$f.v; done
+for f in nandseq_lane nandseq_fifo; do
+	cmp $OUT/$f.v ../src/$f.v || { echo "NOT PROVEN: src/$f.v is not the file of $TAG"; exit 1; }
+	echo "$f.v: the file of $TAG"
+done
+CORE="hierarchy -top nandseq_core; proc; expose -evert t:nandseq_lane; memory_map; opt_expr; opt_clean; async2sync; opt_clean"
+cat > $OUT/equiv.ys <<YS
+read_verilog -sv nandseq_core.v
+read_verilog -sv -lib nandseq_lane.v
+$CORE
+rename -top gold
+design -stash gold
+read_verilog -sv ../../src/nandseq_core.v
+read_verilog -sv -lib nandseq_lane.v
+$CORE
+rename -top gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+equiv_make gold gate equiv
+hierarchy -top equiv
+opt_clean
+equiv_struct
+equiv_simple -undef
+equiv_induct -undef
+equiv_status -assert
+YS
+(cd $OUT && yosys -q -l equiv.log equiv.ys) || { tail -5 $OUT/equiv.log; echo "NOT PROVEN, see formal/$OUT/equiv.log"; exit 1; }
+grep -E "Of those cells|successfully proven" $OUT/equiv.log

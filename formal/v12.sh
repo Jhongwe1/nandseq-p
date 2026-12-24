@@ -1,12 +1,12 @@
 #!/bin/bash
 # P7, first half: a chip built without BUF (BUF_AW = 0) is v1.2, for every input sequence.
 #
-# The reference is the RTL frozen at tag v1.2-rc1. nandseq_core.v, nandseq_lane.v and nandseq_fifo.v must
-# be the tag's files, byte for byte; everything around them (project.v, the host port, the data plane) is
-# proven equivalent by Yosys. The core is cut out for that, its pins turned into ports: whatever it
-# answers, both chips send it the same.
+# The reference is the RTL frozen at tag v1.2-rc1. core_v12.sh comes first: the lanes and the FIFOs are the
+# tag's files, byte for byte, and the core is proven equal to the tag's. Then everything around the core
+# (project.v, the host port, the data plane) is proven equivalent by Yosys. The core is cut out for that,
+# its pins turned into ports: whatever it answers, both chips send it the same.
 #
-#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; one second
+#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; a few seconds
 set -euo pipefail
 cd "$(dirname "$0")"
 TAG=v1.2-rc1
@@ -16,10 +16,7 @@ git rev-parse -q --verify "$TAG^{commit}" > /dev/null ||
 for f in project nandseq_host_spi nandseq_core nandseq_lane nandseq_fifo; do
 	git show "$TAG:src/$f.v" > $OUT/$f.v
 done
-for f in nandseq_core nandseq_lane nandseq_fifo; do
-	cmp $OUT/$f.v ../src/$f.v || { echo "NOT PROVEN: src/$f.v is not the file of $TAG"; exit 1; }
-	echo "$f.v: the file of $TAG"
-done
+./core_v12.sh
 CHIP="proc; flatten; expose -evert t:nandseq_core; memory_map; opt -full; async2sync; opt_clean"
 cat > $OUT/equiv.ys <<YS
 read_verilog -sv project.v nandseq_host_spi.v

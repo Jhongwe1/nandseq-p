@@ -96,17 +96,18 @@ module nandseq_core #(
   reg         crc_valid_q;        // crc_byte_q is folded in on the next edge
   reg  [7:0]  crc_byte_q;
 
-  // The trigger's pin wins over the lanes' level, and lanes read it back like any output (9.3)
-  wire [2:0]  trig_pin   = trig_ctrl_q[10:8];
-  wire        trig_level = (trig_state_q == T_PULSE) ^ trig_ctrl_q[11];
-  wire [6:0]  trig_sel   = (trig_pin == 3'd7) ? 7'd0 : (7'd1 << trig_pin);
-  wire [6:0]  uo_pins    = (pins_q[14:8] & ~trig_sel) | ({7{trig_level}} & trig_sel);
+  // Every output pin is a flip-flop, with no logic behind it (section 4). Its next value is worked out from
+  // the next state. A decoder behind the state registers has the right level in every cycle, and still
+  // glitches: when the trigger goes from armed (001) to delay (010) two bits change, and if bit 1 is
+  // the faster one the pin sees pulse (011) for a moment. That pin cuts a power supply.
+  reg  [6:0]  uo_q;               // pins 14:8: the lanes' level, or the trigger's on its pin (9.3)
+  reg  [7:0]  oe_q;               // dirs_q ^ oeinv_q
 
-  wire [31:0] raw_in = {8'd0, ui_in, 1'b0, uo_pins, uio_in};
+  wire [31:0] raw_in = {8'd0, ui_in, 1'b0, uo_q, uio_in};    // lanes read their outputs back
 
   assign uio_out = pins_q[7:0];
-  assign uio_oe  = dirs_q ^ oeinv_q;
-  assign uo_lane = uo_pins;
+  assign uio_oe  = oe_q;
+  assign uo_lane = uo_q;
 
   // ------------------------------------------------- host write decode
   wire        wr_ctrl = bus_we && bus_addr == REG_CTRL;
@@ -210,6 +211,12 @@ module nandseq_core #(
     end
   end
 
+  // The trigger's pin wins over the lanes' level
+  wire [11:0] trig_ctrl_n  = wr_trig ? (bus_wdata[11:0] & 12'hF71) : trig_ctrl_q;
+  wire        trig_level_n = (trig_state_n == T_PULSE) ^ trig_ctrl_n[11];
+  wire [6:0]  trig_sel_n   = (trig_ctrl_n[10:8] == 3'd7) ? 7'd0 : (7'd1 << trig_ctrl_n[10:8]);
+  wire [7:0]  oeinv_n      = (bus_we && bus_addr == REG_PAD_OEINV) ? bus_wdata[7:0] : oeinv_q;
+
   // 9.4 match: an edge of the strobe pin, the qualifier at its level, pins 7:0 equal to the pattern
   wire       m_strobe = sync2_q[match_ctrl_q[8:4]];
   wire       m_hit    = match_ctrl_q[0] && m_strobe != match_last_q && m_strobe == !match_ctrl_q[9]
@@ -274,6 +281,8 @@ module nandseq_core #(
       pins_q  <= 15'd0;
       dirs_q  <= 8'd0;
       oeinv_q <= 8'd0;
+      uo_q    <= 7'd0;
+      oe_q    <= 8'd0;
       sync1_q <= 32'd0;
       sync2_q <= 32'd0;
       irq_q   <= 8'd0;
@@ -294,12 +303,14 @@ module nandseq_core #(
       pins_q  <= pins_n;
       dirs_q  <= dirs_n;
       irq_q   <= (irq_q & ~irq_clr_all) | irq_set_all;      // set wins (5.8)
-      if (bus_we && bus_addr == REG_PAD_OEINV) oeinv_q <= bus_wdata[7:0];
+      oeinv_q <= oeinv_n;
+      uo_q    <= (pins_n[14:8] & ~trig_sel_n) | ({7{trig_level_n}} & trig_sel_n);
+      oe_q    <= dirs_n ^ oeinv_n;
       sync1_q <= raw_in;
       sync2_q <= sync1_q;
       ts_q    <= ts_q + 32'd1;
       if (bus_we && bus_addr == REG_NSCTRL)     nsctrl_q     <= bus_wdata[3:0];
-      if (wr_trig)                              trig_ctrl_q  <= bus_wdata[11:0] & 12'hF71;
+      trig_ctrl_q  <= trig_ctrl_n;
       if (bus_we && bus_addr == REG_TRIG_DELAY) trig_delay_q <= bus_wdata[23:0];
       if (bus_we && bus_addr == REG_TRIG_WIDTH) trig_width_q <= bus_wdata[23:0];
       trig_state_q <= trig_state_n;
@@ -447,6 +458,13 @@ module nandseq_core #(
   always @(*) if (f_past_valid) assert(trig_state_q <= T_DONE);
   always @(*) if (f_past_valid && rst_n && f_cut_ended) assert(trig_state_q == T_DONE);
   always @(*) if (f_past_valid && rst_n) cover(f_cut_ended);
+
+  // P6 at the pin: the flip-flops behind the output pins always hold what the registers of sections 4
+  // and 9.3 ask for, so the pin shows the pulse state and nothing else.
+  wire [6:0] f_trig_sel = (trig_ctrl_q[10:8] == 3'd7) ? 7'd0 : (7'd1 << trig_ctrl_q[10:8]);
+  always @(*) if (f_past_valid) assert(uo_q == ((trig_state_q == T_PULSE) ^ trig_ctrl_q[11]
+                                                ? pins_q[14:8] | f_trig_sel : pins_q[14:8] & ~f_trig_sel));
+  always @(*) if (f_past_valid) assert(oe_q == (dirs_q ^ oeinv_q));
 
   // the proofs are not vacuous: a program can be loaded and fetched, and a pin can be driven
   always @(*) if (f_past_valid && rst_n) cover(l_ir[0] != 16'd0);

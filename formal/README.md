@@ -13,8 +13,9 @@ happen.
 | `fifo.sby`, `lane.sby` | **P3. FIFOs never overflow, and data loss is never silent.** Level ≤ 4 and the pointers agree with the level; every push is stored unless the FIFO is full and nothing leaves on the same edge; a host push that is dropped sets TXOVER; a lane never pushes into a full RX FIFO. | The ISA promises that data loss is never silent (docs/isa.md 10.4). A host that streams data to a protocol must be able to trust the flags. |
 | `core.sby` | **P4. Quiet until told.** Until the host enables a lane, forces an instruction, inverts a pad's output enable or sets up the trigger, no bidirectional pin is driven and every output pin stays 0. | The chip loses all state when Tiny Tapeout deselects it, and comes back from reset every time. Whatever is wired to its pins (a NAND chip, a sensor) must never see the chip fight it before the host has set it up. |
 | `host_spi.sby` | **P5. No write unless selected.** No register write, no RX pop and no access to BUF happens unless CS_N was low on the cycle before. | Noise on SCK or MOSI while the chip is not selected cannot change its state. |
-| `v12.sh`, `v12.sby` | **P7. Without BUF, v1.2** (v2 draft, docs/isa.md 14.1). A chip built without BUF is v1.2 for every input sequence (`v12.sh`: the lanes and the core are the files of tag `v1.2-rc1`, and Yosys proves everything around them equivalent to the tag's). In a chip with BUF, as long as no frame starts with one of BUF's two commands, the host port does on every cycle what the port without BUF does, and never accesses the SRAM (`v12.sby`). | v2 adds units to a chip that is already verified. Whatever was shown for v1.2 still holds as long as nobody uses the new parts. |
-| `core.sby` | **P6. One power cut per arming.** Once the trigger's pulse has ended, the trigger stays done, and its pin inactive, until the host writes TRIG_CTRL. | The trigger cuts a device's power in power-loss experiments (docs/isa.md 9.3). A program that loops, or a bus match that hits again, must never cut it a second time in one run: the experiment would record one cut and the device would have seen two. |
+| `v12.sh`, `v12.sby` | **P7. Without BUF, v1.2** (v2 draft, docs/isa.md 14.1). A chip built without BUF is v1.2 for every input sequence (`v12.sh`: the lanes are the files of tag `v1.2-rc1`, and Yosys proves the core and everything around it equivalent to the tag's). In a chip with BUF, as long as no frame starts with one of BUF's two commands, the host port does on every cycle what the port without BUF does, and never accesses the SRAM (`v12.sby`). | v2 adds units to a chip that is already verified. Whatever was shown for v1.2 still holds as long as nobody uses the new parts. |
+| `core.sby` | **P6. One power cut per arming.** Once the trigger's pulse has ended, the trigger stays done, and its pin inactive, until the host writes TRIG_CTRL. | The trigger cuts a device's power in power-loss experiments (docs/isa.md 9.3). A program that loops, or a bus match that hits again, must never cut it a second time in one run: the experiment would record one cut and the device would have seen two. The property also covers the pin: the flip-flop behind it always holds what the trigger's state asks for (docs/isa.md 4). |
+| `core_v12.sh` | **The core is still v1.2-rc1.** Every output of the core, every signal it gives a lane and every register is the same as in the RTL of tag `v1.2-rc1`, in every cycle, for every input sequence. | After that tag the output pins got flip-flops of their own. That removes glitches within a cycle, and must not move anything to another cycle. |
 
 The resets are asynchronous (`src/project.v`, `docs/isa.md` D10). SymbiYosys's default `async2sync`
 models a low `rst_n` as clearing a flop's output in the same step, so the properties that compare a
@@ -27,7 +28,7 @@ empty read. The core proof uses no such assumption: there the bus inputs are fre
 
 ## Run
 
-With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) (SymbiYosys, Yosys, Yices):
+With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) (SymbiYosys, Yosys, Yices, Bitwuzla):
 
 ```sh
 cd formal
@@ -36,7 +37,7 @@ sby -f lane.sby
 sby -f host_spi.sby
 sby -f core.sby        # all four lanes; about 20 seconds
 sby -f v12.sby         # about 25 seconds, for the cover task
-./v12.sh               # needs the tag v1.2-rc1; one second
+./v12.sh               # runs core_v12.sh too; needs the tag v1.2-rc1; a few seconds
 ```
 
 Each `sby` prints `DONE (PASS, rc=0)` for its `prove` and `cover` tasks, and `v12.sh` prints
