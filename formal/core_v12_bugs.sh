@@ -13,7 +13,7 @@ import sys
 text, (old, new) = open("../src/nandseq_core.v").read(), sys.argv[1:]
 sys.exit(1) if text.count(old) != 1 else sys.stdout.write(text.replace(old, new))
 PY
-	if ./core_v12.sh "$PWD/$D.v" $D > /dev/null 2>&1; then echo "MISSED  $1"
+	if LANE_PROVEN=1 ./core_v12.sh "$PWD/$D.v" $D > /dev/null 2>&1; then echo "MISSED  $1"
 	elif u=$(sed -n 's/^ERROR: Found \([0-9]* unproven\).*/\1/p' $D/equiv.log 2> /dev/null) && [ -n "$u" ]; then echo "caught  $1 ($u)"; caught=$((caught + 1))
 	else echo "ERROR   $1: $(tail -1 $D/equiv.log 2> /dev/null)"; fi
 }

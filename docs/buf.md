@@ -55,7 +55,7 @@ never uses the data plane gets v1.2 on every clock cycle, but for the number in 
 |---|---|
 | the SRAM | 416.64 × 336.46 µm, 11.4 % of the 8×4 tiles |
 | the logic to reach it | about 7,100 µm², 1.5 % on top of the cells of four lanes (Yosys, before layout), most of it 134 flip-flops. The other units come on top |
-| the lanes | nothing: their files are v1.2's, byte for byte |
+| the lanes | nothing: they do on every cycle what v1.2's do (`formal/lane_v12.py`) |
 
 ## How it is checked
 
