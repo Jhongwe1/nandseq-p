@@ -268,22 +268,24 @@ module nandseq_lane #(
 
   wire        rxf_full = (rxf_level >= 3'd4);
 
+  // the source of IN and of MOV: the same eight, named in different bits of the instruction
+  reg  [31:0] src;
+  always @(*)
+    case (op[2] ? instr[2:0] : a)                       // MOV is 101, IN is 010
+      3'd0: src = in_pins;
+      3'd1: src = x_q;
+      3'd2: src = y_q;
+      3'd3: src = 32'd0;
+      3'd4: src = ts;
+      3'd5: src = status_val;
+      3'd6: src = isr_q;
+      default: src = osr_q;
+    endcase
+
   // IN and OUT move n bits at one end of a register. One rotator does it for both: right by n, or left by n, which is
   // right by 32 - n. What does not belong to the result is masked off, before it (IN to the right) or behind it.
-  reg  [31:0] in_src;
-  always @(*)
-    case (a)
-      3'd0: in_src = in_pins;
-      3'd1: in_src = x_q;
-      3'd2: in_src = y_q;
-      3'd3: in_src = 32'd0;
-      3'd4: in_src = ts;
-      3'd5: in_src = status_val;
-      3'd6: in_src = isr_q;
-      default: in_src = osr_q;
-    endcase
   wire [31:0] low     = low_mask(n);
-  wire [31:0] in_data = in_src & low;
+  wire [31:0] in_data = src & low;
   wire        is_out  = op[0];                          // 011, against 010 for IN
   wire        right   = is_out ? out_right : in_right;
   wire [31:0] rot     = rotr32(is_out ? osr_q : right ? (isr_q & ~low) | in_data : isr_q, right ? b : 5'd0 - b);
@@ -480,18 +482,9 @@ module nandseq_lane #(
           if (instr[4:3] == 2'b11) begin
             illegal = 1'b1;
           end else begin
-            case (instr[2:0])
-              3'd0: mv = in_pins;
-              3'd1: mv = x_q;
-              3'd2: mv = y_q;
-              3'd3: mv = 32'd0;
-              3'd4: mv = ts;
-              3'd5: mv = status_val;
-              3'd6: mv = isr_q;
-              default: mv = osr_q;
-            endcase
-            if (instr[4:3] == 2'b01) mv = ~mv;
-            else if (instr[4:3] == 2'b10) mv = bitrev32(mv);
+            mv = src;
+            if (instr[4:3] == 2'b01) mv = ~src;
+            else if (instr[4:3] == 2'b10) mv = bitrev32(src);
             case (a)
               3'd0: begin
                 main_pmask = rotl32(low_mask(out_count), out_base);
