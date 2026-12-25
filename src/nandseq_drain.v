@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P DRAIN and CHECK (v2 draft): COUNT words out of one lane's RX FIFO, then an IRQ flag. With each
+ * NANDseq-P DRAIN and CHECK (v2): COUNT words out of one lane's RX FIFO, then an IRQ flag. With each
  * word it does what DRAIN_CTRL asks for: STORE puts it into BUF at PTR; CHECK compares it with the word in
  * BUF at PTR, or with the generator's (GEN; seed DRAIN_DATA, see nandseq_feed.v), or with the inverse of
  * either (INV: seed 0 with INV is an erased page). With neither the word is dropped. With both, CHECK reads

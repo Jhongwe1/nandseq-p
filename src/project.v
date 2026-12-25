@@ -2,8 +2,8 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P top level, ISA v1.2 with four lanes (docs/isa.md, docs/info.md), and the v2 draft's
- * data plane (nandseq_dp.v): an SRAM, and the units that run a whole experiment out of it.
+ * NANDseq-P top level, ISA v2.0 (docs/isa.md, docs/info.md): the lanes and what they share, as in v1.2
+ * (nandseq_core.v), and the data plane (nandseq_dp.v): an SRAM, and the units that run an experiment out of it.
  *
  * Pins
  *   ui_in[0]  HOST_SCK    ui_in[1]  HOST_MOSI    ui_in[2]  HOST_CS_N

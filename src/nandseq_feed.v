@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P FEED (v2 draft): COUNT words for one lane's TX FIFO, from BUF at PTR or from the generator,
+ * NANDseq-P FEED (v2): COUNT words for one lane's TX FIFO, from BUF at PTR or from the generator,
  * then an IRQ flag. It pushes a word the way the host does, with a write to TXFn, and only when the FIFO
  * has room.
  *

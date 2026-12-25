@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P SCRIPT (v2 draft): it runs an experiment that lies in BUF, in place of the host. A script is a
+ * NANDseq-P SCRIPT (v2): it runs an experiment that lies in BUF, in place of the host. A script is a
  * list of 32-bit commands; each does what a host does with a register frame, or decides what comes next.
  *
  *   31:28  command                                 the other fields

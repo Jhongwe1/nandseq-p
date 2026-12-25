@@ -24,7 +24,7 @@
  *                     Reading RXFn pops it, as RXF_POP32 does
  *   0x08 FORCE        lane, hi, lo: run this instruction on the stopped lane (a write to SMn_INSTR)
  *   0x09 BUF_WRITE    address (2 bytes, MSB first), then 4 bytes (MSB first) per BUF word; the
- *                     address auto-increments and wraps at the end of BUF (v2 draft, docs/isa.md 14.1)
+ *                     address auto-increments and wraps at the end of BUF (v2, docs/isa.md 14.1)
  *   0x0A BUF_READ     address (2 bytes), one dummy byte, then 4 dummy bytes per word: MISO returns
  *                     the BUF words from the address on, MSB first. The dummy byte gives the first
  *                     read time; each later word is read while the one before it goes out

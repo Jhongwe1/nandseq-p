@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P SNIFF (v2 draft): a CRC of the words that FEED sends or DRAIN takes, for any polynomial of up to
+ * NANDseq-P SNIFF (v2): a CRC of the words that FEED sends or DRAIN takes, for any polynomial of up to
  * 32 bits. The unit's name is that of RP2040's DMA, which does the same job.
  *
  * The register shifts left. A CRC of W bits lies in its top W bits, and so do its polynomial (without the

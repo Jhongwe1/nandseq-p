@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P data plane (v2 draft, docs/isa.md 14): it runs a whole experiment without the host.
+ * NANDseq-P data plane (v2, docs/isa.md 14): it runs a whole experiment without the host.
  *
  *   BUF     one IHP SRAM macro of 32-bit words (1024 or 512, BUF_AW). The host writes and reads it through
  *           the SPI port, commands 0x09 BUF_WRITE and 0x0A BUF_READ (nandseq_host_spi.v)
@@ -14,7 +14,7 @@
  *
  * All of it hangs on what a host already has: the units push a FIFO, set a flag or change a program with a
  * register write, and take an RX word with a pop. The host port merges those into its own bus (dp_we, dp_pop),
- * so nandseq_core is the file of v1.2 and sees nothing new.
+ * so nandseq_core sees nothing new: it is v1.2's core, but for the number in ID (formal/core_v12.sh).
  *
  * Same image, same cycles. GO starts clean: it stops FEED and DRAIN, clears CHECK, TIMEOUT and BAD, and sets
  * TRACE to 1. While the script runs, nothing the host does can change what the chip does on any cycle,
@@ -32,7 +32,7 @@
  * is taken one edge later if nobody else wants the macro.
  *
  * BUF_AW = 0 builds none of this: the registers read 0, the host port does not know the two commands, and
- * the chip is v1.2 (docs/isa.md 14.1, B10; proven in formal/v12.sh).
+ * the chip is v1.2, but for the number in ID (docs/isa.md 14.1, B10; proven in formal/v12.sh).
  */
 
 `default_nettype none
