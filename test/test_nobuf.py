@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """A chip built without BUF (make BUF_AW=0 COCOTB_TEST_MODULES=test,test_onfi,test_nobuf): rule B10 of
-docs/isa.md 14.1. formal/v12.sh proves the stronger statement, that such a chip is v1.2."""
+docs/isa.md 14.1. formal/v12.sh proves the stronger statement, that such a chip is v1.2, but for the number in ID."""
 import cocotb
 
 from test import ABSENT, start
