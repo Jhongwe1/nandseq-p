@@ -16,8 +16,8 @@ layout that the detailed router could hardly finish.
 Project.HoldList    writes the registers with a short path from somewhere else to registers.txt. It runs twice: before the hold repair
                     after the clock tree, and before the one after global routing, when the wires are known better.
 src/pnr.sdc, src/signoff.sdc    read these lists, and ask for 0.25 ns at those registers and for 0.05 ns at all others.
-Project.HoldCheck   measures every kind of path in the finished layout, with the extracted wires, and stops the flow if one is too
-                    short. It does not read the lists, so a register that is missing there is found here.
+Project.HoldCheck   measures every kind of path in the finished layout, with the extracted wires. If one is too short, the flow fails, at
+                    its end like with LibreLane's own checkers. It does not read the lists, so it finds a register that is missing there.
 
 The "meta" block in src/config.json puts the steps in their places.
 """
@@ -27,7 +27,7 @@ import os
 from librelane.common import TclUtils
 from librelane.logging import info
 from librelane.state import DesignFormat
-from librelane.steps import Step, StepError
+from librelane.steps import DeferredStepError, Step
 from librelane.steps.openroad import ResizerStep
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -144,6 +144,6 @@ class HoldCheck(PathStep):
             for end, at in sorted(worst["the SRAM's inputs"].items()):
                 f.write(f"{end:40}" + " " * 8 + "".join(f"{at[c][0]:+22.3f}" if c in at else " " * 22 for c in corners) + "\n")
         if bad:
-            raise StepError(f"{len({b[-1] for b in bad})} registers or pins have too little hold slack, see hold.rpt")
+            raise DeferredStepError(f"{len({b[-1] for b in bad})} registers or pins have too little hold slack, see hold.rpt")
         return {}, {f"project__hold__{k.replace(' ', '_').replace(chr(39), '')}__corner:{c}": v for (k, c), v in numbers.items()}
 

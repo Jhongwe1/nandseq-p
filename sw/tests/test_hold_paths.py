@@ -18,7 +18,7 @@ def hold():
     class Step:
         factory = types.SimpleNamespace(register=lambda: lambda c: c)
     names = {"librelane": {}, "librelane.common": {"TclUtils": None}, "librelane.logging": {"info": print}, "librelane.state": {"DesignFormat": types.SimpleNamespace(ODB=0, SPEF=1)},
-             "librelane.steps": {"Step": Step, "StepError": RuntimeError}, "librelane.steps.openroad": {"ResizerStep": Step}}
+             "librelane.steps": {"Step": Step, "DeferredStepError": RuntimeError}, "librelane.steps.openroad": {"ResizerStep": Step}}
     saved = {n: sys.modules.get(n) for n in names}
     for n, attributes in names.items():
         sys.modules[n] = types.ModuleType(n)
