@@ -2,13 +2,13 @@
 # P7, first half: a chip built without BUF (BUF_AW = 0) is v1.2, for every input sequence, but for the number that it
 # reads in ID: 2.0 (docs/isa.md 10.1).
 #
-# The reference is the RTL frozen at tag v1.2-rc1. core_v12.sh comes first: the lanes and the FIFOs are the
-# tag's files, byte for byte, and the core is proven equal to the tag's with that number in it. Then everything around the core
+# The reference is the RTL frozen at tag v1.2-rc1. core_v12.sh comes first: the FIFOs are the tag's file, byte for
+# byte, the lanes are proven equal to the tag's, and so is the core with that number in it. Then everything around the core
 # (project.v, the host port, the data plane) is proven equivalent by Yosys. The core is cut out for that,
 # its pins turned into ports: whatever it answers, both chips send it the same. (irq_flags and rx_heads are
 # two outputs of the core that the tag does not have; without BUF nothing listens to them.)
 #
-#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; a few seconds
+#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; one or two minutes, most of it for the lanes
 set -euo pipefail
 cd "$(dirname "$0")"
 TAG=v1.2-rc1

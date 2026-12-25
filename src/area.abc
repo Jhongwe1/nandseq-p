@@ -1,0 +1,24 @@
+# How ABC turns the logic into gates (SYNTH_ABC_STRATEGY_SCRIPT in config.json), in the place of LibreLane's AREA 0.
+#
+# AREA 0 works for a small area until its last lines, `&get -n; &st; &dch; &nf; &put`. They map everything once more, and &nf
+# as it comes looks for the shortest delay: what was saved is gone again. This chip has time, 25 ns, and no room for wires.
+# So here the last mapping may be slow (-R), counts wires (-E) and tries every order of the pins (-p, -F, -A), and before it
+# &syn4 and &dc2 look for less logic. Every command is deterministic: none has a time limit.
+#
+# Four lanes and 1024 words, LibreLane 3.1.0, against AREA 0 (before placement):
+#   cells          32,479 -> 31,379       signal pins   118,360 -> 114,791       area of logic   293,019 -> 270,576 um2
+strash
+dc2
+dc2
+dc2
+dc2
+&get -n
+&st
+&syn4
+&dc2
+&syn4
+&dch -f
+&nf -p -R 1000 -F 10 -A 4 -E 20
+&put
+stime -p
+print_stats -m

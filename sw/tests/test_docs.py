@@ -159,6 +159,14 @@ def test_the_number_of_bugs_in_the_docs_is_the_number_in_the_script():
     assert all(n.values()) and match
 
 
+def test_the_number_of_mistakes_in_the_proofs_page_is_the_number_in_the_scripts():
+    lane = len(re.findall(r'^    \("', read("formal/lane_v12.py").split("\nBUGS = [", 1)[1].split("\n]\n", 1)[0], re.M))
+    core = len(re.findall(r'^bug "', read("formal/core_v12_bugs.sh"), re.M))
+    page = " ".join(read("formal/README.md").split())
+    assert f"puts {lane} mistakes into the lane" in page and f"`{lane} of {lane} caught` and `{core} of {core} caught`" in page
+    assert f"{lane} mistakes in the lane" in read("formal/lane_v12.py")
+
+
 # ------------------------------------------- 14.3 and 14.4, against isa.py, script.py and the RTL
 def fields(text):
     """'1:0 LANE; 4 GEN' -> {'LANE': (1, 0), 'GEN': (4, 4)}"""
