@@ -6,8 +6,9 @@ run_mutants.py does the same for the lanes, with bugs in the model.
 
 Each bug names the rule it breaks and the build that shows it: "chip" is test_buf.py on the whole chip,
 "nobuf" is test_nobuf.py on a chip without BUF, "port" is the random frames of test/port, "chip3" is the
-test of the missing lanes on a chip with three, "lock" is the lockstep test of test/dp, and "dp" is
-test_dp.py. A build that does not compile, or a test run without a verdict, is an ERROR and not a catch.
+test of the missing lanes on a chip with three, "lock" is the lockstep test of test/dp, "dp" is
+test_dp.py, and "match" is the test of the match unit in test_onfi.py. A build that does not compile, or
+a test run without a verdict, is an ERROR and not a catch.
 
 Usage: python run_rtl_mutants.py [jobs] [name filter]          about ten minutes with 8 jobs
 """
@@ -31,6 +32,7 @@ BUILDS = {
     "chip3": ("test", ["COCOTB_TEST_MODULES=test", "COCOTB_TEST_FILTER=lanes_that_are", "LANES=3"]),
     "lock": ("test/dp", ["SEEDS=30", "CYCLES=4000"]),
     "dp": ("test", ["COCOTB_TEST_MODULES=test_dp"]),
+    "match": ("test", ["COCOTB_TEST_MODULES=test_onfi", "COCOTB_TEST_FILTER=match_looks"]),
 }
 WRITE_WORD = "              hb_addr  <= baddr_q;\n              hb_wdata <= {acc_q, rx_byte};\n"
 READ_NEXT = "            hb_addr  <= baddr_q + 10'd1;\n            baddr_q  <= baddr_q + 10'd1;\n"
@@ -147,6 +149,11 @@ MUTANTS = [
     ("H3", "a push is lost when the host has the bus", DP, ".b_ok(dp_we_ok && !d_b), .tx_full", ".b_ok(!d_b), .tx_full", ["lock"]),
     ("H4", "the host does not get BUF when it has to wait", DP, "h_wait_q <= h_m && !h_ok;", "h_wait_q <= 1'b0;", ["lock", "dp"]),
     ("H5", "the host reads the register that the script reads", DP, "else if (!r_sel) rdata_q <= rvalue;", "else             rdata_q <= rvalue;", ["lock", "dp"]),
+    # The lockstep of the lanes misses the first one: in 200 seeds no byte that matters changes right behind a strobe
+    ("9.4", "the match unit takes the byte a cycle later", CORE, "((sync2_q[7:0] ^ match_ctrl_q[23:16])",
+     "((sync1_q[7:0] ^ match_ctrl_q[23:16])", ["match"]),
+    ("9.4", "the match unit takes the qualifier a cycle later", CORE, "sync2_q[match_ctrl_q[14:10]] == match_ctrl_q[15]",
+     "sync1_q[match_ctrl_q[14:10]] == match_ctrl_q[15]", ["match"]),
 ]
 EXTRA = {   # what some bugs need besides: a register, or the same slip in the decoder of the host's strobes
     "a BUF write also writes a register": (SPI, "(state_q == S_PUSH32 || state_q == S_REG_VAL));", "(state_q == S_PUSH32 || state_q == S_REG_VAL || state_q == S_BUF_WR));"),
@@ -205,7 +212,7 @@ def main():
         files = ("test_buf.py", "test_nobuf.py", "port/test_port.py", "test_dp.py", "dp/test_lockstep.py")
         names = [n for f in files
                  for n in re.findall(r"@cocotb\.test\(\)\nasync def (\w+)", (ROOT / "test" / f).read_text())]
-        names.append("test_lanes_that_are_there_and_not")
+        names += ["test_lanes_that_are_there_and_not", "test_onfi_match_looks_at_one_clock_edge"]
         for n in names:
             print(f"{len(catches.get(n, ())):>3} bugs caught by {n}")
             bad += n not in catches
