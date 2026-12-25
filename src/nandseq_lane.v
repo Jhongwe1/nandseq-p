@@ -326,7 +326,6 @@ module nandseq_lane #(
   reg         is_exec;
   reg  [15:0] exec_val;
   reg  [31:0] main_pmask, main_pdata, main_dmask, main_dmask_data;
-  reg  [31:0] data;
   reg  [31:0] shifted;
   reg  [5:0]  cnt_sum;
   reg  [6:0]  sum7;
@@ -352,7 +351,7 @@ module nandseq_lane #(
     stall = 1'b0; illegal = 1'b0; jump = 1'b0; jump_to = 5'd0;
     is_exec = 1'b0; exec_val = 16'd0;
     main_pmask = 32'd0; main_pdata = 32'd0; main_dmask = 32'd0; main_dmask_data = 32'd0;
-    data = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
+    tap_byte = 8'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
     wait_dec = 1'b0; tap_in_r = 1'b0; tap_out_r = 1'b0; tap_in = 1'b0; tap_out = 1'b0;
@@ -407,7 +406,7 @@ module nandseq_lane #(
         end
 
         OP_IN: begin
-          data = in_data;
+          tap_byte = in_data[7:0];
           tap_in_r = (a == 3'd0);
           shifted = in_right ? rot : (rot & ~low) | in_data;
           sum7 = {1'b0, isr_cnt_q} + {1'b0, n};
@@ -433,7 +432,7 @@ module nandseq_lane #(
             stall = 1'b1;
             if (txf_empty) fd[FD_TXSTALL] = 1'b1;
           end else begin
-            data  = out_data;
+            tap_byte = out_data[7:0];
             osr_n = rot & ~(out_right ? bitrev32(low) : low);
             sum7 = {1'b0, osr_cnt_q} + {1'b0, n};
             osr_cnt_n = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
@@ -629,8 +628,6 @@ module nandseq_lane #(
         end
       end
     end
-
-    tap_byte = data[7:0];
 
     // end-of-tick autopull refill (5.6); never on a forced instruction
     if (tick_q && !force_valid && autopull && osr_cnt_n >= pull_thresh && !txf_empty && !txf_pop) begin
