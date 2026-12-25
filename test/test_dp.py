@@ -402,3 +402,65 @@ async def test_dp_the_host_cannot_change_a_cycle(dut):
     assert status_noisy == status | isa.DP_LOST
     assert noisy == quiet, "and that has DP_STATUS in it: a script reads LOST as 0"
     assert trace_noisy == trace
+
+
+# ------------------------------------------------------------- units that never wait
+SHOW = asm.assemble_one(".program show\n.wrap_target\n out pins, 32\n.wrap\n")
+ZEROS = asm.assemble_one(".program zeros\n.wrap_target\n in null, 32\n.wrap\n")
+ROUNDS = 440
+
+
+async def run_busy_units(dut, frames=()):
+    """A loop in which FEED, DRAIN and SCRIPT work one after the other, so that a cycle lost anywhere is lost for
+    good. The host sends `frames` meanwhile. Returns the cycles that a round takes, seen on uio[0], whether the
+    loop still ran when the last frame was over, and what the run left: DP_STATUS, three words of BUF, TRACE."""
+    h = await start(dut)
+    img = Image(N)
+    img.frames(host.load_frames(SHOW, 0, shiftctrl=isa.shiftctrl(autopull=1), pinctrl=isa.pinctrl(out_count=8)))
+    img.frames(host.load_frames(ZEROS, 1, shiftctrl=isa.shiftctrl(autopush=1), offset=1))
+    img.write(isa.REG_CTRL, isa.ctrl(enable=0b11, clkdiv_restart=0b11))
+    img.label("again")
+    img.feed(0, "words", 2, flag=0)
+    img.wait(0)
+    img.drain(1, 2, "zeros", store=1, check=1, flag=0)
+    img.wait(0)
+    img.write(isa.REG_SCRIPT_RP, lambda: img.address("trace"))
+    img.store(isa.REG_TRACE, 2)
+    img.add("n", 1)
+    img.load("n", isa.REG_TRIG_DELAY)
+    img.djnz("rounds", "again")
+    img.end()
+    img.data("words", [1, 0])
+    img.data("zeros", 2)
+    img.data("trace", 2)
+    img.data("n", 1)
+    img.data("rounds", [ROUNDS])
+    await go(h, img, wait=False)
+    rises, was_high = [], 0
+    for cycle in range(500):
+        await FallingEdge(dut.clk)
+        high = int(dut.uio_out.value[0])
+        if high and not was_high:
+            rises.append(cycle)
+        was_high = high
+    for frame in frames:
+        await shift(h, frame, half=2)
+    busy = await h.read_reg(isa.REG_SCRIPT_CTRL) & isa.SCRIPT_RUN
+    left = await finish(h), *await results(h, img, "trace", 3), await h.read_reg(isa.REG_TRACE)
+    return {b - a for a, b in zip(rises, rises[1:])}, busy, left
+
+
+@cocotb.test()
+async def test_dp_the_host_cannot_delay_a_busy_unit(dut):
+    """The experiment above waits most of the time: the host hardly ever wants something on the same cycle as a
+    unit. Here it does so on every cycle there is. The loop takes an odd number of cycles, 103, and a word on the
+    fastest SPI clock takes 128. So 103 words, one after the other, come on 103 different cycles of the loop."""
+    periods, _, quiet = await run_busy_units(dut)
+    (period,) = periods
+    assert period % 2 == 1, "a word every 128 cycles does not come to every cycle of the loop"
+    _, busy, noisy = await run_busy_units(dut, [
+        host.buf_read(0, period), host.buf_write(0, [0xFFFFFFFF] * period), host.pop32(period, 1), host.push8(bytes(period), 0)])
+    dut._log.info(f"{period} cycles for a round; TRACE {quiet[-1]:08x} and {noisy[-1]:08x}")
+    assert busy, "the loop ended before the last frame"
+    assert (quiet[0], noisy[0]) == (0, isa.DP_LOST)
+    assert noisy[1:] == quiet[1:]
