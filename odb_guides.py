@@ -1,5 +1,13 @@
-# Add the guide that the detailed router forgets to add for itself (DRT-0218).
+# Two repairs of the global router's guides, right before the detailed router reads them.
 #
+# 1. Guides over a macro (go_around). An IHP SRAM fills Metal1 to Metal3 itself, and over it Metal4 has the power stripes, so no
+# wire of ours can pass. The global router knows, but it may overfill a gcell, and in a full layout the short way through a
+# corner of the SRAM can look cheaper to it than the way around. The detailed router moves a wire by a few gcells at a time. It
+# never gets a wire out that runs across the middle: 35 such nets kept 1400 violations through every iteration of one layout,
+# while all others went from 6956 to 345. So these guides are cut off at the edge of the macro, and what that takes apart is joined by
+# the cheapest way outside.
+#
+# 2. The guide that the detailed router forgets to add for itself (repair, DRT-0218).
 # The global router can leave a guide on Metal2 that covers two gcells side by side. Metal2 runs up and down, so the
 # detailed router (OpenROAD, src/drt/src/io/GuideProcessor.cpp) reads it as two columns and joins them by a bridge on
 # a layer that runs across: Metal1 below or Metal3 above. It adds no bridge when there is one already, and it looks at
@@ -10,13 +18,15 @@
 #   [ERROR DRT-0218] Guide is not connected to design for net core.dbg_state[1013]
 #
 # This script reads every net's guides by the router's own rules. Where a net falls apart, it adds the bridge that the
-# router would have added without the Metal1: one row of the layer above, across the two gcells. No other guide is
-# touched. It has nothing to do with how full the layout is: two neighboring pins and one such guide are enough.
+# router would have added without the Metal1: one row of the layer above, across the two gcells. It has nothing to do with how
+# full the layout is: two neighboring pins and one such guide are enough.
 #
-# librelane_plugin_guides.py runs it right before OpenROAD.DetailedRouting. The rules are plain Python, tested in
-# sw/tests/test_odb_guides.py; only main() needs OpenROAD.
+# No other guide is touched. librelane_plugin_guides.py runs this right before OpenROAD.DetailedRouting. The rules are plain
+# Python, tested in sw/tests/test_odb_guides.py; only main() needs OpenROAD.
 import collections
+import heapq
 import json
+import math
 import sys
 
 # Layers are counted from 0, the via-only layer below the lowest routing layer (Metal1). Even layers run across, so a
@@ -143,6 +153,74 @@ def repair(rects, pins, top):
     return added if whole else None
 
 
+def outside(rect, macro):
+    """What is left of a guide (layer, x1, y1, x2, y2) without the gcells of a macro (x1, y1, x2, y2)."""
+    layer, x1, y1, x2, y2 = rect
+    a1, b1, a2, b2 = macro
+    if x2 < a1 or x1 > a2 or y2 < b1 or y1 > b2:
+        return [rect]
+    left, right = max(x1, a1), min(x2, a2)
+    parts = [(x1, y1, a1 - 1, y2), (a2 + 1, y1, x2, y2), (left, y1, right, b1 - 1), (left, b2 + 1, right, y2)]
+    return [(layer, *p) for p in parts if p[0] <= p[2] and p[1] <= p[3]]
+
+
+def cut(rects, macros):
+    """Guides without the gcells of all macros."""
+    for macro in macros:
+        rects = [part for rect in rects for part in outside(rect, macro)]
+    return rects
+
+
+def cheapest(starts, ends, macros, size, top, cost):
+    """The cheapest way from one set of gcells (layer, x, y) to another that stays off the macros, or None. Even layers run
+    across, odd ones up and down, layer 0 only leads up to layer 1. A change of layer costs as much as three gcells."""
+    def free(x, y):
+        return 0 <= x < size[0] and 0 <= y < size[1] and not any(a1 <= x <= a2 and b1 <= y <= b2 for a1, b1, a2, b2 in macros)
+    heap, came, done = [(0, c, None) for c in sorted(starts)], {}, set()
+    while heap:
+        spent, c, before = heapq.heappop(heap)
+        if c in done:
+            continue
+        done.add(c)
+        came[c] = before
+        if c in ends:
+            way = [c]
+            while came[way[-1]] is not None:
+                way.append(came[way[-1]])
+            return way[::-1]
+        layer, x, y = c
+        steps = [((layer + i, x, y), 3) for i in (-1, 1) if 1 <= layer + i <= top]
+        if layer > 0:
+            steps += [((layer, *turn(layer, turn(layer, x, y)[0], turn(layer, x, y)[1] + i)), 0) for i in (-1, 1)]
+        for n, price in steps:
+            if n not in done and free(n[1], n[2]):
+                heapq.heappush(heap, (spent + (price or cost(*n)), n, c))
+    return None
+
+
+def go_around(rects, pins, macros, size, top, cost):
+    """The new guides of a net that join what is left of it off the macros, or None if there is no way. cost(layer, x, y) is
+    the price of one more gcell there, at least 1."""
+    kept, new = cut(rects, macros), []
+    for _ in pins + [None]:
+        whole, piece, _ = analyze(kept + new, pins, top)
+        if whole:
+            return new
+        met = [m for m in ({piece[c] for c in pin if c in piece} for pin in pins) if m]
+        there = set().union(*(m for m in met if not m & met[0]))
+        way = cheapest({c for c in piece if piece[c] in met[0]}, {c for c in piece if piece[c] in there}, macros, size, top, cost)
+        if way is None:
+            return None
+        first = 0
+        for i in range(1, len(way) + 1):       # one guide for every stretch on one layer
+            if i == len(way) or way[i][0] != way[first][0]:
+                (layer, xa, ya), (_, xb, yb) = way[first], way[i - 1]
+                if layer > 0:
+                    new.append((layer, min(xa, xb), min(ya, yb), max(xa, xb), max(ya, yb)))
+                first = i
+    return None
+
+
 def main():
     import click
     import odb
@@ -187,31 +265,75 @@ def main():
                 out.append(cells)
             return out
 
-        nets, repaired, broken = 0, {}, []
+        def box_of(rect):
+            _, x1, y1, x2, y2 = rect
+            return odb.Rect(x0 + x1 * dx, y0 + y1 * dy, die.xMax() if x2 == nx - 1 else x0 + (x2 + 1) * dx, die.yMax() if y2 == ny - 1 else y0 + (y2 + 1) * dy)
+
+        def covered(box):
+            """The gcells that a macro covers by more than half in both directions."""
+            return (math.ceil((box.xMin() - x0) / dx - 0.5), math.ceil((box.yMin() - y0) / dy - 0.5),
+                    math.floor((box.xMax() - x0) / dx - 0.5), math.floor((box.yMax() - y0) / dy - 0.5))
+
+        macros = {inst.getName(): covered(inst.getBBox()) for inst in reader.block.getInsts() if inst.getMaster().isBlock()}
+        more = collections.Counter()
+
+        def full(layer, x, y):
+            """How full a gcell is, against what the global router may put there; more than 1 is an overflow."""
+            return (grid.getUsage(used[layer], x, y) + more[layer, x, y]) / max(grid.getCapacity(used[layer], x, y), 1)
+
+        def not_ours(net):
+            """The macros that a net has no pin on. Only there it must not go."""
+            own = {term.getInst().getName() for term in net.getITerms()}
+            return [m for name, m in macros.items() if name not in own]
+
+        def as_text(rects):
+            return ", ".join(f"{used[n].getName()} x {x1}-{x2} y {y1}-{y2}" for n, x1, y1, x2, y2 in rects)
+
+        nets, moved, repaired, broken = 0, {}, {}, []
         for net in reader.block.getNets():
             rects = guides_of(net)
             if not rects:
                 continue
             nets += 1
-            pins, name = pins_of(net), net.getName().replace("\\", "")
+            pins, name, away = pins_of(net), net.getName().replace("\\", ""), not_ours(net)
+            if cut(rects, away) != rects:
+                new = go_around(rects, pins, away, (nx, ny), top, lambda *c: 1 + 4 * max(0, full(*c) - 0.9))
+                if new is None:
+                    broken.append(name)
+                    continue
+                for guide in list(net.getGuides()):
+                    if guide.getLayer().getName() in number:
+                        rect, layer, via = gcells(guide.getLayer(), guide.getBox(), 0), guide.getLayer(), guide.getViaLayer()
+                        if cut([rect], away) != [rect]:
+                            jumper, at_pin = guide.isJumper(), guide.isConnectedToTerm()
+                            odb.dbGuide.destroy(guide)
+                            for part in cut([rect], away):
+                                guide = odb.dbGuide_create(net, layer, via, box_of(part), False)
+                                guide.setIsJumper(jumper)
+                                guide.setIsConnectedToTerm(at_pin)
+                for part in new:
+                    odb.dbGuide_create(net, used[part[0]], used[part[0]], box_of(part), False)
+                cells = [(part[0], x, y) for part in new for x in range(part[1], part[3] + 1) for y in range(part[2], part[4] + 1)]
+                more.update(cells)
+                rects = guides_of(net)
+                moved[name] = {"guides": as_text(new), "gcells": len(cells), "fullest": round(max((full(*c) for c in cells), default=0), 2)}
             added = repair(rects, pins, top)
-            if added == []:
-                continue
-            for layer, x1, y1, x2, y2 in added or []:
-                box = odb.Rect(x0 + x1 * dx, y0 + y1 * dy, die.xMax() if x2 == nx - 1 else x0 + (x2 + 1) * dx, die.yMax() if y2 == ny - 1 else y0 + (y2 + 1) * dy)
-                odb.dbGuide_create(net, used[layer], used[layer], box, False)
-            # again, from what the database has now
-            if added and len(guides_of(net)) == len(rects) + len(added) and analyze(guides_of(net), pins, top)[0]:
-                repaired[name] = [{"layer": used[n].getName(), "gcells": [x1, y1, x2, y2]} for n, x1, y1, x2, y2 in added]
-            else:
+            for part in added or []:
+                odb.dbGuide_create(net, used[part[0]], used[part[0]], box_of(part), False)
+            if added:
+                repaired[name] = as_text(added)
+            if (added or name in moved or added is None) and not analyze(guides_of(net), pins, top)[0]:       # from what the database has now
                 broken.append(name)
+        over = [net.getName() for net in reader.block.getNets() if cut(guides_of(net), not_ours(net)) != guides_of(net)]
         with open(report, "w") as f:
-            json.dump({"nets": nets, "repaired": repaired, "broken": broken}, f, indent=1)
-        print(f"{nets} nets have guides; the detailed router would refuse {len(repaired) + len(broken)}")
-        for name, added in repaired.items():
-            print(f"  {name}: added " + ", ".join(f"{a['layer']} over gcells x {a['gcells'][0]}-{a['gcells'][2]}, y {a['gcells'][1]}-{a['gcells'][3]}" for a in added))
-        if broken:
-            sys.exit(f"cannot put the guides of {len(broken)} nets together: {' '.join(broken[:20])}")
+            json.dump({"nets": nets, "macros": macros, "moved": moved, "repaired": repaired, "broken": broken, "over": over}, f, indent=1)
+        print(f"{nets} nets have guides; {len(moved)} went over a macro, now {len(over)}; DRT-0218 would have stopped at {len(repaired)}")
+        for name, m in moved.items():
+            print(f"  {name}: " + (f"now around it, {m['gcells']} gcells, the fullest {100 * m['fullest']:.0f} %: {m['guides']}" if m["guides"] else "only cut off at its edge"))
+        for name, guides in repaired.items():
+            print(f"  {name}: added {guides}")
+        if broken or over:
+            sys.exit(f"cannot repair the guides of these nets: {' '.join((broken + over)[:20])}")
 
     bridge_guides()
 

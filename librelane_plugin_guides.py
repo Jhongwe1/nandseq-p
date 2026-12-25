@@ -1,6 +1,7 @@
 """
-LibreLane plugin: a step right before the detailed router that keeps it from stopping with DRT-0218,
-"Guide is not connected to design for net ...". odb_guides.py says when that happens and what the step adds.
+LibreLane plugin: a step right before the detailed router that repairs guides it could not follow: those that lead over a
+macro, and those it would stop at with DRT-0218, "Guide is not connected to design for net ...". odb_guides.py says when that
+happens and what the step does.
 
 A layout that the router can take as it is goes on with the same database file: the step only looks.
 
@@ -21,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 @Step.factory.register()
 class BridgeGuides(OdbpyStep):
     id = "Project.BridgeGuides"
-    name = "The Bridges That the Detailed Router Forgets"
+    name = "Guides That the Detailed Router Can Follow"
     outputs = [DesignFormat.ODB]
     config_vars = routing_layer_variables
 
@@ -36,8 +37,11 @@ class BridgeGuides(OdbpyStep):
         views, metrics = super().run(state_in, **kwargs)
         with open(os.path.join(self.step_dir, "guides.json")) as f:
             report = json.load(f)
+        if report["moved"]:
+            info(f"{len(report['moved'])} nets went over a macro, where no wire can pass; their guides now lead around it")
         if report["repaired"]:
             warn(f"the detailed router would have stopped with DRT-0218; added a guide for {', '.join(report['repaired'])}")
+        if report["moved"] or report["repaired"]:
             return views, metrics
         info(f"the guides of all {report['nets']} nets are in one piece; the database is not changed")
         os.remove(views[DesignFormat.ODB])
