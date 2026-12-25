@@ -88,6 +88,8 @@ jobs:
           - {name: "random SPI frames, 512 words", dir: test/port, run: "make BUF_AW=9 SEEDS=100"}
           - {name: "random SPI frames, no BUF", dir: test/port, run: "make BUF_AW=0 SEEDS=100"}
           - {name: "whole chip in lockstep with the model, four lanes", dir: test/dp, run: "make SEEDS=60"}
+          - {name: "whole chip in lockstep with the model, four lanes, 512 words", dir: test/dp, run: "make BUF_AW=9 SEEDS=60"}
+          - {name: "whole chip in lockstep with the model, three lanes", dir: test/dp, run: "make LANES=3 SEEDS=60"}
           - {name: "whole chip in lockstep with the model, three lanes, 512 words", dir: test/dp, run: "make LANES=3 BUF_AW=9 SEEDS=60 SEED0=1001"}
           - {name: "RTL against the model, three lanes", dir: test/lane, run: "make LANES=3 SEEDS=100"}
           - {name: "RTL against the model, two lanes", dir: test/lane, run: "make LANES=2 SEEDS=100"}

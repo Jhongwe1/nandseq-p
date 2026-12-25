@@ -191,5 +191,7 @@ async def test_the_chip_is_the_model(dut):
     dut._log.info("%d lanes, %d words, seeds %d-%d: the RTL and the model agree on every cycle", LANES, WORDS, SEED0, SEED0 + SEEDS - 1)
     for what in sorted(seen):
         dut._log.info("  %8d  %s", seen[what], what)
-    missing = [what for what in EXPECTED * (SEEDS >= 40) + RARE * (SEEDS >= 400) if not seen[what]]
-    assert not missing, f"never seen: {missing}"
+    missing = [what for what in EXPECTED + RARE * (SEEDS >= 400) if not seen[what]]
+    if missing:
+        dut._log.info("never seen: %s", missing)
+    assert not missing or SEEDS < 60, f"never seen in {SEEDS} seeds: {missing}"      # some come once in 15 seeds
