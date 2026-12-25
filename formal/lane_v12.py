@@ -6,6 +6,7 @@ and OUT, MOV and SET deliver one value. That makes the lane a quarter smaller an
 
     cd formal && ./lane_v12.py             with OSS CAD Suite in the PATH; one minute with 4 cores
     cd formal && ./lane_v12.py --bugs      does the proof notice? 18 mistakes in the lane, one at a time; two minutes with 4 cores
+    JOBS=1 ./lane_v12.py                   with less than 4 GB of memory: one after the other
 
 Both files must have the same registers: names, clock, reset and reset values. That is compared first. Then a register's value can be an
 input of the logic around it, and its next value an output, and what is left has no state. ABC (`cec`) proves the two pieces of logic
@@ -23,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 ROOT, TAG = Path(__file__).resolve().parents[1], "v1.2-rc1"
+JOBS = int(os.environ.get("JOBS") or os.cpu_count())      # how many proofs at a time; each needs a gigabyte
 
 
 class NotProven(Exception):
@@ -155,7 +157,7 @@ def main():
     if (ROOT / "src/nandseq_fifo.v").read_text() != tag_file("nandseq_fifo.v"):
         sys.exit(f"NOT PROVEN: src/nandseq_fifo.v is not the file of {TAG}")
     if sys.argv[1:] == ["--bugs"]:
-        with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
             got = list(pool.map(bug, BUGS))
         print(*(line for _, line in got), f"{sum(ok for ok, _ in got)} of {len(BUGS)} caught", sep="\n")
         return 0 if all(ok for ok, _ in got) else 1
@@ -166,7 +168,7 @@ def main():
                 return True, f"lane {n} is proven equal to {TAG}'s: {compare(ROOT / 'src/nandseq_lane.v', d, n)}"
             except NotProven as e:
                 return False, f"NOT PROVEN: lane {n}: {e}"
-    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+    with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
         got = list(pool.map(lane, range(4)))
     print(*(line for _, line in got), sep="\n")
     return 0 if all(ok for ok, _ in got) else 1
