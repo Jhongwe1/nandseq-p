@@ -3,15 +3,16 @@
 """The shape of the chip: how many lanes, and how many words BUF has.
 
 Two files decide it, and both have to say the same: the defaults of LANES and BUF_AW in src/project.v, and the
-SRAM macro in src/config.json with the settings that go with it. This script writes them, and checks them.
+SRAM macro in src/config.json with the settings that go with it. The datasheet, docs/info.md, names both numbers.
+This script writes them, and checks them.
 
-  python3 flow/shape.py                                which shape is this, and do the two files agree?
+  python3 flow/shape.py                                which shape is this, and do the files agree?
   python3 flow/shape.py 4 1024                         make it four lanes and 1024 words
   python3 flow/shape.py --check <config_merged.json>   is this what LibreLane got in that run? Every variable is
                                                        compared, and every difference printed
 
 Another shape is not another chip to the documents and the tests: docs/isa.md 14.2 and test/build.py. What is left
-to do by hand after a change is what names the number of lanes or words: info.yaml, docs/info.md, the README.
+to do by hand after a change is where the README and the write-up name the number of lanes or words.
 """
 import json
 import re
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-CONFIG, TOP = SRC / "config.json", SRC / "project.v"
+CONFIG, TOP, INFO = SRC / "config.json", SRC / "project.v", SRC.parent / "docs" / "info.md"
 
 # (lanes, words): the LibreLane variables that only this shape has. The layouts that these were found with had them
 # as a file beside the commit; a commit that is submitted has them itself.
@@ -67,6 +68,15 @@ def block(lanes, words):
 ''' + END
 
 
+def datasheet(text, lanes, words):
+    """docs/info.md for this shape: the three places that name it"""
+    for pattern, new in ((r"(Its )\w+( lanes are)", WORDS[lanes].lower()), (r"(BUF, a\s+memory\s+of )\d+( words)", str(words)),
+                         (r"(on MISO are `)00 00 0\d 00`, \d+(\.)", f"{words.to_bytes(4, 'big').hex(' ')}`, {words}")):
+        text, n = re.subn(pattern, rf"\g<1>{new}\g<2>", text)
+        assert n == 1, f"docs/info.md has {n} places like {pattern}"
+    return text
+
+
 def without_block(text):
     """src/config.json cut in two, where the block goes. The first time that is where MACROS is, with its comment."""
     if BEGIN in text:
@@ -106,6 +116,8 @@ def shape():
         sys.exit(f"NO: src/config.json has no block for its shape yet: python3 flow/shape.py {lanes} {1 << aw}")
     if (before := without_block(text))[0] + block(lanes, 1 << aw) + before[1] != text:
         sys.exit(f"NO: the block in src/config.json is not the one for {lanes} lanes and {1 << aw} words")
+    if datasheet(INFO.read_text(), lanes, 1 << aw) != INFO.read_text():
+        sys.exit(f"NO: docs/info.md is about another shape than {lanes} lanes and {1 << aw} words")
     return lanes, 1 << aw
 
 
@@ -119,6 +131,7 @@ def write(lanes, words):
         text, n = re.subn(rf"(parameter integer {name}\s*=\s*)\d+", rf"\g<1>{value}", text)
         assert n == 1, name
     TOP.write_text(text)
+    INFO.write_text(datasheet(INFO.read_text(), lanes, words))
 
 
 def check(path):
@@ -145,7 +158,7 @@ def check(path):
 def main(args):
     if not args:
         lanes, words = shape()
-        print(f"{lanes} lanes and {words} words of BUF: src/project.v and src/config.json agree")
+        print(f"{lanes} lanes and {words} words of BUF: src/project.v, src/config.json and docs/info.md agree")
         return 0
     if args[0] == "--check" and len(args) == 2:
         return check(args[1])

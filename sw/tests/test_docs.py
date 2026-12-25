@@ -1,7 +1,8 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """The documents cannot drift from the code. The datasheet's demo frames (docs/info.md, "How to test") are
-what host.py builds for the clock in info.yaml. The ID in the documents is the one in the RTL. In docs/isa.md
+what host.py and script.py build, for the clock in info.yaml, and the image in them does what the text says. Its
+lanes and words are those of this chip. The ID in the documents is the one in the RTL. In docs/isa.md
 section 14 the example frames, the rules and their tests, the registers and the commands agree with the files
 they talk about."""
 import os
@@ -11,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from nandseq import asm, host, isa, script  # noqa: E402
 from nandseq.buf import Buf  # noqa: E402
+from nandseq.dataplane import Chip  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 UART_PIN = 8      # uo_out[0], as in test/test.py
@@ -25,15 +27,16 @@ def clock_hz():
     return int(re.search(r"^\s*clock_hz:\s*(\d+)", read("info.yaml"), re.M).group(1))
 
 
-def demo_steps():
-    """Step number -> the hex frame of that step, from the numbered list under "How to test"."""
-    section = read("docs/info.md").split("## How to test", 1)[1].split("\n## ", 1)[0]
+def demo_steps(title):
+    """The part of "How to test" under a title, and the last hex frame in each step of its numbered list."""
+    section = read("docs/info.md").split("\n## How to test", 1)[1].split("\n## ", 1)[0]
+    clock, section = section.split("\n### ", 1)[0], section.split(f"\n### {title}\n", 1)[1].split("\n### ", 1)[0]
     steps = {}
     for number, body in re.findall(r"^(\d+)\. (.*?)(?=^\d+\. |\Z)", section, re.M | re.S):
         frames = re.findall(r"`((?:[0-9a-f]{2} )*[0-9a-f]{2})`", body)
         if frames:
-            steps[int(number)] = bytes.fromhex(frames[-1])
-    return section, steps
+            steps[int(number)] = [bytes.fromhex(f) for f in frames]
+    return clock + section, steps
 
 
 def test_uart_demo_frames_match_host_py():
@@ -44,12 +47,44 @@ def test_uart_demo_frames_match_host_py():
                               shiftctrl=isa.shiftctrl(out_shiftdir=1, in_shiftdir=1),
                               pinctrl=isa.pinctrl(set_count=1, out_count=1, sideset_base=UART_PIN,
                                                   set_base=UART_PIN, out_base=UART_PIN))
-    section, steps = demo_steps()
-    assert [steps[k] for k in (1, 2, 3, 4)] == frames
-    assert steps[5] == host.push8(b"Hi")
-    assert steps[6] == host.write_regs(isa.REG_CTRL, isa.ctrl(enable=1, clkdiv_restart=1))
+    section, steps = demo_steps("A program on a lane")
+    assert [steps[k] for k in (1, 2, 3, 4)] == [[f] for f in frames]
+    assert steps[5] == [host.push8(b"Hi")]
+    assert steps[6] == [host.write_regs(isa.REG_CTRL, isa.ctrl(enable=1, clkdiv_restart=1))]
     assert f"CLKDIV {clkdiv}," in section
     assert f"{clock_hz() // 1_000_000} MHz" in section
+
+
+def shape():
+    """LANES and the words of BUF of this chip: the defaults in src/project.v"""
+    lanes, aw = (int(re.search(rf"parameter integer {n}\s*=\s*(\d+)", read("src/project.v")).group(1)) for n in ("LANES", "BUF_AW"))
+    return lanes, 1 << aw
+
+
+def test_the_datasheet_is_about_this_chip():
+    text = " ".join(read("docs/info.md").split())
+    lanes, words = shape()
+    assert re.search(r"Its (\w+) lanes are", text).group(1) == {3: "three", 4: "four"}[lanes]
+    assert int(re.search(r"BUF, a memory of (\d+) words", text).group(1)) == words
+
+
+def test_the_image_in_the_datasheet():
+    section, steps = demo_steps("An image")
+    lanes, words = shape()
+    img = script.Image(words)
+    img.label("again")
+    img.add("sum", 5)
+    img.djnz("rounds", "again")
+    img.end()
+    img.data("rounds", [2])
+    img.data("sum", [0])
+    n = img.address("sum")
+    assert steps == {1: [host.read_regs(isa.REG_DP_INFO), words.to_bytes(4, "big")], 2: [host.buf_write(0, img.build())],
+                     3: [host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO)], 4: [host.buf_read(n, 1), (5 + 5).to_bytes(4, "big")]}
+    assert f"`{words.to_bytes(4, 'big').hex(' ')}`, {words}." in section
+    chip = Chip(lanes, words)
+    chip.load(img.build())
+    assert f"The script takes {chip.run()} clock cycles" in section and chip.dp.mem[n] == 10
 
 
 def test_the_id_in_the_documents_is_the_one_in_the_rtl():
