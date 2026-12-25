@@ -4,14 +4,15 @@
 nandseq_lane.v was written anew where instructions move bits: IN and OUT share one rotator, IN and MOV one multiplexer for their source,
 and OUT, MOV and SET deliver one value. That makes the lane a quarter smaller and must not change what it does.
 
-    cd formal && ./lane_v12.py             with OSS CAD Suite in the PATH; half a minute
-    cd formal && ./lane_v12.py --bugs      does the proof notice? 17 mistakes in the lane, one at a time; two minutes with 4 cores
+    cd formal && ./lane_v12.py             with OSS CAD Suite in the PATH; one minute with 4 cores
+    cd formal && ./lane_v12.py --bugs      does the proof notice? 18 mistakes in the lane, one at a time; two minutes with 4 cores
 
 Both files must have the same registers: names, clock, reset and reset values. That is compared first. Then a register's value can be an
 input of the logic around it, and its next value an output, and what is left has no state. ABC (`cec`) proves the two pieces of logic
 equal for each output: the same outputs of the lane and the same next value of every register, from any state, for any input. So
 from the same reset the two do the same for ever. Where the RTL leaves a value open (x), it is one more free input, another one for each lane:
-no output may depend on it. nandseq_fifo.v, which is inside the lane, must be the tag's file, byte for byte."""
+no output may depend on it. The four lanes of the chip differ in one number, LANE_ID, and each is compared with the tag's of that number.
+nandseq_fifo.v, which is inside the lane, must be the tag's file, byte for byte."""
 import concurrent.futures
 import json
 import os
@@ -35,16 +36,16 @@ def tag_file(name):
     return r.stdout
 
 
-def logic(files, d, name):
+def logic(files, d, name, lane_id):
     """The lane as gates between registers: ({input: net}, {output: net}, {register bit: its flip-flop}, lines of BLIF)"""
     # these passes only clean up; opt_merge or opt_dff could join two registers or rename one
-    script = (f"read_verilog -sv {' '.join(map(str, files))}; hierarchy -check -top nandseq_lane; proc; flatten -noscopeinfo; memory_map; "
+    script = (f"read_verilog -sv {' '.join(map(str, files))}; hierarchy -check -top nandseq_lane -chparam LANE_ID {lane_id}; proc; flatten -noscopeinfo; memory_map; "
               "opt_expr -keepdc; opt_clean; check -assert; techmap; opt_expr -keepdc; opt_clean; aigmap; opt_clean; "
               f"select -assert-none t:$mem* t:$*latch* t:$_DLATCH*; write_json {d}/{name}.json")
     r = subprocess.run(["yosys", "-q", "-l", f"{d}/{name}.log", "-p", script], capture_output=True, text=True)
     if r.returncode:
         raise NotProven(f"Yosys stops: {r.stderr.strip()[-300:]}")
-    m = json.loads(Path(d, f"{name}.json").read_text())["modules"]["nandseq_lane"]
+    m = next(m for m in json.loads(Path(d, f"{name}.json").read_text())["modules"].values() if int(m["attributes"].get("top", "0"), 2))
     names = {}
     for n, w in m["netnames"].items():
         if not w.get("hide_name"):
@@ -87,12 +88,12 @@ def logic(files, d, name):
     return inputs, outputs, regs, lines
 
 
-def compare(lane, d):
+def compare(lane, d, lane_id):
     """Raises NotProven, or returns one line that says what is proven"""
     for f in ("nandseq_lane.v", "nandseq_fifo.v"):
         Path(d, f).write_text(tag_file(f))
-    gold = logic([f"{d}/nandseq_lane.v", f"{d}/nandseq_fifo.v"], d, "gold")
-    gate = logic([lane, f"{d}/nandseq_fifo.v"], d, "gate")
+    gold = logic([f"{d}/nandseq_lane.v", f"{d}/nandseq_fifo.v"], d, "gold", lane_id)
+    gate = logic([lane, f"{d}/nandseq_fifo.v"], d, "gate", lane_id)
     real = [{n for n in x[0] if not n.startswith("open.")} for x in (gold, gate)]
     for what, a, b in (("registers", gold[2], gate[2]), ("inputs", *real), ("outputs", set(gold[1]), set(gate[1]))):
         if a != b:
@@ -110,7 +111,7 @@ def compare(lane, d):
     if "Networks are equivalent" not in r.stdout or "Warning" in r.stdout:       # ABC only warns about a net that nothing drives
         where = re.search(r"at least \d+ outputs: *(\S+)", r.stdout)
         raise NotProven(f"not the same: {where[1]}" if where else f"no answer from ABC, see {d}/cec.log")
-    return f"{len(gold[2])} register bits, {len(outputs)} outputs and next values, {len(real[0])} inputs and values: equal"
+    return f"{len(gold[2])} register bits, {len(outputs)} outputs and next values, {len(real[0])} inputs and values"
 
 
 BUGS = [
@@ -129,6 +130,7 @@ BUGS = [
     ("SET uses OUT's count", "is_set ? {3'd0, set_count} : out_count", "out_count"),
     ("WAIT PIN sees past IN_COUNT", "one_pin && {1'b0, b} < in_count", "one_pin"),
     ("JMP PIN looks at WAIT's pin", "if (!op[0])                   pin_sel = jmp_pin;", "if (!op[0])                   pin_sel = b;"),
+    ("the lane's number is left out", "{idx5[2], idx5[1:0] + LANE_ID}", "{idx5[2], idx5[1:0]}"),
     ("another reset value", "clkdiv_q    <= 16'd1;", "clkdiv_q    <= 16'd3;"),
     ("one more register", "  wire        exec_now    = force_valid || (tick_q &&",
      "  reg tick2_q;\n  always @(posedge clk or negedge rst_n) if (!rst_n) tick2_q <= 1'b0; else tick2_q <= tick_next;\n  wire        exec_now    = force_valid || (tick2_q &&"),
@@ -143,7 +145,7 @@ def bug(case):
     with tempfile.TemporaryDirectory() as d:
         Path(d, "wrong.v").write_text(text.replace(old, new))
         try:
-            compare(f"{d}/wrong.v", d)
+            compare(f"{d}/wrong.v", d, 1)                      # not lane 0: there a forgotten number does not show
         except NotProven as e:
             return "Yosys stops" not in str(e) and "no answer" not in str(e), f"caught  {name} ({str(e)[:90]})"
     return False, f"MISSED  {name}"
@@ -157,13 +159,17 @@ def main():
             got = list(pool.map(bug, BUGS))
         print(*(line for _, line in got), f"{sum(ok for ok, _ in got)} of {len(BUGS)} caught", sep="\n")
         return 0 if all(ok for ok, _ in got) else 1
-    with tempfile.TemporaryDirectory() as d:
-        try:
-            print("nandseq_lane.v against", TAG + ":", compare(ROOT / "src/nandseq_lane.v", d))
-        except NotProven as e:
-            print("NOT PROVEN:", e)
-            return 1
-    return 0
+
+    def lane(n):
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                return True, f"lane {n} is proven equal to {TAG}'s: {compare(ROOT / 'src/nandseq_lane.v', d, n)}"
+            except NotProven as e:
+                return False, f"NOT PROVEN: lane {n}: {e}"
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        got = list(pool.map(lane, range(4)))
+    print(*(line for _, line in got), sep="\n")
+    return 0 if all(ok for ok, _ in got) else 1
 
 
 if __name__ == "__main__":

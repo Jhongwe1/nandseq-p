@@ -22,6 +22,12 @@
  *           early from the next divider state. Invariant:
  *           tick_q == en_q && div_q == clkdiv_q - 1.
  *
+ * Instructions that move bits share what moves them: IN and OUT one rotator,
+ * IN and MOV the choice of the source, and OUT, MOV and SET deliver one value
+ * (val). That is for the wires: with six shifters in each lane, four lanes and
+ * the SRAM did not fit. A lane does what the lane of tag v1.2-rc1 does, where
+ * each instruction has its own: proven by formal/lane_v12.py.
+ *
  * The execute logic follows sw/nandseq/iss.py (Core._tick and Core._run) step
  * by step, so that the two can be compared cycle by cycle. Section numbers in
  * comments point to docs/isa.md.
