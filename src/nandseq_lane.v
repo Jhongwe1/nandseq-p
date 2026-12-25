@@ -267,6 +267,26 @@ module nandseq_lane #(
 
   wire        rxf_full = (rxf_level >= 3'd4);
 
+  // IN and OUT move n bits at one end of a register. One rotator does it for both: right by n, or left by n, which is
+  // right by 32 - n. What does not belong to the result is masked off, before it (IN to the right) or behind it.
+  reg  [31:0] in_src;
+  always @(*)
+    case (a)
+      3'd0: in_src = in_pins;
+      3'd1: in_src = x_q;
+      3'd2: in_src = y_q;
+      3'd3: in_src = 32'd0;
+      3'd4: in_src = ts;
+      3'd5: in_src = status_val;
+      3'd6: in_src = isr_q;
+      default: in_src = osr_q;
+    endcase
+  wire [31:0] low     = low_mask(n);
+  wire [31:0] in_data = in_src & low;
+  wire        is_out  = op[0];                          // 011, against 010 for IN
+  wire        right   = is_out ? out_right : in_right;
+  wire [31:0] rot     = rotr32(is_out ? osr_q : right ? (isr_q & ~low) | in_data : isr_q, right ? b : 5'd0 - b);
+
   // per-instruction results, before the stall decision
   reg         stall, illegal;
   reg         jump;
@@ -274,8 +294,8 @@ module nandseq_lane #(
   reg         is_exec;
   reg  [15:0] exec_val;
   reg  [31:0] main_pmask, main_pdata, main_dmask, main_dmask_data;
-  reg  [31:0] data, mv, src;
-  reg  [31:0] shifted, rot;
+  reg  [31:0] data, mv;
+  reg  [31:0] shifted;
   reg  [5:0]  cnt_sum;
   reg  [6:0]  sum7;
   reg         cond, bitv, pol;
@@ -300,7 +320,7 @@ module nandseq_lane #(
     stall = 1'b0; illegal = 1'b0; jump = 1'b0; jump_to = 5'd0;
     is_exec = 1'b0; exec_val = 16'd0;
     main_pmask = 32'd0; main_pdata = 32'd0; main_dmask = 32'd0; main_dmask_data = 32'd0;
-    data = 32'd0; mv = 32'd0; src = 32'd0; shifted = 32'd0; rot = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
+    data = 32'd0; mv = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
     wait_dec = 1'b0; tap_in_r = 1'b0; tap_out_r = 1'b0; tap_in = 1'b0; tap_out = 1'b0;
@@ -355,20 +375,9 @@ module nandseq_lane #(
         end
 
         OP_IN: begin
-          case (a)
-            3'd0: src = in_pins;
-            3'd1: src = x_q;
-            3'd2: src = y_q;
-            3'd3: src = 32'd0;
-            3'd4: src = ts;
-            3'd5: src = status_val;
-            3'd6: src = isr_q;
-            default: src = osr_q;
-          endcase
-          data = src & low_mask(n);
+          data = in_data;
           tap_in_r = (a == 3'd0);
-          rot = rotr32(in_right ? (isr_q & ~low_mask(n)) | data : isr_q, in_right ? b : 5'd0 - b);
-          shifted = in_right ? rot : (rot & ~low_mask(n)) | data;
+          shifted = in_right ? rot : (rot & ~low) | in_data;
           sum7 = {1'b0, isr_cnt_q} + {1'b0, n};
           cnt_sum = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
           if (autopush && cnt_sum >= push_thresh) begin
@@ -392,14 +401,8 @@ module nandseq_lane #(
             stall = 1'b1;
             if (txf_empty) fd[FD_TXSTALL] = 1'b1;
           end else begin
-            rot = rotr32(osr_q, out_right ? b : 5'd0 - b);
-            if (out_right) begin
-              data  = osr_q & low_mask(n);
-              osr_n = rot & ~bitrev32(low_mask(n));
-            end else begin
-              data  = rot & low_mask(n);
-              osr_n = rot & ~low_mask(n);
-            end
+            data  = (out_right ? osr_q : rot) & low;
+            osr_n = rot & ~(out_right ? bitrev32(low) : low);
             sum7 = {1'b0, osr_cnt_q} + {1'b0, n};
             osr_cnt_n = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
             case (a)
