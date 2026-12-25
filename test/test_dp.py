@@ -13,12 +13,13 @@ import zlib
 import cocotb
 from cocotb.triggers import FallingEdge
 
-from build import BUF_WORDS as N
+from build import BUF_WORDS as N, LANES
 from nand_model import NandOnChip
 from test import CLK_NS, start
 from test_buf import read, shift
 from test_onfi import ONFI
 from nandseq import asm, host, isa, onfi, powercut
+from nandseq.dataplane import Chip
 from nandseq.script import Image
 
 ECHO = asm.assemble_one(".program echo\n.wrap_target\n pull block\n mov isr, osr\n push block\n.wrap\n")
@@ -464,3 +465,41 @@ async def test_dp_the_host_cannot_delay_a_busy_unit(dut):
     assert busy, "the loop ended before the last frame"
     assert (quiet[0], noisy[0]) == (0, isa.DP_LOST)
     assert noisy[1:] == quiet[1:]
+
+
+@cocotb.test()
+async def test_dp_a_unit_started_again(dut):
+    """A write to FEED_CTRL or DRAIN_CTRL alone starts a unit again while it is at work. It goes on with the word that it was at, and
+    reads it from BUF once, not twice. The pause before that write grows by a cycle in each round, for longer than a word takes. With
+    SNIFF, as SCRIPT reads BUF, too: when a word takes 4 or 8 cycles, its own reads keep that write away from the cycle that matters.
+    The Python model runs the same image, and TRACE counts the cycles, too."""
+    img = Image(N)
+    img.frames(host.load_frames(SHOW, 0, shiftctrl=isa.shiftctrl(autopull=1), pinctrl=isa.pinctrl(out_count=8)))
+    img.frames(host.load_frames(ZEROS, 1, shiftctrl=isa.shiftctrl(autopush=1), offset=1))
+    img.write(isa.REG_CTRL, isa.ctrl(enable=0b11, clkdiv_restart=0b11))
+    img.write(isa.REG_SNIFF_POLY, 0x04C11DB7)
+    img.label("again")
+    img.feed(0, "words", 4, sniff=1)                             # 12 cycles for a word: 4 for BUF and the push, 8 for SNIFF
+    img.label("pause FEED")
+    img.pause(1)
+    img.write(isa.REG_FEED_CTRL, isa.feed_ctrl(0, sniff=1, flag=0))
+    img.wait(0, limit=1000)
+    img.drain(1, 4, "words", check=1, sniff=1)                   # 16: 8 for BUF, CHECK and the pop, 8 for SNIFF
+    img.label("pause DRAIN")
+    img.pause(1)
+    img.write(isa.REG_DRAIN_CTRL, isa.drain_ctrl(1, check=1, sniff=1, flag=0))
+    img.wait(0, limit=1000)
+    img.add(("pause FEED", 1), 1)
+    img.add(("pause DRAIN", 1), 1)
+    img.djnz("rounds", "again")
+    img.end()
+    img.data("words", [1, 2, 4, 8])
+    img.data("rounds", [18])
+    model = Chip(LANES, N)
+    model.load(img.build())
+    cycles = model.run()
+    h = await start(dut)
+    assert await go(h, img) == model.dp.read(isa.REG_DP_STATUS) == isa.DP_ERRORS
+    for reg in (isa.REG_SNIFF_DATA, isa.REG_CHECK_COUNT, isa.REG_TRACE):
+        assert await h.read_reg(reg) == model.dp.read(reg), f"register {reg:#x}"
+    dut._log.info(f"{cycles} clock cycles, TRACE {model.dp.trace:08x}")
