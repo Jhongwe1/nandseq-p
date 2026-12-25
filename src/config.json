@@ -62,6 +62,12 @@
   "PL_RESIZER_SETUP_SLACK_MARGIN": 4.0,
   "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.0,
 
+  "//": "NANDseq-P: how often global routing tries again while a layer is too full. With LibreLane's 50, a full",
+  "//": "design does all of them, three times per run, and the last 40 only make detours: four lanes with 1024",
+  "//": "words had Metal2 at 91.7 % instead of 85.1 with 10, 5.3 m of wire instead of 4.6, Metal3 as full as",
+  "//": "before, and took 12 minutes instead of 2. Metal2 is where the detailed router runs out of room.",
+  "GRT_OVERFLOW_ITERS": 10,
+
   "//": "NANDseq-P: the IHP cells allow 2.5 ns of slew, and the repair before routing left minimum-size",
   "//": "gates on long wires: after routing one a221oi_1 had 4.9 ns of slew and 4 ns of delay. A 1 ns",
   "//": "limit makes the design repair upsize or buffer them while there is still room.",
