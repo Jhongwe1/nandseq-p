@@ -1065,8 +1065,8 @@ lanes. Three things tie it to this page and to the RTL:
    After every clock edge it compares the state of the core, of every unit and of the host port, and what the
    SRAM is asked to do; at the end it compares all of BUF. A list makes sure that the rare moments were
    there, such as all three units asking for BUF on one edge.
-3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 74 bugs into the RTL, one at a time:
-   22 for BUF, 7 for missing lanes and 45 for the units. Each one is caught.
+3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 78 bugs into the RTL, one at a time:
+   22 for BUF, 7 for missing lanes and 49 for the units. Each one is caught.
 
 On the chip itself, through its pins, on the RTL and on a gate-level netlist:
 
@@ -1076,7 +1076,7 @@ On the chip itself, through its pins, on the RTL and on a gate-level netlist:
 | F1-F5, R1-R4, C1-C4 | `test_dp_feed_and_drain`, `test_dp_generator_and_check`, `test_dp_counts_stay_at_their_end`, `test_dp_the_host_cannot_pop_from_drain` | |
 | N1-N3 | `test_dp_sniff` | |
 | T1, T2 | `test_dp_trace` | |
-| H1-H5 | `test_dp_the_host_cannot_change_a_cycle`, `test_dp_the_host_reads_while_a_script_runs` | H2: P8, H4: P9 |
+| H1-H5 | `test_dp_the_host_cannot_change_a_cycle`, `test_dp_the_host_cannot_delay_a_busy_unit`: something from the host on every cycle of a loop, `test_dp_the_host_reads_while_a_script_runs` | H2: P8, H4: P9 |
 | all of them in one experiment | `test_dp_power_cut_experiment`: its TRACE is 0x07b297e9 on the model, on the RTL and on a netlist. `test_dp_a_page_as_large_as_buf`: 4,096 bytes that are nowhere in BUF | |
 
 BUF and the missing lanes are older than the model, and have tables of their own:
