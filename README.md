@@ -24,7 +24,7 @@ data, and units that run the script without the host. After a reset it is off, a
 on every clock cycle what v1.2 does, but for the number in `ID` ([formal/](formal), P7).
 
 The RTL of v1.2 is frozen at the tag `v1.2-rc1`, and the held-out trial uses that one. The RTL of v2 is
-<<<the tag of v2>>>.
+at the tag `v2.0-rc1`.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ You need Icarus Verilog, and Python 3.11 with cocotb 2.1 and pytest. Either:
 Then:
 
 ```sh
-git clone -b <<<the tag of v2>>> https://github.com/Jhongwe1/nandseq-p && cd nandseq-p
+git clone -b v2.0-rc1 https://github.com/Jhongwe1/nandseq-p && cd nandseq-p
 (cd sw && python3 -m pytest -q tests)                  # 365 unit tests, half a minute
 cd test && make -B COCOTB_TESTCASE=test_uart_tx_fast   # one test through the chip's pins: UART
 ```
@@ -51,15 +51,16 @@ program, assemble it with `python3 -m nandseq.asm <file>` (from `sw/`) and load 
 
 ## How it is checked
 
-Results from CI run <<<number and link>>> and GDS run <<<number and link>>> (commit `<<<commit>>>`).
+Results from CI run [51779096303](https://github.com/Jhongwe1/nandseq-p/actions/runs/51779096303) and GDS
+run [51779096278](https://github.com/Jhongwe1/nandseq-p/actions/runs/51779096278) (commit `351935f`).
 
 | Check | What | Result |
 |---|---|---|
-| Differential test | random programs, configuration, pins and host traffic on all four lanes, and random settings of the storage extensions; RTL and Python model compared on every register, pin and FIFO entry and every extension's state, every cycle | 200 seeds, 308,039 cycles, 0 differences. CI also runs 2,000 new seeds every night |
+| Differential test | random programs, configuration, pins and host traffic on all four lanes, and random settings of the storage extensions; RTL and Python model compared on every register, pin and FIFO entry and every extension's state, every cycle | 200 seeds, 308,039 cycles, 0 differences |
 | The whole chip against the model | random images for the data plane, a random host that never stops sending, random levels on the pins; the state of the core, of every unit and of the host port compared after every clock edge | 60 seeds for each of four shapes of the chip, 1.2 million cycles, 0 differences |
 | Mutation test | 28 known bugs put into the model and 82 into the RTL, one at a time; the tests must catch each | 28/28 and 82/82 caught |
 | Formal proofs | nine properties proven with SymbiYosys, each with a cover task that shows it is not vacuous, and three proofs of equivalence with v1.2: a lane, the core, and the chip without the data plane ([formal/](formal)) | all pass |
-| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 96.2 and 312.5 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model; ONFI NAND flash: READ ID, the parameter page, PROGRAM with a power cut at three delays, ERASE, status polling, busy times measured with the timestamp, a `WAIT` timeout, and a power cut on another controller's command; the SRAM, every unit of the data plane, and a power-cut experiment that runs from one image without the host | 50/50 on the RTL, <<<50/50>>> on the gate-level netlist |
+| Protocol tests | through the chip's pins: UART TX at two rates, UART RX with framing errors, SPI modes 0 and 1, I2C at 96.2 and 312.5 kHz with clock stretching, two lanes at once, four lanes started together, lanes waiting for each other, pin-by-pin lockstep with the model; ONFI NAND flash: READ ID, the parameter page, PROGRAM with a power cut at three delays, ERASE, status polling, busy times measured with the timestamp, a `WAIT` timeout, and a power cut on another controller's command; the SRAM, every unit of the data plane, and a power-cut experiment that runs from one image without the host | 50/50 on the RTL, 50/50 on the gate-level netlist |
 | Unit tests | assembler (every encoding; 26 pico-examples files assemble), model (every rule in the ISA), the NAND model (each timing violation caught alone), the model of the data plane (every rule of section 14), the datasheet's demo frames | 365/365 |
 | Lint | Verilator `-Wall`, with two, three and four lanes, with 1024 and 512 words of SRAM and with none | 0 warnings |
 | Physical design | LibreLane on IHP sg13cmos5l at 40 MHz, with the wire RC, slew limit, margins, placement density and synthesis script in `src/config.json`, each with its reason there (the wire RC: [flow/](flow)) | DRC, LVS, antenna and precheck clean. Setup slack +5.12 ns at the slow corner (1.08 V, 125 °C), +12.45 ns typical, +16.69 ns fast; hold +0.11 ns at worst. 41,183 cells (3,878 flip-flops) and the SRAM, 60.3% of the 8×4 tiles |
