@@ -42,6 +42,8 @@ jobs:
 
   viewer:
     needs: gds
+    # The repository has one GitHub Pages site. Only main may replace it, not every branch that is pushed
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
       pages: write # to deploy to Pages
