@@ -120,6 +120,8 @@ MUTANTS = [
     ("F2", "FEED's generator shifts by 16", FEED, "(g1 >> 17)", "(g1 >> 16)", ["lock"]),
     ("F3", "FEED does not look whether there is room", FEED, "(st_q == F_PUSH && !tx_full[lane_q])", "(st_q == F_PUSH)", ["lock", "dp"]),
     ("F4", "FEED goes on when its area is written", FEED, "if (stop || wr_data || wr_area)", "if (stop || wr_data)", ["lock"]),
+    ("F1", "FEED reads a word twice when it starts again", FEED, "!none && !gen_q && !wr_ctrl;", "!none && !gen_q;", ["dp"]),
+    ("R1", "DRAIN reads a word twice when it starts again", DRAIN, "!none && check_q && !gen_q && !wr_ctrl)", "!none && check_q && !gen_q)", ["dp"]),
     ("R1", "DRAIN takes words that are not there", DRAIN, "D_WORD: if (rx_some) begin", "D_WORD: begin", ["lock", "dp"]),
     ("R2", "STORE is forgotten beside CHECK", DRAIN, "st_q <= sniff_q ? D_SNIFF : store_q ? D_STORE : D_POP;",
      "st_q <= sniff_q ? D_SNIFF : (store_q && !check_q) ? D_STORE : D_POP;", ["lock"]),
