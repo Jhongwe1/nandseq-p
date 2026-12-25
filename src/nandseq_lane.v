@@ -304,6 +304,15 @@ module nandseq_lane #(
   wire [31:0] pad_mask = rotl32(low_mask(is_set ? {3'd0, set_count} : out_count), pad_base);
   wire [31:0] pad_val  = rotl32(val, pad_base);
 
+  // the one pin that JMP PIN or WAIT looks at
+  reg  [4:0]  pin_sel;
+  always @(*)
+    if (!op[0])                   pin_sel = jmp_pin;                      // JMP is 000, WAIT is 001
+    else if (instr[6:5] == 2'd0)  pin_sel = b;                            // GPIO
+    else if (instr[6:5] == 2'd1)  pin_sel = in_base + b;                  // PIN: bit b of in_pins
+    else                          pin_sel = jmp_pin + {3'd0, b[1:0]};     // JMPPIN
+  wire        one_pin = pins_in[pin_sel];
+
   // per-instruction results, before the stall decision
   reg         stall, illegal;
   reg         jump;
@@ -356,7 +365,7 @@ module nandseq_lane #(
             3'd3: cond = (y_q == 32'd0);
             3'd4: cond = (y_q != 32'd0);
             3'd5: cond = (x_q != y_q);
-            3'd6: cond = pins_in[jmp_pin];
+            3'd6: cond = one_pin;
             default: cond = (osr_cnt_q < pull_thresh);
           endcase
           if (a == 3'd2) x_n = x_q - 32'd1;
@@ -368,8 +377,8 @@ module nandseq_lane #(
         OP_WAIT: begin
           pol = instr[7];
           case (instr[6:5])
-            2'd0: bitv = pins_in[b];
-            2'd1: bitv = in_pins[b];
+            2'd0: bitv = one_pin;
+            2'd1: bitv = one_pin && {1'b0, b} < in_count;
             2'd2: begin
               ii = irq_index(b);
               bitv = irq_q[ii];
@@ -380,7 +389,7 @@ module nandseq_lane #(
                 illegal = 1'b1;
                 bitv = pol;
               end else begin
-                bitv = pins_in[jmp_pin + {3'd0, b[1:0]}];
+                bitv = one_pin;
               end
             end
           endcase
