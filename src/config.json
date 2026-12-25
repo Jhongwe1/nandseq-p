@@ -76,6 +76,10 @@
   "//": "NANDseq-P: the IHP default synthesis strategy (DELAY 4) doubles the area of the four lanes.",
   "SYNTH_STRATEGY": "AREA 0",
 
+  "//": "NANDseq-P: our own script for ABC, which makes less logic, fewer wires and shorter paths than AREA 0.",
+  "//": "src/area.abc says why.",
+  "SYNTH_ABC_STRATEGY_SCRIPT": "dir::area.abc",
+
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
