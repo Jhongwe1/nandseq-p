@@ -290,6 +290,20 @@ module nandseq_lane #(
   wire        right   = is_out ? out_right : in_right;
   wire [31:0] rot     = rotr32(is_out ? osr_q : right ? (isr_q & ~low) | in_data : isr_q, right ? b : 5'd0 - b);
 
+  // OUT, MOV and SET deliver one value, to a register or, turned into place, to the pins
+  wire [31:0] out_data = (out_right ? osr_q : rot) & low;
+  reg  [31:0] val;
+  always @(*)
+    case (op[2:1])
+      2'b01:   val = out_data;                          // OUT is 011
+      2'b10:   val = instr[4] ? bitrev32(src) : instr[3] ? ~src : src;     // MOV is 101
+      default: val = {27'd0, b};                        // SET is 111
+    endcase
+  wire        is_set   = op[1] && op[2];
+  wire [4:0]  pad_base = is_set ? set_base : out_base;
+  wire [31:0] pad_mask = rotl32(low_mask(is_set ? {3'd0, set_count} : out_count), pad_base);
+  wire [31:0] pad_val  = rotl32(val, pad_base);
+
   // per-instruction results, before the stall decision
   reg         stall, illegal;
   reg         jump;
@@ -297,7 +311,7 @@ module nandseq_lane #(
   reg         is_exec;
   reg  [15:0] exec_val;
   reg  [31:0] main_pmask, main_pdata, main_dmask, main_dmask_data;
-  reg  [31:0] data, mv;
+  reg  [31:0] data;
   reg  [31:0] shifted;
   reg  [5:0]  cnt_sum;
   reg  [6:0]  sum7;
@@ -323,7 +337,7 @@ module nandseq_lane #(
     stall = 1'b0; illegal = 1'b0; jump = 1'b0; jump_to = 5'd0;
     is_exec = 1'b0; exec_val = 16'd0;
     main_pmask = 32'd0; main_pdata = 32'd0; main_dmask = 32'd0; main_dmask_data = 32'd0;
-    data = 32'd0; mv = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
+    data = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
     wait_dec = 1'b0; tap_in_r = 1'b0; tap_out_r = 1'b0; tap_in = 1'b0; tap_out = 1'b0;
@@ -404,34 +418,34 @@ module nandseq_lane #(
             stall = 1'b1;
             if (txf_empty) fd[FD_TXSTALL] = 1'b1;
           end else begin
-            data  = (out_right ? osr_q : rot) & low;
+            data  = out_data;
             osr_n = rot & ~(out_right ? bitrev32(low) : low);
             sum7 = {1'b0, osr_cnt_q} + {1'b0, n};
             osr_cnt_n = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
             case (a)
               3'd0: begin
-                main_pmask = rotl32(low_mask(out_count), out_base);
-                main_pdata = rotl32(data, out_base);
+                main_pmask = pad_mask;
+                main_pdata = pad_val;
                 tap_out_r = 1'b1;
               end
-              3'd1: x_n = data;
-              3'd2: y_n = data;
+              3'd1: x_n = val;
+              3'd2: y_n = val;
               3'd3: ;
               3'd4: begin
-                main_dmask = rotl32(low_mask(out_count), out_base);
-                main_dmask_data = rotl32(data, out_base);
+                main_dmask = pad_mask;
+                main_dmask_data = pad_val;
               end
               3'd5: begin
                 jump = 1'b1;
-                jump_to = data[4:0];
+                jump_to = val[4:0];
               end
               3'd6: begin
-                isr_n = data;
+                isr_n = val;
                 isr_cnt_n = n;
               end
               default: begin
                 is_exec = 1'b1;
-                exec_val = data[15:0];
+                exec_val = val[15:0];
               end
             endcase
           end
@@ -482,34 +496,31 @@ module nandseq_lane #(
           if (instr[4:3] == 2'b11) begin
             illegal = 1'b1;
           end else begin
-            mv = src;
-            if (instr[4:3] == 2'b01) mv = ~src;
-            else if (instr[4:3] == 2'b10) mv = bitrev32(src);
             case (a)
               3'd0: begin
-                main_pmask = rotl32(low_mask(out_count), out_base);
-                main_pdata = rotl32(mv, out_base);
+                main_pmask = pad_mask;
+                main_pdata = pad_val;
               end
-              3'd1: x_n = mv;
-              3'd2: y_n = mv;
+              3'd1: x_n = val;
+              3'd2: y_n = val;
               3'd3: begin
-                main_dmask = rotl32(low_mask(out_count), out_base);
-                main_dmask_data = rotl32(mv, out_base);
+                main_dmask = pad_mask;
+                main_dmask_data = pad_val;
               end
               3'd4: begin
                 is_exec = 1'b1;
-                exec_val = mv[15:0];
+                exec_val = val[15:0];
               end
               3'd5: begin
                 jump = 1'b1;
-                jump_to = mv[4:0];
+                jump_to = val[4:0];
               end
               3'd6: begin
-                isr_n = mv;
+                isr_n = val;
                 isr_cnt_n = 6'd0;
               end
               default: begin
-                osr_n = mv;
+                osr_n = val;
                 osr_cnt_n = 6'd0;
               end
             endcase
@@ -535,14 +546,14 @@ module nandseq_lane #(
         default: begin                                  // SET
           case (a)
             3'd0: begin
-              main_pmask = rotl32(low_mask({3'd0, set_count}), set_base);
-              main_pdata = rotl32({27'd0, b}, set_base);
+              main_pmask = pad_mask;
+              main_pdata = pad_val;
             end
-            3'd1: x_n = {27'd0, b};
-            3'd2: y_n = {27'd0, b};
+            3'd1: x_n = val;
+            3'd2: y_n = val;
             3'd4: begin
-              main_dmask = rotl32(low_mask({3'd0, set_count}), set_base);
-              main_dmask_data = rotl32({27'd0, b}, set_base);
+              main_dmask = pad_mask;
+              main_dmask_data = pad_val;
             end
             default: illegal = 1'b1;
           endcase
