@@ -19,7 +19,7 @@
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
-  "//": "NANDseq-P: 40 MHz, the demo board's 120 MHz divided by 3. With four lanes the slow corner",
+  "//": "NANDseq-P: 40 MHz, which the demo board makes by dividing 80 MHz by 2. In v1.1 the slow corner",
   "//": "missed setup by 1.66 ns at 60 MHz and by 1.32 ns at 50 MHz, on paths from the host bus",
   "//": "registers (the register-read mux, and forced instructions into the prefetch and the pins).",
   "CLOCK_PERIOD": 25,
@@ -88,7 +88,7 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
-  "//": "NANDseq-P v2 draft: BUF, an IHP SRAM macro (src/nandseq_dp.v), integrated as in Tiny Tapeout's",
+  "//": "NANDseq-P: BUF, an IHP SRAM macro (src/nandseq_dp.v), integrated as in Tiny Tapeout's",
   "//": "ttihp-cmos5l-sram-example (Apache-2.0). The step Project.ExtendPowerStripes",
   "//": "(librelane_plugin_sram_pdn.py, odb_stripes.py) runs after the PDN generator and puts the tile's",
   "//": "Metal4 stripes on the macro's power columns. Project.IRDropReport (librelane_plugin_sram_irdrop.py)",
@@ -170,7 +170,7 @@
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
 
-  "//": "NANDseq-P v2 draft: the stripes match the SRAM's Metal4 power columns, as in the SRAM example:",
+  "//": "NANDseq-P: the stripes match the SRAM's Metal4 power columns, as in the SRAM example:",
   "//": "44.96 = 4 x 11.24 um column pitch; 2.1 + 3.52 = 5.62 um from VPWR to VGND as in the macro.",
   "PDN_VPITCH": 44.96,
   "PDN_VWIDTH": 2.1,
