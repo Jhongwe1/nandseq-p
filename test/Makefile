@@ -3,7 +3,9 @@
 
 # defaults
 SIM ?= icarus
-FST ?= -fst # Use more efficient FST format
+# How vvp writes the waveform, tb.fst. -fst: compact, 2 MB for test_buf.py. FST= writes VCD under the same name, 1.4 GB
+# for that test. FST=-none writes no waveform, and is the fastest
+FST ?= -fst
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v \

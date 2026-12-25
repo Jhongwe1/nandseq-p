@@ -170,7 +170,8 @@ def run_one(mutant, build):
                 return "ERROR", [f"the pattern is in {f} {text.count(a)} times, not once"]
             p.write_text(text.replace(a, b))
         cwd = tmp / where
-        r = subprocess.run(["make", *args, "FST="], cwd=cwd, env=dict(os.environ, PWD=str(cwd)), capture_output=True, text=True)
+        # FST=-none: no waveform. The whole chip's is about 1 GB for each run
+        r = subprocess.run(["make", *args, "FST=-none"], cwd=cwd, env=dict(os.environ, PWD=str(cwd)), capture_output=True, text=True)
         try:
             cases = list(ET.parse(cwd / "results.xml").getroot().iter("testcase"))
         except (OSError, ET.ParseError):
