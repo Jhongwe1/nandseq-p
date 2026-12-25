@@ -8,7 +8,7 @@
 # its pins turned into ports: whatever it answers, both chips send it the same. (irq_flags and rx_heads are
 # two outputs of the core that the tag does not have; without BUF nothing listens to them.)
 #
-#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; a few seconds
+#   cd formal && ./v12.sh          with OSS CAD Suite in the PATH; one or two minutes, most of it for the lanes
 set -euo pipefail
 cd "$(dirname "$0")"
 TAG=v1.2-rc1

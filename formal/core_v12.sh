@@ -9,7 +9,7 @@
 # proof, their pins turned into ports: whatever they answer, both cores send them the same and show the same. The core has two more outputs now, irq_flags and rx_heads,
 # for the data plane; the tag has nothing to compare them with.
 #
-#   cd formal && ./core_v12.sh          with OSS CAD Suite in the PATH; a few seconds
+#   cd formal && ./core_v12.sh          with OSS CAD Suite in the PATH; one or two minutes, most of it for the lanes
 #
 # core_v12_bugs.sh checks that this proof fails when it must. It gives it another file than ../src/nandseq_core.v.
 set -euo pipefail

@@ -17,7 +17,7 @@ happen.
 | `core.sby` | **P6. One power cut per arming.** Once the trigger's pulse has ended, the trigger stays done, and its pin inactive, until the host or a script writes TRIG_CTRL. | The trigger cuts a device's power in power-loss experiments (docs/isa.md 9.3). A program that loops, or a bus match that hits again, must never cut it a second time in one run: the experiment would record one cut and the device would have seen two. The property also covers the pin: the flip-flop behind it always holds what the trigger's state asks for (docs/isa.md 4). |
 | `dp.sby` (`same_cycles.sv`) | **P8. Same image, same cycles** (v2). Two copies of the host port and the data plane run the same script from the same state, any state, while their two hosts send whatever they like except STOP. On every cycle until the script ends, the core gets the same register writes and the same RX pops from both, and BUF, the units' registers and TRACE stay the same. | An experiment that cuts the power on a chosen cycle is worth something only if it can be repeated. This says that a host which is late, chatty or faulty cannot move a single cycle of it. The proof found two holes that the tests had missed: a script could store the LOST bit, which is about the host, into BUF; and a read of the host that was still waiting could have turned into a write. It does not cover lane programs that read pins 16-18, the host's own SPI pins. |
 | `dp.sby` (`host_waits.sv`) | **P9. The host gets its word of BUF in time** (v2). However busy the units are, an access of the host to BUF waits 12 clock cycles at most. | The units go first, so without a bound the host could read an old word and never know. The port needs the word 64 cycles after it asks, at the fastest SCK that can read. 12 is exact: with a limit of 11 there is a counterexample. |
-| `lane_v12.py` | **A lane is still v1.2-rc1.** Every output of a lane and the next value of every register is the same as with `nandseq_lane.v` of tag `v1.2-rc1`, from any state and for any input. Both files must have the same registers with the same reset values, so what is left is logic without a state, and ABC compares it output by output. `lane_v12.py --bugs` puts 17 mistakes into the lane, one at a time: the proof fails for each. | In v2 the instructions of a lane share the logic that moves bits: one rotator for IN and OUT, one value for OUT, MOV and SET. A lane is a quarter smaller, and four of them find room beside the SRAM. It must not do anything else. |
+| `lane_v12.py` | **A lane is still v1.2-rc1.** Every output of a lane and the next value of every register is the same as with `nandseq_lane.v` of tag `v1.2-rc1`, from any state and for any input. Both files must have the same registers with the same reset values, so what is left is logic without a state, and ABC compares it output by output. The four lanes differ in their number, and each is compared. `lane_v12.py --bugs` puts 18 mistakes into the lane, one at a time: the proof fails for each. | In v2 the instructions of a lane share the logic that moves bits: one rotator for IN and OUT, one value for OUT, MOV and SET. A lane is a quarter smaller, and four of them find room beside the SRAM. It must not do anything else. |
 | `core_v12.sh` | **The core is still v1.2-rc1**, but for the number in `ID`. Every output of the core, every signal it gives a lane and every register is the same as in the RTL of tag `v1.2-rc1`, in every cycle, for every input sequence. The script first puts the new number into the tag's file, and stops if that changes more than the one line. `core_v12_bugs.sh` puts ten wrong words into the core, one at a time: the proof fails for each. | After that tag the output pins got flip-flops of their own. That removes glitches within a cycle, and must not move anything to another cycle. And `ID` reads 2.0 now, which must be the only thing a host can tell. |
 
 The resets are asynchronous (`src/project.v`, `docs/isa.md` D10). SymbiYosys's default `async2sync`
@@ -41,15 +41,14 @@ sby -f host_spi.sby
 sby -f core.sby        # all four lanes; about 20 seconds
 sby -f v12.sby         # about 25 seconds, for the cover task
 sby -f dp.sby          # about 30 seconds
-./v12.sh               # runs lane_v12.py and core_v12.sh too; needs the tag v1.2-rc1; half a minute
+./v12.sh               # runs lane_v12.py and core_v12.sh too; needs the tag v1.2-rc1; one or two minutes, most of it for the lanes
 ./lane_v12.py --bugs   # does lane_v12.py notice a mistake? two minutes
 ./core_v12_bugs.sh     # does core_v12.sh notice a wrong word? one or two minutes
 ```
 
 Each `sby` prints `DONE (PASS, rc=0)` for its `prove` and `cover` tasks, `v12.sh` prints
-`equal` for the lane and `Equivalence successfully proven!` twice, and the last two end with `17 of 17 caught`
-and `10 of 10 caught`. CI runs all of them
-on every push.
+`is proven equal` for each of the four lanes and then `Equivalence successfully proven!` twice, and the last two end with
+`18 of 18 caught` and `10 of 10 caught`. CI runs all of them on every push.
 
 ## Depths
 
