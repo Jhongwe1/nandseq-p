@@ -13,10 +13,14 @@ jobs:
         with:
           submodules: recursive
 
+      # The two versions are named so that this commit gives the same layout on any day. The precheck names none: it
+      # should have Tiny Tapeout's newest rules.
       - name: Build GDS
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l # or ihp-sg13g2
+          librelane-version: '3.1.0'
+          tools-ref: 18d837117bb87eb958fb0bd8702b498aed1652f7
 
   precheck:
     needs: gds
