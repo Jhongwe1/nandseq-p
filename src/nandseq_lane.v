@@ -170,12 +170,23 @@ module nandseq_lane #(
   );
 
   // ------------------------------------------------------- helpers
+  // rotate by 0 to 31: five rows of 2-to-1 multiplexers
   function automatic [31:0] rotl32(input [31:0] v, input [4:0] n);
-    rotl32 = (v << n) | (v >> (6'd32 - {1'b0, n}));
+    integer k;
+    begin
+      rotl32 = v;
+      for (k = 0; k < 5; k = k + 1)
+        if (n[k]) rotl32 = (rotl32 << (1 << k)) | (rotl32 >> (32 - (1 << k)));
+    end
   endfunction
 
   function automatic [31:0] rotr32(input [31:0] v, input [4:0] n);
-    rotr32 = (v >> n) | (v << (6'd32 - {1'b0, n}));
+    integer k;
+    begin
+      rotr32 = v;
+      for (k = 0; k < 5; k = k + 1)
+        if (n[k]) rotr32 = (rotr32 >> (1 << k)) | (rotr32 << (32 - (1 << k)));
+    end
   endfunction
 
   function automatic [31:0] bitrev32(input [31:0] v);
