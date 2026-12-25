@@ -151,9 +151,12 @@ def test_the_number_of_bugs_in_the_docs_is_the_number_in_the_script():
     script = read("test/mutation/run_rtl_mutants.py")
     n = {r: len(re.findall(rf'^    \("{r}\d+", "', script, re.M)) for r in RULES}
     units = sum(n.values()) - n["B"] - n["L"]
-    assert (f"puts {sum(n.values())} bugs into the RTL, one at a time: {n['B']} for BUF, {n['L']} for missing lanes and "
-            f"{units} for the units") in " ".join(data_plane().split())
-    assert all(n.values())
+    match = len(re.findall(r'^    \("9\.4", "', script, re.M))
+    total = sum(n.values()) + match
+    assert (f"puts {total} bugs into the RTL, one at a time: {n['B']} for BUF, {n['L']} for missing lanes, "
+            f"{units} for the units and {match} for the match unit (9.4)") in " ".join(data_plane().split())
+    assert f"must catch {total} bugs in the RTL" in read(".github/workflows/test.yaml")
+    assert all(n.values()) and match
 
 
 # ------------------------------------------- 14.3 and 14.4, against isa.py, script.py and the RTL

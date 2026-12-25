@@ -117,7 +117,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r test/requirements.txt
-      - name: Mutation test (the tests of the data plane must catch 78 bugs in the RTL)
+      - name: Mutation test (the tests of the data plane must catch 80 bugs in the RTL)
         run: cd test/mutation && python run_rtl_mutants.py
 
   formal:

@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "sw"))
@@ -259,6 +259,26 @@ async def test_onfi_passive_power_cut_on_another_controller(dut):
     assert (delay + 4) * CLK_NS < since <= (delay + 5) * CLK_NS, since
     assert nand.violations == [], nand.violations
     dut._log.info(f"cut {since} ns after the other controller's 10h, at {nand.cuts[-1].progress:.3f} of tPROG")
+
+
+@cocotb.test()
+async def test_onfi_match_looks_at_one_clock_edge(dut):
+    """docs/isa.md 9.4: the strobe, the qualifier and the byte count as they were on one and the same clock edge. Here the byte, or
+    the qualifier, is right for a single cycle, the one in which the strobe has risen, or wrong for that cycle alone."""
+    h = await start(dut)
+    we, cle, flag = 6, 4, 3                                              # ui_in[6] and ui_in[4] are pins 22 and 20
+    await h.write_reg(isa.REG_MATCH_CTRL, isa.match_ctrl(flag=flag, strobe=16 + we, qual=16 + cle, qual_level=1, pattern=0x10))
+    for byte_at, cle_at, hit in (("only", "only", 1), ("always", "only", 1), ("only", "always", 1),
+                                 ("not", "always", 0), ("always", "not", 0)):
+        await h.write_reg(isa.REG_IRQ, 0xFF)
+        for cycle in range(-4, 5):                                       # the strobe rises in cycle 0
+            right = {"always": True, "only": cycle == 0, "not": cycle != 0}
+            await FallingEdge(dut.clk)
+            dut.uio_in.value = 0x10 if right[byte_at] else 0xEF
+            h.set_ui(cle, int(right[cle_at]))
+            h.set_ui(we, int(cycle >= 0))
+        h.set_ui(we, 0)
+        assert await h.read_reg(isa.REG_IRQ) == hit << flag, (byte_at, cle_at)
 
 
 @cocotb.test()

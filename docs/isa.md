@@ -1065,8 +1065,8 @@ lanes. Three things tie it to this page and to the RTL:
    After every clock edge it compares the state of the core, of every unit and of the host port, and what the
    SRAM is asked to do; at the end it compares all of BUF. A list makes sure that the rare moments were
    there, such as all three units asking for BUF on one edge.
-3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 78 bugs into the RTL, one at a time:
-   22 for BUF, 7 for missing lanes and 49 for the units. Each one is caught.
+3. **The tests would notice.** `test/mutation/run_rtl_mutants.py` puts 80 bugs into the RTL, one at a time:
+   22 for BUF, 7 for missing lanes, 49 for the units and 2 for the match unit (9.4). Each one is caught.
 
 On the chip itself, through its pins, on the RTL and on a gate-level netlist:
 
