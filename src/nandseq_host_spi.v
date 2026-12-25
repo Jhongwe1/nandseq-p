@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * NANDseq-P host port: an SPI target (mode 0, MSB first) for the demo
- * board's microcontroller. It turns SPI frames into one-cycle strobes on
- * nandseq_core's host bus: every write is a register write (register indexes
- * follow the RP2040 PIO map, docs/isa.md 10.1). The chip loses all state when
+ * board's microcontroller. It turns SPI frames into one-cycle strobes: register
+ * writes and RX pops on nandseq_core's bus (register indexes follow the RP2040
+ * PIO map, docs/isa.md 10.1), and accesses to BUF. The chip loses all state when
  * it is deselected, so everything a lane needs must be loadable through here.
  *
- * SCK, MOSI and CS_N pass through 2-flop synchronizers, so SCK must stay
- * below clk / 4 for writes and below clk / 8 for reads (MISO latency).
+ * SCK, MOSI and CS_N pass through 2-flop synchronizers, so SCK runs at clk / 4 at
+ * most for writes and at clk / 8 at most for reads (docs/isa.md 14.1, B7).
  *
  * A frame starts when CS_N falls. Its first byte is a command:
  *   0x01 WRITE_IMEM   addr, then {hi, lo} pairs; the address auto-increments
@@ -125,7 +125,7 @@ module nandseq_host_spi #(
 
   // ------------------------------------------------- command state
   reg [4:0]  state_q;
-  reg [7:0]  cmd_q;       // the command whose lane byte is expected (S_LANE)
+  reg [7:0]  cmd_q;       // the frame's command, for the state after its lane byte or BUF address
   reg [7:0]  hi_q;
   reg [23:0] acc_q;       // first three bytes of a 32-bit value
   reg [1:0]  nbyte_q;     // byte index within a 32-bit value
@@ -387,8 +387,8 @@ module nandseq_host_spi #(
   always @(posedge clk) f_past_valid <= 1'b1;
   always @(*) if (!f_past_valid) assume(!rst_n);
 
-  // P5: no register write and no RX pop unless the host selected the chip on the cycle before, or the
-  // data plane asked for it
+  // P5: no register write and no RX pop unless the host selected the chip on the cycle before or the data
+  // plane asked for it, and without the host no access of this port to BUF
   always @(posedge clk) begin
     if (f_past_valid && $past(rst_n) && $past(cs_s[1])) begin
       assert(!rx_under && !hb_req && !dp_stop);

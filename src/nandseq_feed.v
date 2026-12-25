@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * NANDseq-P FEED (v2): COUNT words for one lane's TX FIFO, from BUF at PTR or from the generator,
- * then an IRQ flag. It pushes a word the way the host does, with a write to TXFn, and only when the FIFO
- * has room.
+ * then, with FLAG_EN, an IRQ flag. It pushes a word the way the host does, with a write to TXFn, and only when
+ * the FIFO has room.
  *
  * The generator (GEN) is xorshift32: the word that goes out is its state, so the first one is the seed
  * (FEED_DATA), and the state then steps. A seed of 0 gives 0 for ever. DRAIN has the same generator, so
@@ -71,7 +71,7 @@ module nandseq_feed (
   assign ptr     = ptr_q;
   assign count   = count_q;
   assign word    = word_q;
-  assign m_req   = st_q == F_NEXT && !none && !gen_q && !wr_ctrl;    // a new start: its own first word
+  assign m_req   = st_q == F_NEXT && !none && !gen_q && !wr_ctrl;    // not on the edge of a new start
   assign n_req   = st_q == F_SNIFF;
   assign b_req   = (st_q == F_PUSH && !tx_full[lane_q]) || st_q == F_FLAG;
   assign b_addr  = (st_q == F_FLAG) ? REG_IRQ_FORCE : REG_TXF0 + {6'd0, lane_q};
@@ -98,7 +98,7 @@ module nandseq_feed (
           word_q <= m_rdata;
           st_q   <= F_PUSH;
         end
-        F_PUSH: if (b_req && b_ok) begin                // the FIFO has it after two more edges: F_NEXT is one
+        F_PUSH: if (b_req && b_ok) begin                // the FIFO has the word when F_NEXT ends
           ptr_q   <= ptr_q + 10'd1;
           count_q <= count_q - 16'd1;
           if (gen_q && !sniff_q) word_q <= gen;

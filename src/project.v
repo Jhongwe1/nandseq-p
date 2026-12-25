@@ -16,7 +16,7 @@
 
 module tt_um_jhongwe1_nandseq #(
     parameter integer LANES  = 4,
-    parameter integer BUF_AW = 10     // BUF: 10 = 1024 words, 9 = 512, 0 = none (v1.2)
+    parameter integer BUF_AW = 10     // BUF: 10 = 1024 words, 9 = 512, 0 = no data plane
 ) (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs

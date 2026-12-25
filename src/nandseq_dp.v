@@ -22,12 +22,12 @@
  * dropped, and LOST in DP_STATUS says so; its reads use the SRAM and the registers only on cycles when nobody
  * else does. One condition: the lane programs do not read pins 16-18, which are the host's SPI pins.
  *
- * The units share the SRAM and the bus in a fixed order: DRAIN, FEED, SCRIPT, the host. Together they never
- * keep the SRAM busy for long (formal/host_waits.sv): FEED and DRAIN use it once or twice for a word, which
- * takes them 4 cycles or more, and SCRIPT pauses.
+ * The units share the SRAM and the bus in a fixed order: DRAIN, FEED, SCRIPT. The host comes last at the SRAM, and
+ * first on the bus when no script runs. It never waits long for the SRAM (formal/host_waits.sv): FEED and DRAIN
+ * use it once or twice for a word, which takes them 4 cycles or more, and SCRIPT pauses in a STORE.
  *
- * The macro takes every input from a flop, and its output goes into a flop before anything uses it: its
- * clock-to-output is 7.3 ns at the slow corner, and the macro has no silicon yet. An access that is taken on
+ * The macro takes every input from a flop, and its output goes into a flop before anything uses it: with 1024 words
+ * its clock-to-output is 7.1 to 7.6 ns at the slow corner, and it has no silicon yet. An access that is taken on
  * edge E reaches the macro on E+1, and a read's word is in a flop after E+2. A host access that hb_req starts
  * is taken one edge later if nobody else wants the macro.
  *
@@ -95,7 +95,7 @@ module nandseq_dp #(
       wire        wr = bus_we && bus_addr[7:4] == 4'hB;
       wire [3:0]  wa = bus_addr[3:0];
       wire        script_go = wr && wa == R_SCRIPT_CTRL && bus_wdata[16];
-      wire        restart   = script_go && !run;                              // what the last run left goes
+      wire        restart   = script_go && !run;                              // clears what the last run left (S1)
 
       // BUF, in this order: DRAIN, FEED, SCRIPT, the host. A read's word is on dout two edges after it was taken
       wire        d_m, f_m, s_m, d_mwe, s_mwe, h_m;
@@ -183,8 +183,8 @@ module nandseq_dp #(
 
       // ------------------------------------------------- register reads
       // For the script's STORE at once; for the host through a flop, so that nandseq_core's read multiplexer
-      // gets no longer. The host cannot tell: its port sets bus_raddr at least three edges before it takes
-      // the value, and STORE reads on every third edge at most.
+      // gets no longer. At SCK = clk/8 or slower the host cannot tell (H5): its port sets bus_raddr at least
+      // three edges before it takes the value, and STORE reads on every third edge at most.
       // A script reads LOST as 0: that bit is about the host, and a run must not depend on the host.
       wire [7:0] raddr = r_sel ? r_addr : bus_raddr;
       reg [31:0] rdata_q;

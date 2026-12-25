@@ -516,7 +516,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 14 | INPUT_SYNC_BYPASS | not implemented: every input is synchronized; reads 0 | |
 | 15 | DBG_PADOUT | read only: pin output levels 14:0, as the lanes set them (the trigger's pin is not included, 9.3) | |
 | 16 | DBG_PADOE | read only: the lanes' pin directions 7:0; pins 8-14 always read 1 | |
-| 17 | DBG_CFGINFO | read only: 21:16 IMEM_SIZE = 32; 11:8 SM_COUNT = 4; 5:0 FIFO_DEPTH = 4; 31:28 VERSION = 0 | |
+| 17 | DBG_CFGINFO | read only: 21:16 IMEM_SIZE = 32; 11:8 SM_COUNT, the number of lanes (14.2); 5:0 FIFO_DEPTH = 4; 31:28 VERSION = 0 | |
 | 18-49 | INSTR_MEM0-31 | write only: instruction memory, 15:0 | 0 |
 | 50 + 6*n* | SM*n*_CLKDIV | 31:16 INT (0 = 65536); 15:8 FRAC (ignored, reads 0) | `0x00010000` |
 | 51 + 6*n* | SM*n*_EXECCTRL | 31 STALLED (read only); 30 SIDE_EN; 29 SIDE_PINDIR; 28:24 JMP_PIN; 16:12 WRAP_TOP; 11:7 WRAP_BOTTOM; 6:5 STATUS_SEL; 4:0 STATUS_N | `0x0001F000` |
@@ -559,8 +559,8 @@ sets any start address.
 
 **Deselection.** When the Tiny Tapeout mux deselects the design, it loses power and every bit of
 state. The host reloads the program after every selection; the SPI port is the only way in. Until the
-host enables a lane, forces an instruction or writes `PAD_OEINV`, no bidirectional pin is driven and
-every lane output stays 0 (proven: `formal/`, P4).
+host enables a lane, forces an instruction, writes `PAD_OEINV` or sets up the trigger, no bidirectional pin is
+driven and every output pin stays 0 (proven: `formal/`, P4).
 
 ### 10.3 Forced instructions
 

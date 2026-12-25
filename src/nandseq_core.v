@@ -2,17 +2,17 @@
  * Copyright (c) 2026 Chung-Wei Lan
  * SPDX-License-Identifier: Apache-2.0
  *
- * NANDseq-P core, ISA v1.2 (docs/isa.md): the shared 32-word instruction
- * memory, LANES lanes (nandseq_lane), the pin registers, the input
- * synchronizer, the IRQ flags, the storage extensions (timestamp, WAIT
+ * NANDseq-P core, sections 1 to 13 of docs/isa.md: the shared 32-word
+ * instruction memory, LANES lanes (nandseq_lane), the pin registers, the
+ * input synchronizer, the IRQ flags, the storage extensions (timestamp, WAIT
  * timeout switches, trigger, match, CRC engine; section 9) and the register
- * map. Register indexes are the
- * RP2040 PIO register offsets divided by 4, so values the Pico SDK computes
- * are written unchanged. The host reaches the core through a simple
- * synchronous bus (one write and one RX pop per cycle at most), which the SPI
- * target in nandseq_host_spi drives on the chip and a test bench drives in
- * the differential test. sw/nandseq/iss.py (class Core) models this module
- * edge by edge.
+ * map. It is the core of v1.2, but for the number in ID (formal/core_v12.sh).
+ * Register indexes are RP2040 PIO's register offsets divided by 4, so values the
+ * Pico SDK computes are written unchanged. The host and the data plane reach the
+ * core through one simple synchronous bus (one write and one RX pop per cycle at
+ * most), which nandseq_host_spi drives on the chip and a test bench drives in the
+ * differential test. sw/nandseq/iss.py (class Core) models this module edge by
+ * edge.
  */
 
 `default_nettype none
@@ -29,7 +29,7 @@ module nandseq_core #(
     input  wire [31:0] bus_wdata,
     input  wire [7:0]  bus_raddr,
     output reg  [31:0] bus_rdata,
-    input  wire        rx_pop,          // pop the RX head of rx_lane (the host has read it)
+    input  wire        rx_pop,          // pop the RX head of rx_lane (the host has read it, or DRAIN is done with it)
     input  wire        rx_under,        // the host read rx_lane's RX FIFO while it was empty
     input  wire [1:0]  rx_lane,
     output wire [3:0]  rx_nonempty,
@@ -47,7 +47,7 @@ module nandseq_core #(
     output wire [7:0]  irq_flags,
     output wire [127:0] rx_heads,
 
-    // whole state, for the differential test only (unused on the chip)
+    // whole state, for the differential tests only (unused on the chip)
     output wire [752 + 601 * LANES - 1:0] dbg_state
 );
 
@@ -331,7 +331,7 @@ module nandseq_core #(
   end
 
   // ------------------------------------------------- register reads
-  // Per-lane views, padded to four lanes (a lane that does not exist reads as empty and stopped)
+  // Per-lane views, padded to four lanes. A lane that is not there reads as stopped, empty and TX full (14.2, L2)
   wire [3:0] en_v, txfull_v, txempty_v, rxfull_v, rxempty_v;
   wire [3:0] fd_txstall, fd_txover, fd_rxunder, fd_rxstall, fd_illegal, fd_forceerr;
   wire [31:0] flevel_v;
@@ -433,8 +433,8 @@ module nandseq_core #(
     end
   endgenerate
 
-  // P4: quiet until told. Until the host enables a lane, forces an instruction or inverts a pad's
-  // output enable, no bidirectional pin is driven and every lane output stays 0.
+  // P4: quiet until told. Until a lane is enabled, an instruction is forced, a pad's output enable is
+  // inverted or the trigger is set up, no bidirectional pin is driven and every output pin stays 0.
   reg f_force;
   always @(*) begin
     f_force = 1'b0;
@@ -456,8 +456,8 @@ module nandseq_core #(
   always @(*) if (f_past_valid && !f_awake) assert(uio_oe == 8'd0 && pins_q == 15'd0);
   always @(*) if (f_past_valid && !f_awake) assert(trig_ctrl_q == 12'h700 && uo_lane == 7'd0);
 
-  // P6: one cut per arming. Once the trigger's pulse has ended, the trigger stays done, its pin
-  // inactive, until the host writes TRIG_CTRL: a program that loops cannot cut power twice.
+  // P6: one cut per arming. Once the trigger's pulse has ended, the trigger stays done, its pin inactive,
+  // until the host or a script writes TRIG_CTRL: a lane program that loops cannot cut power twice.
   reg f_cut_ended = 1'b0;
   always @(posedge clk) begin
     if (!rst_n || wr_trig)                                 f_cut_ended <= 1'b0;

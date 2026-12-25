@@ -21,8 +21,8 @@
  *                 error, 2 it has not, 3 a WAIT has timed out, 4 none has
  *   other  sets BAD in DP_STATUS and stops
  *
- * Every step takes a number of clock cycles that depends only on BUF and on the chip: SCRIPT shares the SRAM
- * and the bus with FEED and DRAIN, in a fixed order, and the host cannot get in its way (nandseq_dp.v).
+ * The host cannot change how many clock cycles a step takes: SCRIPT shares the SRAM and the bus with FEED and
+ * DRAIN, in a fixed order, and the host comes after them or is locked out (nandseq_dp.v).
  */
 
 `default_nettype none
