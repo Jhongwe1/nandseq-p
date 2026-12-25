@@ -196,7 +196,8 @@ module nandseq_lane #(
 
   // mask of the low `count` bits, count 0..32
   function automatic [31:0] low_mask(input [5:0] count);
-    low_mask = (count >= 6'd32) ? 32'hFFFF_FFFF : ((32'd1 << count) - 32'd1);
+    integer k;
+    for (k = 0; k < 32; k = k + 1) low_mask[k] = count > k[5:0];
   endfunction
 
   // IRQ index decode (IRQ and WAIT IRQ): mode 10 = rel adds the lane number
