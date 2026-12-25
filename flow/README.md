@@ -11,7 +11,8 @@ What is here:
   (`docs/figures/`) from the whole-chip tests: each test runs alone with only the chip's pins in the
   waveform (`+dump_top` in `test/tb.v`), and the window to draw is found from the pins.
 - [shape.py](shape.py) says which shape this commit has, how many lanes and how many words of BUF, and changes it: the
-  defaults in `src/project.v` and the block for the shape in `src/config.json`, which have to agree. `--check` compares
+  defaults in `src/project.v`, the block for the shape in `src/config.json`, and the numbers in the datasheet
+  (`docs/info.md`), which have to agree. `--check` compares
   what this commit gives LibreLane with the configuration of a layout that was made, variable by variable.
 - [area.py](area.py) estimates where the area goes, with Yosys and IHP's typical-corner library: the
   chip with 1 to 4 lanes, one lane split into parts, and two parts alone. These are synthesis

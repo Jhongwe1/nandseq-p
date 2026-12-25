@@ -126,6 +126,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: YosysHQ/setup-oss-cad-suite@v4
         with:
+          version: '2026-12-10'      # there is a new one every day; the proofs were made with this one
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Formal proofs (SymbiYosys, k-induction) and cover tasks
         run: |
