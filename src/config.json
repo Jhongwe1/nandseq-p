@@ -97,14 +97,22 @@
     }
   },
 
-  "//": "The tile's pins are all on its top edge, near the left. The macro sits at the bottom left,",
-  "//": "flipped (FS) so that its pins face up, towards the logic and the tile's pins; x = 3.36 puts its",
-  "//": "power columns under the PDN stripes (PDN_V* below). The instance name is the one yosys gives",
-  "//": "after flattening (nandseq_dp.v). For 512 words, the views of RM_IHPSG13_1P_512x32_c2_bm_bist.",
+  "//": "NANDseq-P: the shape. flow/shape.py writes this block, and the two defaults in src/project.v.",
+  "//": "Four lanes, and 1024 words of BUF.",
+  "//": "Repair slew once more after global routing, when the wires are known. The last line only makes the",
+  "//": "detailed router write down where its violations are.",
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "DRT_SAVE_DRC_REPORT_ITERS": 1,
+  "//": "A buffer every 200 um while the clock tree is built, so every branch gets the same ones: with four",
+  "//": "lanes the tree's long wires cross crowded Metal3, and some were slower than any estimate said.",
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 200,
+  "//": "The SRAM sits at the bottom right, away from the tile's pins, which are on its top edge near the left.",
+  "//": "It is flipped (FS), so that its own pins face up, towards the logic. The instance name is the one that",
+  "//": "yosys gives it after flattening (src/nandseq_dp.v).",
   "MACROS": {
     "RM_IHPSG13_1P_1024x32_c2_bm_bist": {
       "instances": {
-        "dp.g_buf.g_mem.sram": { "location": [3.36, 3.78], "orientation": "FS" }
+        "dp.g_buf.g_mem.sram": { "location": [1303.68, 3.78], "orientation": "FS" }
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x32_c2_bm_bist.gds"],
       "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x32_c2_bm_bist.lef"],
@@ -115,6 +123,7 @@
       }
     }
   },
+  "//": "NANDseq-P: end of the shape.",
 
   "//": "The macro has two supply rails (VDD!, VDDARRAY!) and one ground rail (VSS!). pdngen leaves it",
   "//": "to the stripe step (src/pdn_cfg.tcl) and checks it before the step runs, so its errors are",
