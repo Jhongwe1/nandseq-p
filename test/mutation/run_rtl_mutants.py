@@ -11,6 +11,8 @@ test_dp.py, and "match" is the test of the match unit in test_onfi.py. A build t
 a test run without a verdict, is an ERROR and not a catch.
 
 Usage: python run_rtl_mutants.py [jobs] [name filter]          about ten minutes with 8 jobs
+       python run_rtl_mutants.py --compile [jobs] [filter]     only: does the simulator take every bug? A minute.
+                                                               CI has Ubuntu's Icarus 12, which takes less than newer ones
 """
 import os
 import shutil
@@ -157,18 +159,20 @@ MUTANTS = [
     ("9.4", "the match unit takes the qualifier a cycle later", CORE, "sync2_q[match_ctrl_q[14:10]] == match_ctrl_q[15]",
      "sync1_q[match_ctrl_q[14:10]] == match_ctrl_q[15]", ["match"]),
 ]
-EXTRA = {   # what some bugs need besides: a register, or the same slip in the decoder of the host's strobes
+# What some bugs need besides: a register, or the same slip in the decoder of the host's strobes. A wire that gets its value
+# where it is declared has a declaration of its own: Icarus 12 does not take it in a list with others.
+EXTRA = {
     "a BUF write also writes a register": (SPI, "(state_q == S_PUSH32 || state_q == S_REG_VAL));", "(state_q == S_PUSH32 || state_q == S_REG_VAL || state_q == S_BUF_WR));"),
     "a BUF read pops an RX FIFO": (SPI, "host_pop  = last_byte && state_q == S_RREG && idx_is_rxf;", "host_pop  = last_byte && ((state_q == S_RREG && idx_is_rxf) || state_q == S_BUF_RD);"),
     "a write waits for the next one": (DP, "      reg [31:0]       din_q, hb_rdata_q;", "      reg [31:0]       din_q, hb_rdata_q, late_q = 32'd0;"),
-    "FEED waits for the host": (DP, "wire        d_m, f_m, s_m, d_mwe, s_mwe, h_m;", "wire        d_m, s_m, d_mwe, s_mwe, h_m, f_want, f_m = f_want && !hb_req;"),
+    "FEED waits for the host": (DP, "wire        d_m, f_m, s_m, d_mwe, s_mwe, h_m;", "wire        d_m, s_m, d_mwe, s_mwe, h_m, f_want;\n      wire        f_m = f_want && !hb_req;"),
     "SCK sampled every other cycle": (SPI, "  reg [2:0] sck_s, cs_s;", "  reg phase_q = 1'b0;\n  reg [2:0] sck_s, cs_s;"),
     "after a reset the port ignores the first BUF write": (
         SPI, "  reg [2:0] sck_s, cs_s;", "  reg seen_q = 1'b0;\n  always @(negedge rst_n) seen_q <= 1'b0;\n  reg [2:0] sck_s, cs_s;"),
 }
 
 
-def run_one(mutant, build):
+def run_one(mutant, build, compile_only=False):
     """(verdict, the tests that failed)"""
     rule, name, file, old, new, _ = mutant
     where, args = BUILDS[build]
@@ -185,7 +189,11 @@ def run_one(mutant, build):
             p.write_text(text.replace(a, b))
         cwd = tmp / where
         # FST=-none: no waveform. The whole chip's is about 1 GB for each run
-        r = subprocess.run(["make", *args, "FST=-none"], cwd=cwd, env=dict(os.environ, PWD=str(cwd)), capture_output=True, text=True)
+        goal = ["SIM_BUILD=only", "only/sim.vvp"] if compile_only else []
+        r = subprocess.run(["make", *args, "FST=-none", *goal], cwd=cwd, env=dict(os.environ, PWD=str(cwd)), capture_output=True, text=True)
+        if compile_only:
+            made = r.returncode == 0 and (cwd / "only" / "sim.vvp").exists()
+            return ("COMPILES", []) if made else ("ERROR", (r.stdout + r.stderr).splitlines()[-12:])
         try:
             cases = list(ET.parse(cwd / "results.xml").getroot().iter("testcase"))
         except (OSError, ET.ParseError):
@@ -195,9 +203,20 @@ def run_one(mutant, build):
 
 
 def main():
-    jobs = int(sys.argv[1]) if len(sys.argv) > 1 else os.cpu_count() or 4
-    only = sys.argv[2] if len(sys.argv) > 2 else ""
+    compile_only = "--compile" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--compile"]
+    jobs = int(args[0]) if args else os.cpu_count() or 4
+    only = args[1] if len(args) > 1 else ""
     work = [(m, b) for m in MUTANTS if only in m[1] for b in m[5]]
+    if compile_only:
+        with ThreadPoolExecutor(jobs) as pool:
+            verdicts = list(pool.map(lambda w: run_one(*w, compile_only=True), work))
+        for (m, build), (verdict, text) in zip(work, verdicts):
+            if verdict == "ERROR":
+                print(f"ERROR   {m[0]:<4} {m[1]}  [{build}]\n        " + "\n        ".join(text))
+        good = sum(v == "COMPILES" for v, _ in verdicts)
+        print(f"{good} of {len(work)} builds compile ({len({m[1] for m, _ in work})} bugs)")
+        return 0 if work and good == len(work) else 1
     bad, catches = 0, {}
     with ThreadPoolExecutor(jobs) as pool:
         for (m, build), (verdict, tests) in zip(work, pool.map(lambda w: run_one(*w), work)):     # as they come in
