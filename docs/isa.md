@@ -716,8 +716,9 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
    tests run on the gate-level netlist (`make GATES=yes`), and `flow/gl_xcheck.py pins` checks that
    every output pin of that netlist comes straight from a flip-flop (section 4).
 4. `formal/`: properties proven by k-induction for every input sequence (prefetch, divider, FIFOs,
-   quiet pins until set up, the SPI port, one power cut per arming), and `core_v12.sh`: the core is
-   still, cycle by cycle, the core of tag `v1.2-rc1`, but for the number in `ID`.
+   quiet pins until set up, the SPI port, one power cut per arming), and `lane_v12.py` and
+   `core_v12.sh`: the lanes and the core are still, cycle by cycle, those of tag `v1.2-rc1`, but for the
+   number in `ID`.
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
    every one. The data plane has its own list (14.11).
 6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0
@@ -1046,7 +1047,7 @@ cycles, as a model does; a round that does not wait for the device is the same i
 | | |
 |---|---|
 | a flag for a push to a missing lane | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. It stays so: TX full says it before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
-| FRAC, the fractional clock divider | left out. It would change the lanes, and their files are v1.2's, byte for byte, so that all that was shown for v1.2 still counts. A program that sets the field (bits 15:8 of `SMn_CLKDIV`, as on PIO) gets the whole-number divider |
+| FRAC, the fractional clock divider | left out. It would change what a lane does, and v2's lanes are proven to do what v1.2's do, so that all that was shown for v1.2 still counts. A program that sets the field (bits 15:8 of `SMn_CLKDIV`, as on PIO) gets the whole-number divider |
 | a table of delays (TSET) and injected errors (INJ) | left out. A script can change the delay field of an instruction, or a word of BUF, between two rounds |
 | a logic analyzer (REC) | left out. `TRACE` answers the question that matters here, whether two runs were the same |
 | Manchester coding (ENC) | left out: a lane program does it |

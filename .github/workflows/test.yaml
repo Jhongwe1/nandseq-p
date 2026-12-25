@@ -136,6 +136,7 @@ jobs:
         run: |
           git fetch --depth=1 --no-tags origin tag v1.2-rc1
           formal/v12.sh
+          formal/lane_v12.py --bugs
           formal/core_v12_bugs.sh
       - name: upload proof logs
         if: failure()
