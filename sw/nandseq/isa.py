@@ -23,7 +23,7 @@ IRQ_MODES = ["", "prev", "rel", "next"]
 # Register indexes are RP2040 PIO register offsets divided by 4 (RP2040 datasheet 3.7), so a value
 # the Pico SDK computes for a PIO register is written here unchanged, at PIO's own index.
 LANES = 4                        # state machines ("lanes") in v1.2, and the most the register map has room for;
-                                 # a v2 chip may have fewer: see lane_count (v2 draft, 14.2)
+                                 # a v2 chip may have fewer: see lane_count (v2, 14.2)
 REG_CTRL, REG_FSTAT, REG_FDEBUG, REG_FLEVEL = 0, 1, 2, 3
 REG_TXF0 = 4                     # TXF0..TXF3: a write pushes into that lane's TX FIFO
 REG_RXF0 = 8                     # RXF0..RXF3: the head of that lane's RX FIFO (the SPI port pops it)
@@ -48,7 +48,7 @@ REG_CRC_CTRL = 0x89              # 0 EN, 2:1 LANE, 3 OUT (9.5)
 REG_CRC = 0x8A                   # the CRC-32C of the bytes since the last write; a write sets it
 REG_LANE_DBG0 = 0x90             # per lane, 8 apart: X, Y, ISR, OSR, SHIFTCNT, STATE, DIV
 LANE_DBG_STRIDE = 8
-# The data plane (v2 draft, 14); a chip without BUF has none of these
+# The data plane (v2, 14); a chip without BUF has none of these
 REG_DP_INFO = 0xB0               # read only: 15:0 the words BUF has, 0 = no BUF (14.1)
 REG_SCRIPT_CTRL = 0xB1           # write: 9:0 ADDR, 16 GO, 17 STOP; read: 9:0 PC, 16 RUN
 REG_SCRIPT_RP = 0xB2             # 9:0, where the next STORE goes
@@ -91,7 +91,7 @@ RESET_CLKDIV = 0x00010000
 RESET_EXECCTRL = 0x0001F000
 RESET_SHIFTCTRL = 0x000C0000
 RESET_PINCTRL = 0x14000000
-ID_VALUE = 0x4E530102            # "NS", ISA 1.2
+ID_VALUE = 0x4E530200            # "NS", ISA 2.0; v1.2 reads 0x4E530102
 
 
 def cfginfo(lanes=LANES):
@@ -176,7 +176,7 @@ def crc_ctrl(en=1, lane=0, out=0):
 
 
 def area(ptr, count):
-    """FEED_AREA and DRAIN_AREA value (v2 draft, 14)."""
+    """FEED_AREA and DRAIN_AREA value (v2, 14)."""
     return (ptr & 0x3FF) | ((count & 0xFFFF) << 16)
 
 

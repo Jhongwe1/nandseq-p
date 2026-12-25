@@ -369,7 +369,7 @@ obstacle is the SPI link to the host, and the numbers show by how much:
 **Bring-up plan (draft).** When the chip arrives, on the Tiny Tapeout demo board:
 
 1. Identity: select the design, clock it at 40 MHz (`config.ini`, [info.md](info.md)), reset, and
-   read register 0x80, which must be `0x4E530102`; then every register's reset value, as
+   read register 0x80, which must be `0x4E530200`; then every register's reset value, as
    `test_registers_after_reset` does in simulation.
 2. Pins: the four-lane toggle program of `test_four_lanes_start_together`, every output pin from
    every lane, checked by the RP2350.

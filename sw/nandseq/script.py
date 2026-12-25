@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""Images: a whole experiment as the words of BUF (v2 draft, docs/isa.md 14).
+"""Images: a whole experiment as the words of BUF (v2, docs/isa.md 14).
 
 An Image is a script and its data. Each method below adds one command, or the register writes that start a
 unit. A place in BUF is a label, a pair (label, offset), or an address; labels may come later. The host writes

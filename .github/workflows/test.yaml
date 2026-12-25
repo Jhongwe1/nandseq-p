@@ -129,10 +129,11 @@ jobs:
         run: |
           cd formal
           for f in fifo lane host_spi core v12 dp; do sby -f $f.sby; done
-      - name: Without BUF the chip is v1.2, and the core is v1.2's (Yosys, against the RTL of the tag)
+      - name: Without BUF the chip is v1.2, and the core is v1.2's, but for the number in ID (Yosys, against the RTL of the tag)
         run: |
           git fetch --depth=1 --no-tags origin tag v1.2-rc1
           formal/v12.sh
+          formal/core_v12_bugs.sh
       - name: upload proof logs
         if: failure()
         uses: actions/upload-artifact@v7

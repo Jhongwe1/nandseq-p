@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""The data plane (v2 draft, docs/isa.md 14) through the pins of the whole chip: SCRIPT, FEED, DRAIN, CHECK,
+"""The data plane (v2, docs/isa.md 14) through the pins of the whole chip: SCRIPT, FEED, DRAIN, CHECK,
 SNIFF, TRACE. Each test writes one image into BUF, says GO, and reads the results: what a user does.
 
 The last tests put them together: one image programs a NAND page, cuts the power on a chosen clock cycle,

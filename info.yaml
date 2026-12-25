@@ -3,7 +3,7 @@ project:
   title:        "NANDseq-P"      # Project title
   author:       "Chung-Wei Lan"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Programmable protocol and NAND sequencer, PIO-compatible (ISA v1.2: four lanes, storage extensions, SPI-loaded)"      # One line description of what your project does
+  description:  "Programmable protocol and NAND sequencer, PIO-compatible (ISA v2.0: storage extensions, and a data plane that runs a whole power-cut experiment by itself)"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     40000000       # Clock frequency in Hz (or 0 if not applicable)
 

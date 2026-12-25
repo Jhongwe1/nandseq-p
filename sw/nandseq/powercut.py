@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""The power-cut experiment as an image (v2 draft, docs/isa.md 14.4): program a NAND page, cut its power on a
+"""The power-cut experiment as an image (v2, docs/isa.md 14.4): program a NAND page, cut its power on a
 chosen clock cycle, power up, read the page back, count the wrong bits, go on to the next page and the next cut.
 
 The chip runs programs/onfi.pio on lane 0 and does all of it by itself after GO. The tests run the same image

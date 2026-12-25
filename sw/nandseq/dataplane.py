@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""Cycle-accurate model of the data plane (v2 draft, docs/isa.md 14.3 to 14.9), and of a chip that has it.
+"""Cycle-accurate model of the data plane (v2, docs/isa.md 14.3 to 14.9), and of a chip that has it.
 
 SCRIPT, FEED and DRAIN are coroutines in which one `yield` is one clock cycle. A unit yields what it wants on
 the clock edge at the end of the cycle: a word of BUF, a register write, a pop. It gets back that edge: whether

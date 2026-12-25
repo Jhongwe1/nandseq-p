@@ -62,7 +62,7 @@ MUTANTS = [
     ("CRC takes bits most significant first",
      "isa.crc32c_byte(self.crc_state, self.crc_byte) if self.crc_valid",
      "isa.crc32c_byte(self.crc_state, int(f'{self.crc_byte:08b}'[::-1], 2)) if self.crc_valid"),
-    # what the host reads, and chips with fewer lanes (v2 draft, 14.2)
+    # what the host reads, and chips with fewer lanes (v2, 14.2)
     ("FLEVEL has the two FIFOs the wrong way round", "(len(l.txf) << (8 * k)) | (len(l.rxf) << (8 * k + 4))",
      "(len(l.rxf) << (8 * k)) | (len(l.txf) << (8 * k + 4))"),
     ("a lane that is not there has room", "v = sum(0x01010100 << k", "v = sum(0x01000100 << k", 3),

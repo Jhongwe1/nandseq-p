@@ -392,7 +392,7 @@ def test_9_5_stalled_in_is_not_taken():
 # ------------------------------------------------------ reset values (10.1)
 def test_10_1_extension_registers_after_reset():
     c = Core()
-    assert c.bus_read(isa.REG_ID) == 0x4E530102
+    assert c.bus_read(isa.REG_ID) == 0x4E530200
     assert c.bus_read(isa.REG_TRIG_CTRL) == isa.RESET_TRIG_CTRL
     assert c.uo_lane == 0
     for r in (isa.REG_TS, isa.REG_NSCTRL, isa.REG_TRIG_DELAY, isa.REG_TRIG_WIDTH, isa.REG_MATCH_CTRL,

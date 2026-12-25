@@ -1,8 +1,9 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """The documents cannot drift from the code. The datasheet's demo frames (docs/info.md, "How to test") are
-what host.py builds for the clock in info.yaml. In docs/isa.md section 14 the example frames, the rules and
-their tests, the registers and the commands agree with the files they talk about."""
+what host.py builds for the clock in info.yaml. The ID in the documents is the one in the RTL. In docs/isa.md
+section 14 the example frames, the rules and their tests, the registers and the commands agree with the files
+they talk about."""
 import os
 import re
 import sys
@@ -51,7 +52,17 @@ def test_uart_demo_frames_match_host_py():
     assert f"{clock_hz() // 1_000_000} MHz" in section
 
 
-# ------------------------------------------------ docs/isa.md section 14, the data plane (v2 draft)
+def test_the_id_in_the_documents_is_the_one_in_the_rtl():
+    rtl = re.search(r"ID_VALUE = 32'h(4E53)_(\w{4});", read("src/nandseq_core.v"))
+    ours, v12 = "0x" + "".join(rtl.groups()), "0x4E530102"
+    assert int(ours, 16) == isa.ID_VALUE
+    for path in ("docs/isa.md", "docs/info.md", "docs/writeup.md"):
+        named = re.findall(r"`(0x4E53\w{4})`", read(path))
+        assert ours in named and set(named) <= {ours, v12}, path
+    assert f"ISA v{int(ours[-4:-2], 16)}.{int(ours[-2:], 16)}" in read("docs/isa.md").split("\n")[0]
+
+
+# ------------------------------------------------ docs/isa.md section 14, the data plane (v2)
 def data_plane():
     return read("docs/isa.md").split("\n## 14. ", 1)[1]
 

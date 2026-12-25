@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
-"""BUF (v2 draft): the rules B1-B9 of docs/isa.md 14.1, through the pins of the whole chip, on the RTL
+"""BUF (v2): the rules B1-B9 of docs/isa.md 14.1, through the pins of the whole chip, on the RTL
 and on the gate-level netlist, on a chip with two lanes or more. The SRAM is IHP's behavioural model
 (test/sram_model). A chip without BUF runs test_nobuf.py instead; test/port/ has the same rules under
 thousands of random frames.

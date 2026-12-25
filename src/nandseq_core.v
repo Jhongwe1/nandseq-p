@@ -58,7 +58,7 @@ module nandseq_core #(
                    REG_PAD_OEINV = 8'h82, REG_TS = 8'h83, REG_NSCTRL = 8'h84, REG_TRIG_CTRL = 8'h85,
                    REG_TRIG_DELAY = 8'h86, REG_TRIG_WIDTH = 8'h87, REG_MATCH_CTRL = 8'h88,
                    REG_CRC_CTRL = 8'h89, REG_CRC = 8'h8A, REG_LANE_DBG0 = 8'h90;
-  localparam [31:0] ID_VALUE = 32'h4E53_0102;
+  localparam [31:0] ID_VALUE = 32'h4E53_0200;
   localparam [2:0]  T_OFF = 3'd0, T_ARMED = 3'd1, T_DELAY = 3'd2, T_PULSE = 3'd3, T_DONE = 3'd4;
   localparam [3:0]  NLANES = LANES[3:0];
 

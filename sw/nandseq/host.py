@@ -9,7 +9,7 @@ from . import isa
 
 CMD_WRITE_IMEM, CMD_TXF_PUSH8, CMD_WRITE_REG, CMD_READ_STATUS = 0x01, 0x02, 0x03, 0x04
 CMD_TXF_PUSH32, CMD_RXF_POP32, CMD_READ_REG, CMD_FORCE = 0x05, 0x06, 0x07, 0x08
-CMD_BUF_WRITE, CMD_BUF_READ = 0x09, 0x0A         # v2 draft, docs/isa.md 14.1
+CMD_BUF_WRITE, CMD_BUF_READ = 0x09, 0x0A         # v2, docs/isa.md 14.1
 
 
 def write_imem(words, addr=0):

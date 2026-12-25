@@ -46,7 +46,8 @@ Reading one word takes three clock cycles inside the chip:
 ## If the SRAM turns out not to work
 
 The chip is still a complete v1.2. The programs stay in flip-flops, no lane needs BUF, and a host that
-never uses the data plane gets v1.2 on every clock cycle. That last sentence is proven, not tested.
+never uses the data plane gets v1.2 on every clock cycle, but for the number in the register `ID`, which says
+2.0. That last sentence is proven, not tested.
 
 ## What it costs
 
@@ -63,7 +64,7 @@ never uses the data plane gets v1.2 on every clock cycle. That last sentence is 
 | Does it follow the rules? | random SPI frames, cut off at random bits, with SCK at any phase of the clock: the chip's answer and the SRAM's content equal a small Python model of the rules |
 | Is there a test for every rule? | yes, through the chip's pins, on the RTL and on a gate-level netlist; a script compares the list of rules with the list of tests |
 | Would the tests notice a bug? | 22 bugs put into the RTL one at a time: all 22 are caught, and every test catches at least two |
-| Does it disturb v1.2? | two proofs, for every possible input: a chip built without BUF *is* v1.2; and in a chip with BUF, a host that does not use it cannot tell |
+| Does it disturb v1.2? | two proofs, for every possible input: a chip built without BUF *is* v1.2, but for the number in `ID`; and in a chip with BUF, a host that does not use it cannot tell |
 
 **What this does not show.** The SRAM in these tests is IHP's simulation model. Whether the real one keeps
 its data and meets its timing, only silicon can say.

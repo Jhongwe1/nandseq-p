@@ -11,7 +11,7 @@ Prints four tables, in µm² of standard cells:
      larger than the lane synthesized whole; the shares are what matter;
   3. two parts alone: one lane's port into the instruction memory (a 32-word, 16-bit read
      multiplexer) and a 32-bit counter like TS;
-  4. the units of the data plane (v2 draft, docs/isa.md 14), each alone, and all of it. The SRAM is a macro
+  4. the units of the data plane (v2, docs/isa.md 14), each alone, and all of it. The SRAM is a macro
      and not in any of these numbers.
 
 This is Yosys's generic `synth` and `abc` mapping, not the LibreLane flow that builds the GDS: the

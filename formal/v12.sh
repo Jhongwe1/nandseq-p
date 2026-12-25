@@ -1,8 +1,9 @@
 #!/bin/bash
-# P7, first half: a chip built without BUF (BUF_AW = 0) is v1.2, for every input sequence.
+# P7, first half: a chip built without BUF (BUF_AW = 0) is v1.2, for every input sequence, but for the number that it
+# reads in ID: 2.0 (docs/isa.md 10.1).
 #
 # The reference is the RTL frozen at tag v1.2-rc1. core_v12.sh comes first: the lanes and the FIFOs are the
-# tag's files, byte for byte, and the core is proven equal to the tag's. Then everything around the core
+# tag's files, byte for byte, and the core is proven equal to the tag's with that number in it. Then everything around the core
 # (project.v, the host port, the data plane) is proven equivalent by Yosys. The core is cut out for that,
 # its pins turned into ports: whatever it answers, both chips send it the same. (irq_flags and rx_heads are
 # two outputs of the core that the tag does not have; without BUF nothing listens to them.)

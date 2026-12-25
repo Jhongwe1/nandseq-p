@@ -1,10 +1,10 @@
-# NANDseq-P ISA v1.2
+# NANDseq-P ISA v2.0
 
-Status: v1.2, four lanes and the storage extensions. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
+Status: v2.0. Sections 1 to 13 are v1.2: four lanes and the storage extensions. Section 14 is what v2 adds, the data
+plane. This page is the contract. The assembler (`sw/nandseq/asm.py`), the model
 (`sw/nandseq/iss.py`) and the RTL (`src/`) all implement this page, and the differential test checks
 that the model and the RTL agree on every register, pin and FIFO entry of every lane, every clock cycle.
 Version 0 (the spike) is kept in [isa-v0.md](isa-v0.md) for history.
-Section 14, the data plane, is the draft of version 2; v1.2 is everything before it.
 
 Scope of v1.2: four lanes that share one 32-word instruction memory, the pins and eight IRQ flags, as
 the four state machines of one RP2040 PIO block do; the register map is PIO's. On top of PIO, the
@@ -524,7 +524,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 53 + 6*n* | SM*n*_ADDR | read only: the PC | 0 |
 | 54 + 6*n* | SM*n*_INSTR | read: the instruction that runs next (a forced instruction waiting for its edge, else the EXEC latch if full, else the word at the PC); write: a forced instruction (10.3) | |
 | 55 + 6*n* | SM*n*_PINCTRL | 31:29 SIDESET_COUNT; 28:26 SET_COUNT; 25:20 OUT_COUNT; 19:15 IN_BASE; 14:10 SIDESET_BASE; 9:5 SET_BASE; 4:0 OUT_BASE | `0x14000000` |
-| 0x80 | ID | read only: `0x4E530102` ("NS", ISA 1.2) | |
+| 0x80 | ID | read only: `0x4E530200` ("NS", ISA 2.0); v1.2 reads `0x4E530102` | |
 | 0x81 | NSDEBUG | sticky, write 1 to clear: 3:0 ILLEGAL; 11:8 FORCE_ERR | 0 |
 | 0x82 | PAD_OEINV | 7:0: invert the output enable of pins 0-7 (section 4) | 0 |
 | 0x83 | TS | read only: the timestamp (9.1) | 0 |
@@ -536,7 +536,7 @@ for a PIO register (for example from `pio_sm_config`) is written unchanged at PI
 | 0x89 | CRC_CTRL | 0 EN; 2:1 LANE; 3 OUT (9.5) | 0 |
 | 0x8A | CRC | the CRC-32C so far; a write sets it (9.5) | 0 |
 | 0x90 + 8*n* | lane *n* debug, read only | +0 X; +1 Y; +2 ISR; +3 OSR; +4 SHIFTCNT (5:0 ISR count, 13:8 OSR count); +5 STATE (4:0 delay, 8 stalled, 9 EXEC latch full, 31:16 EXEC latch); +6 divider counter | |
-| 0xB0 and above | the data plane | v2 draft (14.3); reads 0 on v1.2 | |
+| 0xB0 and above | the data plane | v2 (14.3); reads 0 on v1.2 | |
 
 Bits and indexes not listed read 0 and ignore writes. The reset values are PIO's. Writing a burst
 from SM*n*_CLKDIV onward reaches SM*n*_INSTR, which forces an instruction: write PINCTRL on its own,
@@ -614,9 +614,8 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   lanes use 49 % of the 8×4 tiles and meet timing at 40 MHz at all three corners; Metal3, the only
   horizontal routing layer, is already 80 % used in global routing, so the second bank stays out.
   Measurements are in the README's results table.
-- **D4** (open since v0): integer or 16.8 fractional divider. v1.1 is integer only; the FRAC field
-  exists and reads 0. Decide in v1.2 with the four-lane area. PIO programs do not encode the divider,
-  so either choice keeps compatibility.
+- **D4** (open from v0 to v2): integer or 16.8 fractional divider. Integer only (14.10); the FRAC field
+  exists and reads 0. PIO programs do not encode the divider, so either choice keeps compatibility.
 - **D5** (new): full lane reset on RESTART (10.2), and forced instructions only on a stopped lane
   (10.3). Both remove cases where the result would depend on what the lane was doing.
 - **D6** (new): one exact autopull refill rule (5.6), so the model and the RTL can be compared cycle
@@ -673,34 +672,34 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
   lane keeps the word in its own 16-bit register and runs it from there on the next edge, like the
   EXEC latch. The host cannot see the difference: an SPI frame takes far longer than one edge. The
   differential test, which writes on consecutive edges, checks the new rule.
-- **D17** (v2 draft, 2026-12-25): the host reaches BUF with two SPI commands, not with an address and a
+- **D17** (v2, 2026-12-25): the host reaches BUF with two SPI commands, not with an address and a
   data register. A register frame moves on to the next index after each word, so every word would cost a
   frame of its own: 6 bytes on the wire for 4 of data, where BUF_WRITE has 3 bytes of overhead for a whole page.
-- **D18** (v2 draft): a reset leaves BUF undefined (B8) instead of clearing it. The SRAM has no reset, and
+- **D18** (v2): a reset leaves BUF undefined (B8) instead of clearing it. The SRAM has no reset, and
   a circuit that walks through 1,024 words would only hide a host that reads what it never wrote.
-- **D19** (v2 draft): a chip without BUF does not know BUF's commands (B10). It is then v1.2 for every
-  input, which can be proven (P7) and needs no argument about corner cases. `DP_INFO` lets a host ask first.
-- **D20** (v2 draft): the SPI port promises a time, 3 clock cycles (B7), and not only a top speed for SCK.
+- **D19** (v2): a chip without BUF does not know BUF's commands (B10). It is then v1.2 for every input, but for the
+  number in `ID`, which can be proven (P7) and needs no argument about corner cases. `DP_INFO` lets a host ask first.
+- **D20** (v2): the SPI port promises a time, 3 clock cycles (B7), and not only a top speed for SCK.
   A test at clk/8 cannot tell 3 cycles from 4 in a simulation without delays, but on a board the fourth
   would use up all that is left for the pins and the host.
 
-- **D21** (v2 draft, 2026-12-25): experiments run from a list of eight commands (SCRIPT), not on a small
+- **D21** (v2, 2026-12-25): experiments run from a list of eight commands (SCRIPT), not on a small
   processor. A command is a register write, a wait, or a jump, so whoever can drive the chip from a host can
   write a script, and a host library can record one. It has no pipeline, no interrupts and no cache, so its
   cycles can be counted by hand (S8).
-- **D22** (v2 draft): the units write registers and pop FIFOs through the host port's own output flip-flops.
+- **D22** (v2): the units write registers and pop FIFOs through the host port's own output flip-flops.
   The core sees one bus, as in v1.2, and no path in it got longer. The other way, new inputs on the core,
-  would have cost the proof that the core is v1.2's.
-- **D23** (v2 draft): while a script runs the host is locked out (H2). Priorities alone would also keep the
+  would have cost the proof that the core is v1.2's, but for the number in `ID`.
+- **D23** (v2): while a script runs the host is locked out (H2). Priorities alone would also keep the
   units going, but every write of the host could still move something by a cycle, and "the same image takes
   the same cycles" would be a hope. Now it is a proof (P8).
-- **D24** (v2 draft): a word is never copied more than needed. FEED's one word register is also its
+- **D24** (v2): a word is never copied more than needed. FEED's one word register is also its
   generator's state, DRAIN's is also the expected word, and DRAIN works on a word while it still lies in the
   lane's FIFO. That saves about 100 flip-flops, and the price is F2's last sentence.
-- **D25** (v2 draft): the generator is xorshift32 (Marsaglia, 2003): 61 XOR gates for 32 new bits on every
+- **D25** (v2): the generator is xorshift32 (Marsaglia, 2003): 61 XOR gates for 32 new bits on every
   clock cycle, and all 2^32 - 1 words before one comes back. TRACE uses the same step. In a plain shift
   register two errors on neighboring pins, one cycle apart, cancel out; here an error spreads at once.
-- **D26** (v2 draft): STORE uses BUF on every third cycle only. Without the pause, FEED, DRAIN and STORE
+- **D26** (v2): STORE uses BUF on every third cycle only. Without the pause, FEED, DRAIN and STORE
   could fill every cycle, and the host would read an old word without knowing it. With it the wait has a
   bound (P9).
 
@@ -718,7 +717,7 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
    every output pin of that netlist comes straight from a flip-flop (section 4).
 4. `formal/`: properties proven by k-induction for every input sequence (prefetch, divider, FIFOs,
    quiet pins until set up, the SPI port, one power cut per arming), and `core_v12.sh`: the core is
-   still, cycle by cycle, the core of tag `v1.2-rc1`.
+   still, cycle by cycle, the core of tag `v1.2-rc1`, but for the number in `ID`.
 5. `test/mutation/`: known bugs put into the model one at a time; the differential test must catch
    every one. The data plane has its own list (14.11).
 6. ONFI NAND flash: `programs/onfi.pio` against a NAND model that checks every ONFI timing mode 0
@@ -729,10 +728,10 @@ delay and side-set. We kept PIO's 3-bit opcode and 5-bit delay/side-set field in
 If the model and the RTL disagree, the usual cause is a rule this page did not state clearly. The fix
 starts here.
 
-## 14. The data plane (v2 draft)
+## 14. The data plane (v2)
 
-*Draft, for review. Sections 1-13 are v1.2 and do not change. Everything here is built; 14.10 lists what is
-open and what was left out.*
+*Sections 1-13 are v1.2. v2 changes one thing there, the number in `ID` (10.1), and adds this section. 14.10
+lists what was left out.*
 
 An experiment on a storage device is a loop: write a page, cut the power on some clock cycle, power up, read
 the page back, count the wrong bits, move the cut, again. On v1.2 the host runs that loop through the SPI
@@ -761,7 +760,7 @@ What the data plane promises:
    except STOP, moves a single cycle (proven: `formal/`, P8). One condition: the lane programs do not read
    pins 16-18, because those are the host's own SPI pins.
 2. **Off is v1.2.** After reset every unit is off, and until the host uses one the chip is v1.2, on every
-   clock cycle (proven: P7).
+   clock cycle (proven: P7). One number is different on purpose: `ID` reads 2.0.
 3. **Nothing new is wired to the lanes.** The units do what a host can do: they write registers and pop RX
    words. They tell each other that something is done with the IRQ flags, as lanes do (D11).
 4. **A dead SRAM costs only the data plane.** There is no CMOS5L SRAM silicon yet, so the instruction
@@ -850,7 +849,7 @@ and the chip says how many there are.
   first word, which is where the mistake is. No lane that is there reads full and empty at once.
 - **L3. What is written to it does nothing**, to it or to any other lane: `TXFn`, `SMn_*`, a forced
   instruction, its bits in `CTRL`. No flag is set either. So a host that pushes without looking at TX full
-  can lose data without a sign (14.4).
+  can lose data without a sign (14.10).
 - **L4. The units that name a lane** keep what was written and read it back (`NSCTRL`, the lane in
   `CRC_CTRL`), and nothing comes of it: a lane that is not there never waits and never moves a byte. FEED and
   DRAIN wait for such a lane for ever, as its TX FIFO is always full and its RX FIFO always empty, so a WAIT
@@ -1042,13 +1041,12 @@ cycles, as a model does; a round that does not wait for the device is the same i
 - **H5. Reading registers** is promised at SCK = clk/8 and slower, as everywhere (B7). A faster host that
   reads a register of the data plane may get the value of the register before it.
 
-### 14.10 What is open, and what was left out
+### 14.10 What was left out
 
 | | |
 |---|---|
-| `ID` (0x80) | still reads 1.2. It changes once, to `0x4E530200`, when v2 is frozen. Until then `DP_INFO` tells what is there |
-| missing lanes | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. It stays so: TX full says it before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
-| FRAC, the fractional clock divider | may come later, in bits 15:8 of `SMn_CLKDIV`, where PIO has it. A program that sets the field today gets 0 |
+| a flag for a push to a missing lane | 10.4 promises that data loss is never silent, and L3 breaks it: a push to a lane that is not there is dropped without a flag. It stays so: TX full says it before the push, `DBG_CFGINFO` before that, and the flag would be a flip-flop for a lane that the chip was built without |
+| FRAC, the fractional clock divider | left out. It would change the lanes, and their files are v1.2's, byte for byte, so that all that was shown for v1.2 still counts. A program that sets the field (bits 15:8 of `SMn_CLKDIV`, as on PIO) gets the whole-number divider |
 | a table of delays (TSET) and injected errors (INJ) | left out. A script can change the delay field of an instruction, or a word of BUF, between two rounds |
 | a logic analyzer (REC) | left out. `TRACE` answers the question that matters here, whether two runs were the same |
 | Manchester coding (ENC) | left out: a lane program does it |
@@ -1094,12 +1092,12 @@ BUF and the missing lanes are older than the model, and have tables of their own
 | B7 | `test_buf_at_the_limits_of_spi` | yes, at the limits, with SCK at any phase of clk | |
 | B8 | `test_buf_after_a_reset`: BUF works again | no word is compared that was not written since the last reset | |
 | B9 | `test_buf_leaves_the_lanes_alone` | | |
-| B10 | `test_no_buf` | with `BUF_AW=0` | P7: such a chip is v1.2, for every input |
+| B10 | `test_no_buf` | with `BUF_AW=0` | P7: such a chip is v1.2, for every input, but for the number in `ID` |
 | L1 | `test_lanes_that_are_there_and_not` | the lanes (`test/lane/`) with `LANES=1` to 4: on every cycle the host reads a random index | |
 | L2 | `test_lanes_that_are_there_and_not` | the same | |
 | L3 | `test_lanes_that_are_there_and_not` | the same | |
 | L4 | `test_lanes_that_are_there_and_not` | the same | |
-| promise 2 | | | P7: until a host uses the data plane, the chip does what v1.2 does |
+| promise 2 | | | P7: until a host uses the data plane, the chip does what v1.2 does, but for the number in `ID` |
 
 All whole-chip tests run on a chip with three lanes too; the one that needs four is skipped there, and
 says why. `test_buf_random_frames` runs B2 to B6 together, on the netlist too. BUF's model for these is
