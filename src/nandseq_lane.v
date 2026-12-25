@@ -275,7 +275,7 @@ module nandseq_lane #(
   reg  [15:0] exec_val;
   reg  [31:0] main_pmask, main_pdata, main_dmask, main_dmask_data;
   reg  [31:0] data, mv, src;
-  reg  [31:0] shifted;
+  reg  [31:0] shifted, rot;
   reg  [5:0]  cnt_sum;
   reg  [6:0]  sum7;
   reg         cond, bitv, pol;
@@ -300,7 +300,7 @@ module nandseq_lane #(
     stall = 1'b0; illegal = 1'b0; jump = 1'b0; jump_to = 5'd0;
     is_exec = 1'b0; exec_val = 16'd0;
     main_pmask = 32'd0; main_pdata = 32'd0; main_dmask = 32'd0; main_dmask_data = 32'd0;
-    data = 32'd0; mv = 32'd0; src = 32'd0; shifted = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
+    data = 32'd0; mv = 32'd0; src = 32'd0; shifted = 32'd0; rot = 32'd0; cnt_sum = 6'd0; sum7 = 7'd0;
     cond = 1'b0; bitv = 1'b0; pol = 1'b0; ii = 3'd0; fd = 6'd0;
     pop_r = 1'b0; push_r = 1'b0; push_data = 32'd0; iset = 8'd0; iclr = 8'd0;
     wait_dec = 1'b0; tap_in_r = 1'b0; tap_out_r = 1'b0; tap_in = 1'b0; tap_out = 1'b0;
@@ -367,8 +367,8 @@ module nandseq_lane #(
           endcase
           data = src & low_mask(n);
           tap_in_r = (a == 3'd0);
-          if (in_right) shifted = (isr_q >> n) | (data << (6'd32 - n));
-          else          shifted = (isr_q << n) | data;
+          rot = rotr32(in_right ? (isr_q & ~low_mask(n)) | data : isr_q, in_right ? b : 5'd0 - b);
+          shifted = in_right ? rot : (rot & ~low_mask(n)) | data;
           sum7 = {1'b0, isr_cnt_q} + {1'b0, n};
           cnt_sum = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
           if (autopush && cnt_sum >= push_thresh) begin
@@ -392,12 +392,13 @@ module nandseq_lane #(
             stall = 1'b1;
             if (txf_empty) fd[FD_TXSTALL] = 1'b1;
           end else begin
+            rot = rotr32(osr_q, out_right ? b : 5'd0 - b);
             if (out_right) begin
               data  = osr_q & low_mask(n);
-              osr_n = osr_q >> n;
+              osr_n = rot & ~bitrev32(low_mask(n));
             end else begin
-              data  = osr_q >> (6'd32 - n);
-              osr_n = osr_q << n;
+              data  = rot & low_mask(n);
+              osr_n = rot & ~low_mask(n);
             end
             sum7 = {1'b0, osr_cnt_q} + {1'b0, n};
             osr_cnt_n = (sum7 > 7'd32) ? 6'd32 : sum7[5:0];
