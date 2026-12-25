@@ -5,8 +5,9 @@ happens, not written from memory at the end.
 
 ## Tools
 
-- **Claude Code** (Anthropic), model Claude Opus 5.5, running on the author's MacBook with access to
-  this repository, a terminal and the local simulators. No other AI tool was used.
+- **Claude Code** (Anthropic), model Claude Opus 5.5, and Claude Opus 5.6 from 2026-12-24, running on
+  the author's MacBook with access to this repository, a terminal, the local simulators and, from the
+  same day, an Ubuntu laptop of the author's for long runs. No other AI tool was used.
 - Non-AI tools: Icarus Verilog, Verilator, Yosys, cocotb, pytest, the Tiny Tapeout GitHub Actions
   flow (LibreLane, KLayout, Magic, Netgen), all from OSS CAD Suite or the Tiny Tapeout template.
 

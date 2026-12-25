@@ -19,8 +19,8 @@ watches a bus for a byte, and a CRC-32C engine. Raspberry Pi's own `uart_tx`, `u
 lanes, and `programs/onfi.pio` drives a NAND flash model that checks every ONFI timing mode 0
 parameter on every edge.
 
-The RTL is frozen for the competition at `v1.2-rc1`. From there it changes only to fix a bug, and
-each fix comes with a test that fails before it.
+The RTL of v1.2 is frozen at the tag `v1.2-rc1`. This branch is v2: it adds a data plane
+([docs/isa.md](docs/isa.md) section 14). The status and the numbers on this page are still those of v1.2.
 
 ## Quick start
 
@@ -86,7 +86,7 @@ source <oss-cad-suite>/environment
 (cd formal && for f in fifo lane host_spi core; do sby -f $f.sby; done)
 ```
 
-AI tools help with this project; [docs/ai-usage.md](docs/ai-usage.md) says how.
+I use Claude Code for this project; [docs/ai-usage.md](docs/ai-usage.md) says how.
 
 ---
 
