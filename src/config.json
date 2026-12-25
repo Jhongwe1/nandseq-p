@@ -25,12 +25,17 @@
   "CLOCK_PERIOD": 25,
 
   "//": "Hold slack margin - Increase them in case you are getting hold violations.",
-  "//": "NANDseq-P: with 0.1 / 0.05 the fast corner missed hold by 0.24 ns after routing: clock skew",
-  "//": "that the estimate after global routing put 0.29 ns too low. Only the repair after global",
-  "//": "routing gets more margin. Raising both (0.2 / 0.4) added 6,900 delay buffers, congested Metal3",
-  "//": "and made detailed routing fail.",
+  "//": "NANDseq-P: these come on top of what pnr.sdc asks for: 0.05 ns more than sign-off on the paths",
+  "//": "that can fail. Routing took up to 0.15 ns off the estimate after global routing (three layouts,",
+  "//": "2,800 registers), so that is what the last repair has to leave.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.3,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+
+  "//": "NANDseq-P: LibreLane's own constraints, but a register that only holds its own value does not",
+  "//": "get a delay cell for the clock's jitter. librelane_plugin_hold.py has the reasons, writes the list",
+  "//": "of all other registers, and checks every path of the finished layout.",
+  "PNR_SDC_FILE": "dir::pnr.sdc",
+  "SIGNOFF_SDC_FILE": "dir::signoff.sdc",
 
   "//": "NANDseq-P: wire RC for the estimates during placement and routing. The IHP sg13cmos5l PDK",
   "//": "leaves LAYERS_RC empty, so the flow takes wire capacitance from the tech LEF, about half of",
@@ -85,7 +90,10 @@
     "substituting_steps": {
       "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
       "OpenROAD.IRDropReport": "Project.IRDropReport",
-      "-OpenROAD.DetailedRouting": "Project.BridgeGuides"
+      "-OpenROAD.ResizerTimingPostCTS": "Project.HoldList",
+      "-OpenROAD.ResizerTimingPostGRT": "Project.HoldList",
+      "-OpenROAD.DetailedRouting": "Project.BridgeGuides",
+      "+OpenROAD.STAPostPNR": "Project.HoldCheck"
     }
   },
 
