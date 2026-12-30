@@ -1,0 +1,1 @@
+{"decoder": "wiegand", "wires": {"d0": 0, "d1": 1}, "options": {"active": "low", "bitwidth_ms": 4}, "clock_hz": 200000}

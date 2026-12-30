@@ -1,0 +1,108 @@
+raw	Startbit: 1
+raw	Raw data: 3E
+raw	Raw data: 4C
+raw	Startbit: 1
+raw	Raw data: 19
+raw	Raw data: C3
+raw	Startbit: 1
+raw	Reply: 9D
+raw	Startbit: 1
+raw	Raw data: 9E
+raw	Raw data: 1A
+raw	Startbit: 1
+raw	Raw data: B1
+raw	Raw data: 6F
+raw	Startbit: 1
+raw	Raw data: 5A
+raw	Raw data: BA
+raw	Startbit: 1
+raw	Raw data: 57
+raw	Raw data: 66
+raw	Startbit: 1
+raw	Raw data: 31
+raw	Raw data: E2
+raw	Startbit: 1
+raw	Raw data: 8C
+raw	Raw data: F6
+raw	Startbit: 1
+raw	Raw data: 97
+raw	Raw data: 59
+raw	Startbit: 1
+raw	Raw data: BD
+raw	Raw data: 00
+raw	Startbit: 1
+raw	Raw data: 0B
+raw	Raw data: A5
+raw	Startbit: 1
+raw	Reply: 28
+raw	Startbit: 1
+raw	Raw data: 98
+raw	Raw data: E3
+raw	Startbit: 1
+raw	Raw data: 9C
+raw	Raw data: A5
+raw	Startbit: 1
+raw	Raw data: 79
+raw	Raw data: BF
+raw	Startbit: 1
+raw	Reply: 70
+raw	Startbit: 1
+raw	Raw data: A3
+raw	Raw data: 25
+raw	Startbit: 1
+raw	Raw data: 93
+raw	Raw data: 4C
+raw	Startbit: 1
+raw	Raw data: 83
+raw	Raw data: 21
+raw	Startbit: 1
+raw	Raw data: 30
+raw	Raw data: DA
+raw	Startbit: 1
+raw	Raw data: 41
+raw	Raw data: 1D
+raw	Startbit: 1
+raw	Raw data: 7B
+raw	Raw data: 21
+raw	Startbit: 1
+raw	Raw data: A5
+raw	Raw data: 0D
+raw	Startbit: 1
+raw	Raw data: 93
+raw	Raw data: 94
+raw	Startbit: 1
+raw	Reply: FF
+raw	Startbit: 1
+raw	Raw data: 13
+raw	Raw data: C4
+raw	Startbit: 1
+raw	Reply: 2F
+raw	Startbit: 1
+raw	Raw data: C1
+raw	Raw data: 5B
+raw	Startbit: 1
+raw	Raw data: 33
+raw	Raw data: B2
+raw	Startbit: 1
+raw	Reply: 8C
+raw	Startbit: 1
+raw	Raw data: 4F
+raw	Raw data: 6C
+raw	Startbit: 1
+raw	Raw data: 7E
+raw	Raw data: 26
+raw	Startbit: 1
+raw	Raw data: 83
+raw	Raw data: EA
+raw	Startbit: 1
+raw	Raw data: 0B
+raw	Raw data: EA
+raw	Startbit: 1
+raw	Raw data: 82
+raw	Raw data: 0A
+raw	Startbit: 1
+raw	Raw data: B5
+raw	Raw data: 1C
+raw	Startbit: 1
+raw	Raw data: 93
+raw	Raw data: 50

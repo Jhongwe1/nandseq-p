@@ -1,0 +1,78 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; IEEE 488.1, the parallel instrument bus (GPIB, HP-IB). The chip is the system controller and the talker.
+;
+; A message is one addressed transfer. The host pushes its fields, one FIFO entry each (push8), and nothing else:
+;   talk address, listen address, secondary address (5 bits each, 0-30), then DATA_BYTES data bytes.
+; On the bus it becomes
+;   ATN true    3F (UNL: nobody listens), 40 + talk address, 20 + listen address, 60 + secondary address
+;   ATN false   the data bytes, with EOI true during the last one (END)
+; and every byte waits for all listeners, with the three-wire handshake of DAV, NRFD and NDAC.
+;
+; Lane 0 (`talk`) is the controller and the talker: which byte is on the lines, and what it is. Lane 1 (`handshake`)
+; clears the bus once, and then is the source handshake: it tells the listeners when a byte is valid. For every
+; byte lane 0 sets IRQ flag 0, and `irq wait` holds it there until lane 1 clears the flag, when all have the byte.
+;
+; Negative logic: a low line is true. DIO1-8 are open collector: their level stays 0 and a direction of 1 pulls the
+; line low, so `out pindirs` puts a byte on the bus as it is.
+;
+; Pins      DIO1-8 = 0-7; DAV, ATN, EOI, IFC, REN = 8-12; NRFD, NDAC = 19, 20 (inputs)
+; Lane 0    OUT 0-7; SET 5-7 (DIO6-8, the group code of an address); side-set 9-10; shift right, autopull at 5:
+;           an address is the low 5 bits of its FIFO entry, a data byte the low 8
+; Lane 1    SET 11-12; side-set 8
+;
+; Times, with a tick of 11 clock cycles, 275 ns at 40 MHz, and what the standard asks for:
+;   the byte and EOI are on the lines before DAV    8 ticks or more, 2.2 us    T1 >= 2 us (open collector)
+;   ATN is true before the first UNL                8 ticks or more, 2.2 us    T7 + T9 >= 0.5 + 1.5 us
+;   IFC is true, and REN false until then           514 ticks, 141 us          T8 > 100 us
+;   EOI is false before ATN becomes true            1 tick                     both true would be a parallel poll
+
+.pio_version 1                              ; for `mov pindirs`
+.define NRFD 19
+.define NDAC 20
+
+.program talk
+.define public DATA_BYTES 4                 ; 2-33
+.side_set 2                                 ; bit 0 ATN, bit 1 EOI; 1 is high, false
+
+.wrap_target
+    pull ifempty block      side 0b10 [7]   ; ATN true: the controller is active, and waits for a message
+    mov pindirs, ~null      side 0b10
+    set pindirs, 0b001      side 0b10 [3]   ; UNL
+    irq wait 0              side 0b10
+    out pindirs, 5          side 0b10
+    set pindirs, 0b010      side 0b10 [3]   ; talk address
+    irq wait 0              side 0b10
+    out pindirs, 5          side 0b10
+    set pindirs, 0b001      side 0b10 [3]   ; listen address
+    irq wait 0              side 0b10
+    out pindirs, 5          side 0b10
+    set pindirs, 0b011      side 0b10 [3]   ; secondary address
+    irq wait 0              side 0b10
+    set x, (DATA_BYTES - 2) side 0b11       ; ATN false: the controller stands by, the talker is active
+data:
+    out pindirs, 8          side 0b11 [3]
+    irq wait 0              side 0b11
+    jmp x--, data           side 0b11
+    out pindirs, 8          side 0b01 [3]   ; the last byte: EOI true
+    irq wait 0              side 0b01
+    mov pindirs, null       side 0b11       ; let go of DIO and EOI
+.wrap
+
+.program handshake
+.side_set 1                                 ; DAV; 1 is high, false
+.mov_status irq set 0
+    set pins, 0b10          side 1          ; IFC true (bit 0), REN false (bit 1)
+    set x, 31               side 1
+pulse:
+    jmp x--, pulse          side 1 [15]
+    set pins, 0b01          side 1          ; IFC false, REN true
+.wrap_target
+idle:
+    mov y, status           side 1          ; all ones while flag 0 is set
+    jmp !y, idle            side 1
+    wait 1 gpio NRFD        side 1          ; every listener is ready
+    wait 1 gpio NDAC        side 0          ; DAV true, until every listener has the byte
+    irq clear 0             side 1
+.wrap

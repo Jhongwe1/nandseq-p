@@ -1,0 +1,1 @@
+{"decoder": "aud", "options": {}, "clock_hz": 40000000, "wires": {"audck": 12, "naudsync": 13, "audata0": 8, "audata1": 9, "audata2": 10, "audata3": 11}}

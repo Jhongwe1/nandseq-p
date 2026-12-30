@@ -1,0 +1,18 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Step/direction, heard. At each rising edge of STEP the lane takes the level of DIR, as a stepper motor
+; driver does. The host gets one bit for each step, 32 steps to a word, the first step lowest: the same
+; words that stepper_motor.pio was given.
+;
+; Pins: IN 0 = DIR, IN 1 = STEP. Shift right, autopush at 32. At divider 1 the lane reads DIR one clock
+; cycle after it has seen STEP high. That is soon enough: a sender keeps DIR steady for at least 200 ns
+; (A4988) or 650 ns (DRV8825) after STEP rises.
+
+.program listen
+
+.wrap_target
+    wait 0 pin 1                ; STEP is low
+    wait 1 pin 1                ; STEP rises: one step,
+    in pins, 1                  ; the way DIR says
+.wrap

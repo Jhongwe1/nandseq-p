@@ -1,0 +1,1 @@
+{"decoder": "usb_signalling", "wires": {"dp": 0, "dm": 1}, "options": {"signalling": "low-speed"}, "clock_hz": 18000000}

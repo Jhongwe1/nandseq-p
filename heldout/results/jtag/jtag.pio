@@ -1,0 +1,63 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; JTAG (IEEE 1149.1) controller on one lane. It resets the TAP controller of the device, then shifts bits
+; into its instruction register (IR) or a data register (DR) while the old contents come back.
+;
+; The host sends each scan in TX FIFO entries of 8 bits, lowest bit first:
+;   header   bit 0      1: scan the IR, 0: a DR
+;            bits 6:1   how many bits to shift, minus 1 (1 to 64 bits)
+;            bit 7      1: the scan ends after them, 0: it rests in Pause until the next header
+;   data     the bits for TDI; the unused bits of the last entry are dropped
+; After a scan that rests in Pause, bit 0 of the next header says how it goes on:
+;            1: it ends (no data follow), 0: it shifts more bits, as many as this header says
+; For each header with data the host gets the bits from TDO, first one lowest: one RX word per full 32 bits,
+; then a word with the rest in its top bits (it comes even if there is no rest).
+;
+; Pins: side-set 0 TCK, 1 TMS; out 0 TDI; in 0 TDO. Shift right both ways, autopull at 8, autopush at 32.
+;
+; Timing, in ticks: TCK is high for 2 and low for 2 or more. TMS and TDI change only while TCK is low, 2 or
+; more before it rises. TDO is read as TCK rises, and the synchronizer makes that the level of 2 clock
+; cycles earlier: with a divider of 2 the device has 2 cycles to change TDO after TCK falls. While the
+; lane waits for the host, TCK rests at 0.
+;
+; "-> State" below is the state that the TAP controller enters as TCK rises.
+
+.program jtag
+.side_set 2                         ; bit 0 TCK, bit 1 TMS
+
+    pull block            side 0     ; nothing moves before the first header
+    set x, 4              side 2 [1]
+reset:                               ; five clocks with TMS = 1:
+    nop                   side 3 [1] ; -> Test-Logic-Reset, from any state
+    jmp x--, reset        side 2 [1] ; leaves X = 0xFFFFFFFF
+rest:                                ; X = 0: a scan is open
+    nop                   side 0 [1]
+    nop                   side 1 [1] ; -> Run-Test/Idle, or Pause if a scan is open
+    pull block            side 0     ; the next header, unless autopull has fetched it
+    out y, 1              side 2 [1]
+    jmp !x, open          side 3 [1] ; -> Select-DR-Scan, or Exit2 if a scan is open
+    jmp !y, capture       side 2 [1]
+    nop                   side 3 [1] ; -> Select-IR-Scan
+capture:
+    nop                   side 0 [1]
+    nop                   side 1 [1] ; -> Capture
+shift:
+    out y, 6              side 0 [1] ; Y = bits - 1
+    out x, 1              side 1     ; -> Shift. X = 0: the scan stays open after these bits
+.wrap_target
+    jmp y--, bit          side 1
+    out pins, 1           side 2 [1] ; the last bit goes with TMS = 1
+    in pins, 1            side 3 [1] ; -> Exit1
+    push block            side 2
+    jmp !x, rest          side 2 [1]
+update:
+    jmp rest              side 3 [1] ; -> Update
+open:
+    jmp !y, shift         side 2     ; more bits
+    mov x, y              side 2     ; the end: no scan is open
+    jmp update            side 2
+bit:
+    out pins, 1           side 0 [1] ; TCK falls: TDI changes, and the device changes TDO
+    in pins, 1            side 1     ; TCK rises: the device takes TDI, the lane takes TDO. -> Shift
+.wrap

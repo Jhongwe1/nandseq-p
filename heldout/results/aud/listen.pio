@@ -1,0 +1,41 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: hears an AUD branch trace (see aud.pio) and gives the host one 32-bit word per branch, the
+; whole address, although most branches send only its low nibbles.
+;
+; ISR keeps the address before. Each nibble that arrives goes in at its top and pushes an old one out at the bottom.
+; When AUDSYNC goes high after n nibbles, the 8 - n old ones that stay are below them, so ISR turns right by
+; another 8 - n nibbles: then all 8 are in their places.
+;
+; It looks at AUDSYNC and AUDATA while AUDCK is low, where they hold still. That takes 5 cycles per AUDCK period, so
+; AUDCK can be up to a fifth of the chip's clock: 8 MHz at 40 MHz. An SH7058 is faster, 10 to 20 MHz. After an
+; address it needs up to 20 cycles before the next one; aud.pio always leaves more. It does not look at the command
+; 10xx, so an address that the next branch cuts short (the manual, figure 20.3) would come out wrong. aud.pio never
+; does that.
+;
+; Pins: in 0-3 = AUDATA0-3, in 4 = AUDCK; jmp pin = AUDSYNC. Shift right, no autopush. Start at `ready`.
+
+.program aud_listen
+
+turn:
+    in isr, 4
+over:
+    jmp x--, turn            ; X = the old nibbles that stay
+    mov y, isr
+    push block               ; this clears ISR
+    mov isr, y
+public ready:
+    set x, 8
+idle:
+    wait 1 pin 4
+    wait 0 pin 4
+    jmp pin, idle            ; AUDSYNC is high: no address
+.wrap_target
+    in pins, 4
+    jmp x--, clock           ; one old nibble less; X is 1 or more here, and the jump goes to the next line
+clock:
+    wait 1 pin 4
+    wait 0 pin 4
+    jmp pin, over            ; AUDSYNC is high again: that was the last nibble
+.wrap

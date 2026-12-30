@@ -1,0 +1,33 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DALI, the other direction: hears every frame on a line, the controller's and the lamps', on one lane.
+; dali.pio says what a frame is.
+;
+; Each frame gives one word in the RX FIFO: its bits, the start bit first. So 1xxxxh is a controller's frame, and
+; 1xxh is a lamp's answer. A word of another length is not a DALI frame: the host drops it.
+;
+; Every bit has an edge in its middle, and the program counts from there: an error of the clock never adds up.
+;
+; Pins: IN pin 0 = JMP pin = the DALI line. Te = 8 ticks, as in dali.pio.
+
+.program dali_rx
+.in 1 left
+
+.wrap_target
+    wait 0 pin 0                    ; the start bit is a 1: low ...
+rise:
+    wait 1 pin 0                    ; ... with a rising edge in the middle
+middle:
+    in pins, 1          [8]         ; the second half of a bit has the bit's level
+    jmp pin high                    ; 1.3 to 1.6 Te after the edge: the first half of the next bit
+    jmp rise                        ; low: a 1
+high:
+    set x, 7                        ; high: a 0, if the line falls within 2 Te
+fall:
+    jmp pin same
+    jmp middle                      ; it fell
+same:
+    jmp x-- fall
+    push                            ; it did not: those are the stop bits
+.wrap

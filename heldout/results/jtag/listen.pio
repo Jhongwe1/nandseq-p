@@ -1,0 +1,67 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Hears the four JTAG wires, on two lanes: `tck` tells `tap` when TCK rises, and `tap` follows the TAP
+; controller. Where it stands in the program is the state that the controller is in.
+;
+; `tap` hands the host one half-byte for each clock that decides something, first one lowest:
+;   bit 0 TDI, bit 1 TDO, bit 2 TMS, bit 3 TCK, which is 1 then: a half-byte of 0 is an unused one
+; For each scan these clocks are
+;   1        TMS = 1: the scan is of the IR, 0: of a DR
+;   1 a bit  TDI and TDO; TMS = 1: it was the last one
+;   1        TMS = 1: the scan ends, 0: it rests in Pause
+;   1        after Pause only, TMS = 1: the scan ends, 0: more bits follow
+; Each scan starts a new RX word, so the last word of a scan always has an unused half-byte.
+; A scan of no bits (Capture straight to Exit1) is not followed.
+;
+; Pins, both lanes: in 0 TDI, 1 TDO, 2 TMS, 3 TCK; jmp pin TMS. Shift right, autopush at 32, divider 1. TCK
+; must stay high for 5 clock cycles or more, and the host must keep up: a word comes every 8 bits.
+
+.program tck
+.wrap_target
+    wait 0 pin 3
+    wait 1 pin 3
+    irq set 0
+.wrap
+
+.program tap
+reset:                      ; Test-Logic-Reset
+    mov isr, null           ; the clock that Select-DR-Scan took did not begin a scan
+    wait 1 irq 0
+    jmp pin, reset
+.wrap_target
+public idle:                ; Run-Test/Idle or Update: the same ways lead on
+    wait 1 irq 0
+    jmp pin, select_dr
+    jmp idle
+select_dr:
+    wait 1 irq 0
+    in pins, 4              ; IR or DR
+    jmp pin, select_ir
+    jmp capture
+select_ir:
+    wait 1 irq 0
+    jmp pin, reset
+capture:
+    wait 1 irq 0
+shift:
+    wait 1 irq 0
+    in pins, 4              ; a bit
+    jmp pin, exit1
+    jmp shift
+exit1:
+    wait 1 irq 0
+    in pins, 4              ; ends or rests
+    jmp pin, update
+pause:
+    wait 1 irq 0
+    jmp pin, exit2
+    jmp pause
+exit2:
+    wait 1 irq 0
+    in pins, 4              ; ends or goes on
+    jmp pin, update
+    jmp shift
+update:
+    push block
+.wrap

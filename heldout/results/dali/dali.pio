@@ -1,0 +1,41 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DALI (IEC 62386, first published in IEC 60929): the controller's side, on one lane. Sends 16-bit forward frames.
+;
+; The line idles high. A frame is a start bit, 16 data bits, most significant first, and two stop bits. Each bit
+; lasts 2 Te, Te = 1/2400 s: a 1 is low, then high; a 0 is high, then low. The start bit is a 1; the stop bits are
+; just a high line. Then the line must settle, and a lamp may answer on it.
+;
+; The host pushes two bytes a frame, the address byte and the command (TXF_PUSH8). The rest is made here.
+;
+; Pins: OUT pin 0 = JMP pin = the DALI line, one of uio[0-7], with a pull-up. Open drain: the pin's level stays 0;
+; direction 1 pulls the line low, 0 lets it go.
+; Te = 8 ticks: clock divider = clock / 19200 (2083 at 40 MHz: 0.016 % fast).
+
+.program dali_tx
+.pio_version 1                      ; for MOV PINDIRS
+.out 1 left auto 8
+
+.wrap_target
+    pull block                      ; wait for a frame, the line high. With autopull a PULL only waits
+    set y, 15                       ; 16 bits after the start bit
+    mov pindirs, ~null  [7]         ; start bit: low for a Te ...
+    mov pindirs, null   [6]         ; ... then high for a Te: 7 ticks, and 1 for the OUT
+bit:
+    out x, 1
+    mov pindirs, x      [7]         ; first half of the bit: low for a 1, high for a 0
+    mov pindirs, ~x     [5]         ; second half, the opposite: 6 ticks, and 2 for the JMP and the OUT (or SET)
+    jmp y-- bit
+public settle:
+    set y, 1
+    mov pindirs, null               ; stop bits. From here to the next start bit: 263 ticks = 32.9 Te = 13.7 ms
+half:
+    set x, 31
+quiet:
+    jmp pin high                    ; look at the line twice in a Te
+    jmp settle                      ; low: a lamp answers. The wait starts again
+high:
+    jmp x-- quiet       [2]
+    jmp y-- half
+.wrap

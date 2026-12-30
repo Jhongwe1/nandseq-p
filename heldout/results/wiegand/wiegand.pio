@@ -1,0 +1,42 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Wiegand, sending side: the wires between a card reader and an access control panel. One lane.
+;
+; Two wires, DATA0 and DATA1. Both rest high, held by the panel's pull-up resistors. A 0 is a short low pulse
+; on DATA0, a 1 is a short low pulse on DATA1. There is no clock, and nothing marks the end of a message: the
+; panel takes a long silence for the end.
+;
+; The host writes one FIFO word per message: the message's bits, first bit in bit 31. All the rest is done here:
+; which wire, the length of a pulse, the distance between pulses, the silence after a message.
+;
+; Settings: one tick = 25 us (CLKDIV 25 with a 1 MHz clock, 1000 with 40 MHz); SET pins = DATA0, DATA1, two pins of
+; uio[7:0]; shift left, no autopull, PULL_THRESH = the number of bits in a message (26 in the standard format).
+; Open drain: the level of both pins stays 0, as after reset, and the program only switches their direction
+; (1 pulls low, 0 lets go). So the wires also rest high before the program is loaded.
+;
+; Timing in ticks of 25 us, against the limits of the SIA's 26-bit standard:
+;   pulse     2 = 50 us      (20 to 100 us)
+;   interval 80 = 2 ms       (200 us to 20 ms), from the start of a pulse to the start of the next
+;   silence  2128 = 53.2 ms  (the standard names none; it must be longer than the longest interval, 20 ms)
+
+.program wiegand
+
+.wrap_target
+    pull block                  ; the next message; between messages the lane waits here, both wires high
+bitloop:
+    out x, 1                    ; its next bit
+    jmp !x send0
+    set pindirs, 0b10           ; a 1: DATA1 low ...
+    jmp rest                    ; ... for 2 ticks
+send0:
+    set pindirs, 0b01 [1]       ; a 0: DATA0 low for 2 ticks
+rest:
+    set pindirs, 0b00 [31]      ; both high for the other 78 ticks of this bit (the last 2 are `out` and `jmp !x`)
+    nop               [31]
+    jmp !osre bitloop [11]      ; until PULL_THRESH bits are sent
+    set y, 31
+silence:                        ; 32 x 64 ticks
+    nop               [31]
+    jmp y-- silence   [31]
+.wrap

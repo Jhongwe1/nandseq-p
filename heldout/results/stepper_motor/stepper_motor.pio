@@ -1,0 +1,25 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Step/direction, the two wires from a motion controller to a stepper motor driver. At each rising edge
+; of STEP the driver moves the motor one step; the level of DIR at that edge says which way.
+;
+; The host sends one bit for each step, its direction: 32 steps to a word, the first step lowest. The
+; rest is made here: the STEP pulse, and the time that DIR is steady before and after it. When no step
+; is left, the lane waits with STEP low and the motor stands still.
+;
+; Pins: OUT 0 = DIR, side-set 0 = STEP. Shift right, autopull at 32.
+;
+; A step takes 16 ticks, so the lane's clock divider sets the speed. In ticks, and what the DRV8825 driver
+; asks for (TI SLVSA73F, section 7.6):
+;   STEP high 8 (1.9 us), STEP low 8 (1.9 us), DIR steady 4 before STEP rises (0.65 us) and 12 after (0.65 us)
+; A tick of 250 ns, divider 10 at 40 MHz, meets all four at that driver's limit of 250,000 steps a second.
+
+.program stepper_motor
+.side_set 1
+
+.wrap_target
+    out pins, 1     side 0 [3]  ; DIR for the next step, while STEP is low. No step left: wait here
+    nop             side 1 [7]  ; STEP rises: the motor moves one step
+    nop             side 0 [3]  ; STEP falls, and DIR stays as it is for a while
+.wrap

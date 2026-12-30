@@ -1,0 +1,67 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The branch trace of Renesas' Advanced User Debugger (AUD), as in the SH7058 hardware manual, section 20.3.
+; One lane does all of it. The host sends one 32-bit word per branch, the address that the program branched to.
+;
+; On the wires, one AUDCK period each:
+;   idle      AUDSYNC 1, AUDATA 0011
+;   command   AUDSYNC 1, AUDATA 10xx: 1, 2, 4 or 8 nibbles follow (xx = 0, 1, 2, 3)
+;   address   AUDSYNC 0, one nibble of the address, the lowest first
+; Only the nibbles up to the highest one that has changed go out, so the lane has to compare each address with the
+; one before it. ISR keeps that one; it is 0 after a reset, as the manual asks.
+;
+; Every instruction lasts one tick, which is half an AUDCK period, and every way through the program has an even
+; number of them. So AUDCK never stops or stretches, not even while the lane compares or waits for the host.
+; AUDCK rises on the odd ticks. AUDATA and AUDSYNC change on the even ones, as it falls. With one tick per cycle of
+; a 40 MHz clock, in ns, with the manual's limits (tables 27.7 and 27.17):
+;   AUDCK period 50 (50 to 100), high for 50 % of it (40 to 60 %)
+;   AUDCK rises to AUDATA and AUDSYNC change 25 (0 to 40)
+;
+; Pins: out and set 0-3 = AUDATA0-3; side-set 0 = AUDCK, 1 = AUDSYNC. Shift right both ways, no autopull, no autopush.
+; Start at `idle`.
+
+.program aud
+.side_set 2
+.mov_status txfifo < 1
+
+.wrap_target
+wait_for_branch:
+    mov y, status            side 3     ; all ones while the TX FIFO is empty
+    jmp y--, wait_for_branch side 2
+    pull block               side 3     ; never stalls: a word is there
+    mov x, osr               side 2     ; X, OSR = the new address
+
+    in osr, 4                side 3     ; ISR = the old address with the new one's low 4 bits:
+    in isr, 28               side 2     ;   push them in at the top, then rotate them down to the bottom
+    mov y, isr               side 3
+    jmp x!=y, try_8          side 2     ; is that the new address? Then 4 bits are enough
+    set x, 0                 side 3     ; nibbles - 1
+    set pins, 0b1000         side 2
+    jmp address              side 3
+try_8:
+    in osr, 8                side 3
+    in isr, 24               side 2
+    mov y, isr               side 3
+    jmp x!=y, try_16         side 2
+    set x, 1                 side 3
+    set pins, 0b1001         side 2
+    jmp address              side 3
+try_16:
+    in osr, 16               side 3
+    in isr, 16               side 2
+    mov y, isr               side 3
+    jmp x!=y, all_32         side 2
+    set x, 3                 side 3
+    set pins, 0b1010         side 2
+    jmp address              side 3
+all_32:
+    mov isr, osr             side 3
+    set pins, 0b1011         side 2
+    set x, 7                 side 3
+address:
+    out pins, 4              side 0
+    jmp x--, address         side 1
+public idle:
+    set pins, 0b0011         side 2
+.wrap

@@ -1,0 +1,1 @@
+{"decoder": "stepper_motor", "wires": {"step": 9, "dir": 8}, "options": {}, "clock_hz": 40000000}

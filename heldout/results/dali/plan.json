@@ -1,0 +1,1 @@
+{"decoder": "dali", "wires": {"dali": 0}, "options": {"polarity": "active-low"}, "clock_hz": 192000}

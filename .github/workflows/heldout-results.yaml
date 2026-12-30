@@ -1,0 +1,35 @@
+name: heldout-results
+# The results of the held-out trial (heldout/results/README.md) once more. The table is what the published files say. Then
+# every protocol, in a job of its own: again.py judges it at the commit that it was judged at, with the RTL and the tools
+# of that commit, and compares the recording of the pins with the published one, and with the RTL that is submitted.
+on: [push, workflow_dispatch]
+jobs:
+  table:
+    runs-on: ubuntu-26.04
+    outputs:
+      protocols: ${{ steps.names.outputs.protocols }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The table is what the files say
+        run: python3 heldout/results/table.py --check
+      - id: names
+        run: echo "protocols=$(python3 heldout/results/table.py --names)" >> "$GITHUB_OUTPUT"
+  again:
+    needs: table
+    strategy:
+      fail-fast: false
+      matrix:
+        protocol: ${{ fromJSON(needs.table.outputs.protocols) }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install Icarus Verilog and sigrok-cli
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r test/requirements.txt
+      - name: Judge it again
+        run: python3 heldout/results/again.py ${{ matrix.protocol }}

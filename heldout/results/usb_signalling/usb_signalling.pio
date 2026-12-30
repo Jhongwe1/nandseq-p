@@ -1,0 +1,50 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; USB low-speed transmitter: 1.5 Mbit/s packets on D+ and D-, one lane. Section numbers are those of the
+; USB 2.0 specification.
+;
+; The host pushes the bytes of a packet after its SYNC (PID, fields, CRC), one byte per FIFO entry, first
+; byte first. The program does the rest: SYNC, NRZI, stuffed bits, end of packet, and the gap before the
+; next one. A packet ends where the bytes end: when a byte has gone out and the FIFO is empty. So the host
+; pushes the next packet only after this one, when the lane is back at `idle`.
+;
+; Pins: D+ is OUT, SET and IN pin 0, D- is pin 1. Both are bidirectional pins (uio), driven only during a
+; packet; between packets the device's pull-up on D- and the port's pull-down on D+ hold the idle state.
+; Shift right (USB sends bit 0 first), autopull at 8.
+;
+; Timing: one bit is 12 ticks, so 18 MHz with a clock divider of 1. The lines change at tick 0 of a bit:
+; every path from one `mov pins` to the next change takes a multiple of 12 ticks.
+
+.program usb_low_speed_tx
+.pio_version 0
+.out 2 right auto 8
+.set 2
+
+.define J   0b10                ; low speed: D- high is J, D+ high is K (7.1.7.1)
+.define SE0 0b00                ; both low
+
+.wrap_target
+    set pins, J          [11]   ; an end of packet ends with J for one bit (at the start: only loads the latches)
+    set pindirs, 0       [11]   ; let go of the bus; at least two bits of J between packets (7.1.18.1)
+public idle:
+    pull block                  ; wait for the first byte of a packet
+    set pindirs, 3              ; take the bus, still J
+    set x, 6
+sync:                           ; SYNC is 00000001 (7.1.10): seven times a 0...
+    mov pins, ~pins      [10]
+    jmp x--, sync
+    set y, 4             [9]    ; ...and a 1, which counts as the first of six (7.1.9)
+bit:
+    out x, 1
+    jmp !x, toggle
+    jmp y--, more        [1]    ; a 1 keeps the level (7.1.8); Y = how many more may follow it
+    nop                  [9]    ; the sixth 1 in a row: after its bit time comes a stuffed 0
+toggle:
+    mov pins, ~pins             ; a 0 changes the level: J to K, K to J
+    set y, 5
+more:
+    jmp !osre, bit       [7]    ; the byte has more bits, or the FIFO had another byte
+    nop                  [1]
+    set pins, SE0        [23]   ; end of packet: SE0 for two bits (7.1.7.4.1), then J at the top
+.wrap

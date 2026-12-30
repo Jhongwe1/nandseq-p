@@ -1,0 +1,37 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Wiegand, listening side: what an access control panel does with the wires of a card reader. One lane.
+; wiegand.pio explains the wires.
+;
+; The host gets one FIFO word per message of up to 31 bits: a 1 as a marker, then the message's bits, the last one
+; in bit 0. So the marker's position tells how many bits came (bit 26 for 26 bits). Nothing in this program knows
+; the length: only silence ends a message.
+;
+; Settings: IN_BASE = DATA0, IN_COUNT = 1 (PINS is DATA0 alone), JMP_PIN = DATA1; shift left, no autopush.
+; The host pushes one word before the start: the silence that ends a message, in polls of 4 ticks. It must be
+; longer than the longest interval between two pulses (20 ms). A poll must be shorter than the shortest
+; pulse (20 us), or a pulse could be missed.
+
+.program listen
+.pio_version 1                      ; for IN_COUNT and `wait jmppin`
+
+    pull block                  ; once: the silence, kept in OSR
+.wrap_target
+    set x, 1
+    mov isr, x                  ; the marker
+    mov y, ~null                ; no end before the first bit: 2^32 polls. After that, the host gets a marker alone
+poll:
+    mov x, pins                 ; the level of DATA0
+    jmp !x pulse                ; low: a 0
+    jmp pin quiet               ; DATA1 is high as well: no pulse
+pulse:
+    in x, 1                     ; while a pulse lasts, the level of DATA0 is the bit
+    wait 1 pin 0                ; the end of the pulse
+    wait 1 jmppin
+    mov y, osr                  ; the silence starts now
+    jmp poll
+quiet:
+    jmp y-- poll
+    push block                  ; long enough: the message is over
+.wrap

@@ -1,0 +1,43 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; EM4205/EM4305 RFID tags: hear the commands of a 125 kHz reader, as em4305.pio sends them, from the pin that drives
+; its coil. The other direction of em4305.pio, for the recording of its own run.
+;
+; One tick is half a period of the field, 4 us: CLKDIV = clock / 250 kHz. IN pin 0 and JMP_PIN are the coil's pin.
+;
+; A field stop resynchronizes: the next bit begins when the field comes back. 25 periods into a bit the field is
+; off for a "0" (its stop takes 18 to 41), and on for a "1", whose next bit begins 32 periods after it.
+; 17 1s in a row are the end of a command, because no command has more than 16: the field stays on. The next
+; field stop is then a first field stop.
+;
+; The host gets the bits of a command in bytes, first bit lowest: the "0" in front, the fields that the
+; sender's host sent, for commands with data the "0" that ends them, and 1s up to the last whole byte. So
+; Read Word comes in 3 bytes, Write Word in 9, the others in 8.
+
+.program listen
+.pio_version 0
+.in 1 right auto 8
+
+    mov osr, ~null                  ; the 1s
+.wrap_target
+idle:
+    mov isr, null                   ; forget the 1s that did not fill a byte
+stop:
+    jmp pin, stop                   ; while the field is on, one of two samples is high
+    jmp pin, stop
+    wait 1 pin 0                    ; the first field stop is over: the first bit begins, a "0"
+field_back:
+    set y, 16                       ; 16 1s can follow. After the 17th the command is over
+bit:                                ; tick 3 of a bit (2 after a first field stop)
+    nop                    [31]
+    nop                    [14]
+    jmp pin, field_on               ; tick 50, 25 periods: is the field on?
+    jmp pin, field_on
+    in null, 1                      ; "0"
+    wait 1 pin 0                    ; its stop is over: the next bit begins
+    jmp field_back
+field_on:
+    in osr, 1                       ; "1"
+    jmp y--, bit           [14]     ; the next bit begins 64 ticks after this one
+.wrap

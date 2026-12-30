@@ -1,0 +1,5202 @@
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 2
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: C3
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 18
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 17
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 5
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: EB
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 5A
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: C6
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 79
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: A2
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bitrate	Login password: AF1868A2
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 68
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 18
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: AF
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 35
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: F0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BC
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 3
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bitrate	Login password: 156A2D03
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 2D
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 6A
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 15
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 52
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: C0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 67
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 1E
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 10
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: B4
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 3A
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E2
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 5A
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 6
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 2E
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 6E
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: F0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 33
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 15
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: F6
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 7C
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 4F
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E2
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 15
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 5E
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 7A
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: F6
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 99
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 76
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: C5
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 68
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: A2
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 15
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: F3
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BD
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D7
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 72
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BD
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: A6
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bitrate	Login password: 1FB94AA6
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 4A
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B9
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 1F
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 9
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 74
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 86
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 67
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 27
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 47
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: AA
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BE
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: C8
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 9
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 7F
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 61
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 53
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: CD
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 1B
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 10
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 56
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: AF
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 10
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 61
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 24
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 47
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: EC
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 5
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BF
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 42
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 45
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 40
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 6
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: B0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 94
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: BB
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: C9
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 65
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: C5
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 55
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: B4
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 9F
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 62
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 91
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 12
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BF
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: BD
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: AA
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: F2
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 9C
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 75
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: E6
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: CC
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D2
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D7
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 58
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 54
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B2
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 99
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 8C
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 66
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 94
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 5D
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: E9
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 96
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bitrate	Login password: B0A15496
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 54
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: A1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 4
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+bitrate	Data rate: Unused
+address	Data: F2
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Encoder: Manchester
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: B
+bit_value	0
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bit_value	1
+bitrate	Delayed on: Delayed on - BP/8
+bit_value	0
+bit_value	1
+bitrate	Last default read word: 13
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 60
+bit_value	1
+bit_value	1
+bitrate	Read login: 1
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bitrate	Write login: 0
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bit_value	0
+bitrate	Disable: 0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+bitrate	Reader talk first: 1
+address	Data: 80
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bitrate	Pigeon mode: 0
+bit_value	0
+bitrate	Reserved
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 6D
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bitrate	Login password: 9582EF6D
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: EF
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 82
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 95
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 2C
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: DA
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: C9
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D3
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 48
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 14
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: CA
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: CF
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 96
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: BF
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: A2
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 9A
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 12
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 97
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 20
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: B
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 63
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: CF
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E5
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 68
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 51
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 8D
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bitrate	Login password: 262F758D
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 75
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 2F
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 26
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: E4
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 50
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 1E
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 83
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 19
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Login password: D8625F19
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 5F
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 62
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: D8
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E8
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 88
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: B8
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 11
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 53
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 81
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 16
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B4
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	Login password: 5ADD1B4
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: D1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: AD
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 5
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 9C
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: A2
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: F3
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 92
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Disable
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FF
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 69
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: A8
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: 95
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: FD
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 37
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 65
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 58
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 18
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	1
+opcode	Protect
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 91
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 3D
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 41
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 94
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 2
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 15
+bitrate	Write password: 758CB415
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: B4
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: 8C
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: 75
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Login
+bit_value	0
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+address	Data: D2
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bitrate	Login password: 57B4E2D2
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E2
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: B4
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+address	Data: 57
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+opcode	Column parity OK
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit
+first_field_stop	First field stop
+bit_value	0
+bit_value	0
+opcode	Write word
+bit_value	1
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Addr: 4
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+opcode	Zero bits
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	1
+bitrate	Data rate: RF/8
+address	Data: C1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Encoder: Bi-phase
+bit_value	1
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+address	Data: A
+bit_value	0
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bit_value	1
+bitrate	Delayed on: Delayed on - BP/8
+bit_value	0
+bit_value	1
+bitrate	Last default read word: 11
+bit_value	0
+bit_value	0
+opcode	Row parity OK
+bit_value	1
+address	Data: E8
+bit_value	1
+bit_value	1
+bitrate	Read login: 1
+bit_value	0
+bitrate	Zero bits
+bit_value	1
+bitrate	Write login: 1
+bit_value	0
+bitrate	Zero bits
+bit_value	0
+bit_value	0
+bitrate	Disable: 0
+bit_value	0
+opcode	Row parity OK
+bit_value	0
+bitrate	Reader talk first: 0
+address	Data: 20
+bit_value	0
+bitrate	Zero bits
+bit_value	1
+bitrate	Pigeon mode: 1
+bit_value	0
+bitrate	Reserved
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+opcode	Row parity OK
+bit_value	0
+opcode	Column parity OK
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+opcode	Stop bit
+write_mode_exit	Write mode exit

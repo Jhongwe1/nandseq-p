@@ -1,0 +1,61 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; USB low-speed receiver: hears packets on D+ and D- and gives the host their bytes, one lane.
+; Section numbers are those of the USB 2.0 specification.
+;
+; The host gets one RX FIFO entry per byte after SYNC (PID, fields, CRC), the byte in bits 31:24 and zeros
+; below, and the entry FFFFFFFFh at each end of packet. SYNC and stuffed bits are gone. A seventh 1 in a row
+; is not allowed in USB: the lane drops the rest of that packet, and the host sees that its CRC is wrong.
+;
+; In NRZI a change of level is a 0 and a bit time without a change is a 1. So the lane waits for a change,
+; but not longer than one bit time: that is a WAIT with a timeout (docs/isa.md 9.2; NSCTRL must turn it on
+; for this lane), with X as the budget. Every change also sets the bit clock right.
+;
+; Pins: D+ is IN pin 0 and the JMP pin, D- is IN pin 1; IN_COUNT = 2, so `mov x, pins` reads these two only.
+; Shift right, autopush at 8. One bit is 24 ticks.
+; J is D+ low and D- high, K the reverse, SE0 both low (7.1.7.1). Both J to K and J to SE0 pull D- low,
+; both K to J and K to SE0 pull D+ low: the middle of the next bit tells which it was.
+
+.program usb_low_speed_rx
+.pio_version 1
+.in 2 right auto 8
+
+.wrap_target
+idle:
+    jmp pin, start              ; D+ rises: K, the first bit of SYNC
+    jmp idle
+start:
+    set x, 4             [19]   ; sit out SYNC, to the middle of its last bit, the only 1 in it
+skip:
+    jmp x--, skip        [31]
+    set y, 5                    ; Y = how many more 1s may follow; that one counts (7.1.9)
+k:
+    set x, 19
+    wait 0 pin 0                ; D+ falls, or X runs out at the middle of the next bit
+    jmp x--, change
+    in x, 1                     ; no change: a 1 (X has just gone from 0 to all ones)
+    jmp y--, k
+broken:                         ; a seventh 1: wait for the end of packet
+    mov x, pins
+    jmp x--, broken
+end:                            ; SE0: end of packet
+    mov isr, ~null
+    push block
+.wrap
+change:
+    nop                  [6]    ; to the middle of the bit
+    mov x, pins
+    jmp !x, end
+    jmp !y, stuffed             ; the 0 after six 1s is a stuffed one: drop it
+    in null, 1
+stuffed:
+    set y, 6
+    jmp pin, k
+j:
+    set x, 19
+    wait 0 pin 1                ; the same for D-
+    jmp x--, change
+    in x, 1
+    jmp y--, j
+    jmp broken

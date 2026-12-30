@@ -1,0 +1,38 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: a monitor of the IEEE 488.1 bus. It hears what ieee488.pio sends, and hands the host the
+; same 7 bytes for a message: talk address, listen address, secondary address, 4 data bytes. The rest was framing,
+; and stays here: UNL, the group codes, ATN and EOI. It does not answer on NRFD and NDAC: whoever listened on
+; the recorded bus has done that.
+;
+; Pins      DIO1-8 = 0-7, DAV = 19, ATN = 20 (the JMP pin), EOI = 21, all inputs; IN from pin 0
+; To host   shift right, autopush at 32: two FIFO words for a message, first byte lowest. END pushes the second
+;           word, whose three bytes are in bits 31:8
+; Clock     a tick every clock cycle: 8 ticks after it saw DAV fall, or sooner, the lane waits for DAV to rise
+
+.pio_version 0
+.define DAV 19
+.define EOI 21
+
+.program listen
+    set y, 31                       ; the address that is none: UNL here, or UNT
+.wrap_target
+again:
+    wait 1 gpio DAV                 ; the last byte is over
+    wait 0 gpio DAV                 ; a byte is valid
+    mov osr, ~pins                  ; all pins at this moment, a low one as 1: DIO in bits 0-7
+    jmp pin data                    ; ATN false
+    out x, 5                        ; a command: only its address
+    jmp x!=y address
+    jmp again
+address:
+    in x, 8
+    jmp again
+data:
+    in osr, 8
+    out null, EOI
+    out x, 1
+    jmp !x again
+    push                            ; END
+.wrap

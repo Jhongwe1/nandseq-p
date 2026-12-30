@@ -1,0 +1,91 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; EM4205/EM4305 RFID tags: the commands that a 125 kHz reader sends by switching its field off and on.
+; From EM's datasheet 4205-4305-DS-01 (version 6.0, pages 8 to 11), not from another program.
+;
+; Two lanes, two programs:
+;   em4305   makes the commands on the pin FIELD: 1 = field on, 0 = off.
+;            One tick is one period of the field, 8 us: CLKDIV = clock / 125 kHz.
+;   coil     drives the coil on the pin COIL: 125 kHz while FIELD is 1, low while it is 0.
+;            One tick is half a period: CLKDIV = clock / 250 kHz.
+;
+;   first field stop   off 55
+;   bit "1"            on 32
+;   bit "0"            on 18, off 23
+;   a command          first field stop, "0", then the fields below, and the field stays on
+;
+;                 cc0 cc1 cc2  P
+;   Read Word      1   0   0   1   address
+;   Write Word     0   1   0   1   address  data
+;   Protect        1   1   0   0            data (the protection bits)
+;   Login          0   0   1   1            data (the password)
+;   Disable        1   0   1   0            data (all 1)
+;
+;   address: A0-A3, 0, 0, parity. data: four times 8 bits and their parity, 8 column parities, then a "0".
+;
+; The host sends the fields, parity included, first bit lowest, in bytes (push8). It rounds a command up to
+; whole bytes: Read Word is 11 bits in 2 bytes, Write Word 55 in 7, the others 48 in 6. The program finds
+; the length from the command. It makes everything else: the field stop, the "0" in front, the line code, the
+; "0" that ends the data, the time for the tag's answer, and the 125 kHz.
+;
+; em4305: OUT, SET and JMP_PIN are all FIELD. OUT shifts right, autopull at 8. Start at `on`.
+; coil: IN pin 0 is FIELD, OUT and SET are COIL.
+
+.program em4305
+.pio_version 0
+.set 1
+.out 1 right auto 8
+
+.wrap_target
+bit:                                ; tick of the bit
+    set pins, 1                     ;  0     field on: the next bit has begun
+    jmp y--, same                   ;  1     Y: bits left in this group
+    set y, 3                        ;  2     the data goes in groups of 4
+    jmp x--, send          [14]     ;  3-17  X: groups left
+    mov pins, ~isr         [22]     ; 18-40  no group left. After data: the last "0". After Read Word: on
+public on:
+    set pins, 1                     ; the tag works, then answers. The field stays on for 4 x 1026 ticks:
+answer:                             ;   Read Word takes longest, 73 and 53 bits of 64 at the slowest rate
+    set x, 31
+count:
+    jmp x--, count         [31]
+    jmp y--, answer                 ; Y is still 3; after a reset 0, and 1026 ticks are enough to power up
+
+    pull block                      ; a command: its first byte
+    mov isr, osr                    ; keep it, the next line uses up what it reads
+    out x, 3                        ; cc0 cc1 cc2, as a number from 1 to 5 in the order of the table above
+    mov osr, isr
+    set y, 11                       ; bits before the data: 11, command and address
+    jmp x--, not_0                  ; X - 1
+not_0:
+    jmp !x, stop                    ; Read Word: X = 0, no data
+    jmp x--, not_1                  ; X - 1
+not_1:
+    jmp !x, data                    ; Write Word
+    set y, 4                        ; the others have no address: 4 bits
+data:
+    set x, 11                       ; 44 bits of data: 11 groups of 4
+stop:
+    set pins, 0            [31]     ; first field stop, 55
+    mov isr, x             [22]     ; bit 0 of ISR: does data follow? (11 or 0)
+    set pins, 1            [17]     ; the "0" in front
+    set pins, 0            [21]
+    jmp bit
+
+same:
+    nop                    [15]     ;  2-17
+send:
+    out pins, 1            [12]     ; 18-30  "1": the field stays on. "0": it stops
+    jmp pin, bit                    ; 31     "1": 32 ticks
+    nop                    [8]      ; 32-40  "0": 18 on, 23 off
+.wrap
+
+.program coil
+.pio_version 0
+.out 1
+.set 1
+.wrap_target
+    mov pins, pins                  ; the first half of a period: high, if the field is on
+    set pins, 0                     ; the second half: low
+.wrap

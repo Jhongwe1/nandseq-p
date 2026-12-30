@@ -1,0 +1,1 @@
+{"decoder": "ieee488", "wires": {"dio1": 0, "dio2": 1, "dio3": 2, "dio4": 3, "dio5": 4, "dio6": 5, "dio7": 6, "dio8": 7, "dav": 8, "atn": 9, "eoi": 10, "ifc": 11, "ren": 12, "nrfd": 19, "ndac": 20, "srq": 21}, "options": {"delim": "none"}, "clock_hz": 40000000}
