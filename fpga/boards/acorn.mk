@@ -24,7 +24,14 @@ ifeq ($(NAND),1)
 SEED    := 1
 DIVIDE  := 44
 MHZ     := 36.37
-TOP     += $(wildcard nand/*.v)
+FLASH   := nand/nand.v
+ifdef WRONG_FLASH
+# make NAND=1 WRONG_FLASH=1 BUILD=build/wrong-flash ...: one cell of 16,777,216 is another one. The million power cuts have to notice
+FLASH   := nand/build/wrong.v
+$(FLASH): nand/nand.v
+	$(MAKE) -C nand build/wrong.v
+endif
+TOP     += $(FLASH)
 CHPARAM := chparam -set NAND_INSIDE 1 board;
 # No shift registers in LUTs, and no memories: the chip alone has none, so nobody here has seen what this nextpnr makes of them
 SYNTH   += -nosrl -nolutram

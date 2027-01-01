@@ -63,6 +63,10 @@ Written before the first board has run it.
 - **The questions and the answers** are the two files with the SHA-256 `d08576ecb8ca9dddcfb1b084790c48a9308bc42003a788977c48bed77e96f247` and
   `721f152ae70d63d041da72932ccfd2072cc6ed33ad68632f404b5c8f6b776084`. The computer next to the board gets the first one only.
 - **A board passes if** TRACE and all results of the three experiments are the ones in answers.txt: [judge.py](judge.py) says so.
+- **A wrong flash has to be noticed.** A second bitstream, `wrong-flash`, has the same chip and a flash with one mistake: a cell that is just at the limit has changed, too. That is one of
+  16,777,216 cells. The two short experiments cannot see it: among their bits is no such cell. Among the 4,224,000,000 bits of the million there are 244, so on a board that has
+  passed the million has to end with TRACE `029812e1`, and 151 of the 200 sums have to be lower by 244 in all: [answers-wrong-flash.txt](answers-wrong-flash.txt), SHA-256
+  `1c57d8242ec08226ca3d47958a902ffaba7bc0ee0dfde76b5fdbaa7a21e0ead1`, worked out in Python before. The two short ones have to stay as they are.
 - **The boards** are those that have passed the questions of acorn.md, and at least three.
 - **The first run counts.** If a character gets lost on the wire, [play.py](../play.py) asks the whole question again, and says how often. A wrong answer is never asked again. If somebody else
   uses the board or restarts it in the middle, the run begins again, and this page says so. A board that fails stays on this page.
@@ -79,7 +83,8 @@ Written before the first board has run it.
 source <oss-cad-suite>/environment      # Yosys and Verilator, the release of 2026-12-10
 cd fpga/nand
 make random                             # 200 flashes: half a minute with the build
-make run NAME=2000-cuts                 # the chip, this flash and the model in C. Ten seconds after the build
+make run NAME=2000-cuts                 # the chip, this flash and the model in C. Ten seconds after the build. NAME=million-cuts: two and a half hours
+make mistakes                           # 34 planted ones, two minutes
 make board-test                         # a whole board in simulation, asked over its serial port
 make -C .. BOARD=acorn NAND=1 BUILD=build/acorn-nand                     # the bitstream, in the container of boards/acorn.mk
 python3 ../play.py questions.txt answers-of-the-board.txt --mhz 36.3636  # next to the board: about six minutes

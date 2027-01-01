@@ -8,8 +8,12 @@
 #   make mistakes    that comparison with one mistake at a time in nand.v: each one has to be noticed. Two minutes
 #   make run NAME=   the chip's RTL runs an experiment of questions.txt with this flash, and the model in C gets the same pins. The answer has to be the one in
 #                    answers.txt. 201-cuts and 2000-cuts take seconds, million-cuts more than an hour
+#   make run WRONG_FLASH=1 B=build/wrong NAME=   the same with a flash that has one mistake: a cell whose moment is just the limit has changed, too. That is one of 16,777,216
 #   make board-test  the whole board of boards/acorn.v in simulation, and the two short experiments over its serial port
 B ?= build
+ifdef WRONG_FLASH
+NAND := build/wrong.v
+endif
 COSIM := ../../cosim
 VERILATOR ?= verilator
 FIRST ?= 1
@@ -26,6 +30,10 @@ ifeq ($(TIMES),other)
 PARAMETERS := SEED=20270101 T_WB=100 T_R=1230 T_PROG=7130 T_BERS=12345 T_RST=777 T_POR=1990 KEEP_W=2
 endif
 NAND ?= nand.v
+build/wrong.v: nand.v
+	@mkdir -p $(@D)
+	sed "s/{1'b0, b\[63:40\]} < limit;/{1'b0, b[63:40]} <= limit;/" $< > $@
+	! cmp -s $< $@
 
 R ?= $(B)/random-$(TIMES)
 CELLS ?=
@@ -45,8 +53,8 @@ $(B)/image/image: $(NAND) $(CHIP) test/chip_and_flash.v test/image.cpp test/besi
 	  $(NAND) $(CHIP) test/chip_and_flash.v test/image.cpp $(abspath $(MODEL) $(B)/host.o) > $(@D)/verilator.log 2>&1 || { cat $(@D)/verilator.log; exit 1; }
 NAME ?= 201-cuts
 run: $(B)/image/image
-	$< questions.txt $(NAME) $(B)/$(NAME).txt
-	grep '^$(NAME) ' answers.txt | cmp - $(B)/$(NAME).txt
+	$< questions.txt $(NAME) $(B)/$(NAME).txt $(if $(WRONG_FLASH),wrong-flash)
+	grep '^$(NAME) ' answers$(if $(WRONG_FLASH),-wrong-flash).txt | cmp - $(B)/$(NAME).txt
 
 BOARD := build/acorn-nand
 $(B)/netlist.v: nand.v ../boards/acorn.mk

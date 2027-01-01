@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Chung-Wei Lan
 // SPDX-License-Identifier: Apache-2.0
 //
-// behind_a_terminal PATH: the whole board of boards/acorn.v in simulation (Verilator), from its clock pin to its serial pins. The other end of the serial port is a
+// behind_a_terminal PATH [MHZ]: the whole board of boards/acorn.v in simulation (Verilator), from its clock pin to its serial pins. The other end of the serial port is a
 // pseudo terminal, and PATH becomes a link to it. So the programs that talk to a real board can talk to this one: board.py, play.py. A character takes as many
-// clock cycles on the wire as at the rate that the program has set. It runs until it is stopped, and says at the end how many cycles there were.
+// clock cycles on the wire as at the rate that the program has set, if the FPGA has a clock of 40 MHz, or of MHZ. It runs until it is stopped, and says at the end how many
+// cycles there were.
 #include "Vboard.h"
 #include <cstdio>
 #include <cstdlib>
@@ -33,7 +34,8 @@ int main(int argc, char **argv) {
     int master, slave;
     char name[256];
     struct termios raw;
-    if (argc != 2 || openpty(&master, &slave, name, nullptr, nullptr) || tcgetattr(slave, &raw)) return 1;
+    double hz = (argc == 3 ? atof(argv[2]) : 40) * 1e6;
+    if (argc < 2 || openpty(&master, &slave, name, nullptr, nullptr) || tcgetattr(slave, &raw)) return 1;
     cfmakeraw(&raw);
     cfsetspeed(&raw, B115200);
     tcsetattr(slave, TCSANOW, &raw);
@@ -48,13 +50,13 @@ int main(int argc, char **argv) {
     Vboard board;
     board.serial_rx = 1;
     unsigned long long cycle = 0;
-    double in_next = 0, out_next = 0, bit = 40e6 / 115200;
+    double in_next = 0, out_next = 0, bit = hz / 115200;
     int in_left = 0, in_word = 0, out_left = 0, out_word = 0, was = 1;
     for (; !stop; cycle++) {
         if (in_left ? cycle >= in_next : cycle % 64 == 0) {           // to the board: ten bits for a character, the start bit first
             unsigned char c;
             if (!in_left && read(master, &c, 1) == 1) {
-                bit = 40e6 / rate_of(slave);
+                bit = hz / rate_of(slave);
                 in_word = 0x200 | c << 1;
                 in_left = 11;
                 in_next = cycle;
@@ -70,10 +72,10 @@ int main(int argc, char **argv) {
         int tx = board.serial_tx;
         if (!out_left && was && !tx) {                                // from the board: in the middle of each bit
             out_left = 9;
-            out_next = cycle + 1.5 * (40e6 / rate_of(slave));
+            out_next = cycle + 1.5 * (hz / rate_of(slave));
         } else if (out_left && cycle >= out_next) {
             out_word = out_word >> 1 | tx << 8;
-            out_next += 40e6 / rate_of(slave);
+            out_next += hz / rate_of(slave);
             if (!--out_left) {
                 unsigned char c = out_word & 0xFF;
                 if (out_word >> 8 & 1) (void)!write(master, &c, 1);

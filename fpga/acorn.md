@@ -41,7 +41,8 @@ It only writes down what the chip says, and the verdict is made somewhere else.
 **A board passes if** TRACE is the right one in 980 short and 17 long experiments, and another one in the 20 spoiled ones.
 
 **The wire may fail, and the chip may not.** A character can get lost between the FPGA and the Raspberry Pi. So play.py reads each image back before it starts the script, and reads
-TRACE two times. If something is missing, it asks the whole question again, at most 20 times, and the table below says how often. A wrong TRACE is never asked again.
+TRACE two times. If something is missing, it asks the whole question again, at most 20 times, and the table below says how often. A wrong TRACE is never asked again. If a board loses too much
+at 1,000,000 baud, its run is done at 115,200, and the table says that, too.
 
 **A wrong chip has to fail.** A second bitstream, `wrong-28`, has one mistake in the chip: bit 3 of the register NSCTRL stays 0, so lane 3 never gives up a WAIT. It is number 28 of the
 82 planted mistakes of [test/mutation](../test/mutation/run_rtl_mutants.py). The choice had a rule, written down before it was known which one it would be: of those that at least five of the questions see

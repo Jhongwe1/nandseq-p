@@ -22,12 +22,15 @@ extern "C" {
 
 struct Wrong { std::string what; };
 
+static bool goes_on;                            // the flash in Verilog has a mistake, and it is known. The comparison with the one in C only counts
+
 struct Board {
     VerilatedContext context;
     Vboth v{&context};
     Beside c;
     uint64_t ran = 0;                           // clock cycles on which the script ran
     uint32_t cuts = 0, kept = 0;
+    uint64_t others = 0;                        // and on which the two flashes said something else
     bool tells;
 
     explicit Board(bool tells) : tells(tells) {
@@ -38,7 +41,10 @@ struct Board {
         v.eval();
     }
     void cycle() {
-        if (!c.same(v.rb_n, v.q_en, v.q, v.wrong)) throw Wrong{c.why};
+        if (!c.same(v.rb_n, v.q_en, v.q, v.wrong)) {
+            if (!goes_on) throw Wrong{c.why};
+            others++;
+        }
         ran += v.runs;
         v.clk = 1;
         v.eval();
@@ -68,13 +74,14 @@ struct Board {
 };
 
 int main(int argc, char **argv) {
+    if ((goes_on = argc == 5 && std::string(argv[4]) == "wrong-flash")) argc--;
     std::ifstream file(argc == 4 ? argv[1] : "");
     std::string line, name, image, who;
     std::vector<uint32_t> words;
     unsigned at = 0, n = 0;
     double ms = 0;
     while (name != (argc == 4 ? argv[2] : "") && std::getline(file, line)) std::istringstream(line) >> name >> ms >> image >> who >> at >> n;
-    if (!file || argc != 4) return fprintf(stderr, "image QUESTIONS NAME ANSWER\n"), 2;
+    if (!file || argc != 4) return fprintf(stderr, "image QUESTIONS NAME ANSWER [wrong-flash]\n"), 2;
     for (size_t i = 0; i < image.size(); i += 8) words.push_back(uint32_t(strtoul(image.substr(i, 8).c_str(), nullptr, 16)));
 
     Board *b = new Board(ms > 1000);
@@ -92,8 +99,8 @@ int main(int argc, char **argv) {
         std::vector<uint32_t> results(n);
         uint32_t trace = host_read_reg(&h, REG_TRACE), status = host_read_reg(&h, REG_DP_STATUS);
         host_buf_read(&h, uint16_t(at), results.data(), n);
-        printf("%s: TRACE %08x after %" PRIu64 " clock cycles and %u power cuts. The two flashes gave the same answer on each of %" PRIu64 " clock cycles, and on %" PRIu64
-               " they drove DQ. %.2f million clock cycles a second\n", name.c_str(), trace, b->ran, onfi_cuts(b->c.flash), b->c.compared, b->c.bytes,
+        printf("%s: TRACE %08x after %" PRIu64 " clock cycles and %u power cuts. The two flashes gave the same answer on %" PRIu64 " of %" PRIu64 " clock cycles, and on %" PRIu64
+               " they drove DQ. %.2f million clock cycles a second\n", name.c_str(), trace, b->ran, onfi_cuts(b->c.flash), b->c.compared - b->others, b->c.compared, b->c.bytes,
                double(b->c.cycle - start) / seconds / 1e6);
         if (onfi_violations(b->c.flash)) throw Wrong{"the chip has done something wrong: " + b->c.violation()};
         if (b->v.wrong) throw Wrong{"`wrong` is set"};

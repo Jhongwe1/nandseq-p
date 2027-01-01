@@ -2,24 +2,32 @@
 # Copyright (c) 2026 Chung-Wei Lan
 # SPDX-License-Identifier: Apache-2.0
 """judge.py FILE ...: are these, which play.py has brought from a board, the answers in answers.txt? Exits with 0 if every one of them is right, TRACE and all results, and if
-none is missing. The name of an experiment as the last argument, 2000-cuts for example: only this one counts."""
+none is missing."""
+import argparse
 import sys
 from pathlib import Path
 
 
 def main():
-    want = {name: more for name, _, *more in map(str.split, open(Path(__file__).with_name("answers.txt")))}
-    only = [sys.argv.pop()] if sys.argv[-1] in want else list(want)
-    good = len(sys.argv) > 1
-    for path in sys.argv[1:]:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("files", nargs="+")
+    p.add_argument("--wrong-flash", action="store_true", help="the flash in the bitstream had the planted mistake. So they have to be those in answers-wrong-flash.txt")
+    p.add_argument("--only", help="the name of one experiment, 2000-cuts for example. The others may be missing")
+    a = p.parse_args()
+    answers = Path(__file__).with_name("answers-wrong-flash.txt" if a.wrong_flash else "answers.txt")
+    want = {name: more for name, _, *more in map(str.split, open(answers))}
+    good = True
+    for path in a.files:
         said = {name: (tries, more) for name, tries, *more in map(str.split, open(path))}
-        for name in only:
-            tries, (trace, *results) = said.get(name, (0, ["nothing"]))
-            right = sum(results[0][k:k + 8] == want[name][1][k:k + 8] for k in range(0, len(want[name][1]), 8)) if results else 0
-            fine = [trace, *results] == want[name]
+        for name in [a.only] if a.only else want:
+            tries, more = said.get(name, (0, ["nothing"]))             # "busy" and "lost" come without results
+            trace, results = [*more, ""][:2]
+            words = range(0, len(want[name][1]), 8)
+            right = sum(results[k:k + 8] == want[name][1][k:k + 8] for k in words)
+            fine = [trace, results] == want[name]
             good &= fine
-            print(f"{path}: {name}: TRACE {trace}{'' if trace == want[name][0] else ' and not ' + want[name][0]}, {right} of {len(want[name][1]) // 8} results are right, "
-                  f"asked {tries} times. {'PASS' if fine else 'FAIL'}")
+            print(f"{path}: {name}: TRACE {trace}{'' if trace == want[name][0] else ' and not ' + want[name][0]}, {right} of {len(words)} results are right, asked {tries} times. "
+                  f"{'PASS' if fine else 'FAIL'}")
     return not good
 
 

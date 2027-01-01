@@ -46,7 +46,7 @@ def calm(port):
     port.drop()
 
 
-def find(port):
+def find(port, faster):
     """After a reset the board is slow, and after X it is fast. Who was here before may have said X"""
     for baud in (port.slow, port.fast):
         port.rate(baud)
@@ -59,7 +59,7 @@ def find(port):
             pass
     else:
         sys.exit("no chip answers. Is the bitstream in the FPGA?")
-    if port.baud == port.slow:
+    if port.baud == port.slow and faster:
         port.exchange("OX", 0)
         time.sleep(0.05 * port.patience)
         port.rate(port.fast)
@@ -92,12 +92,14 @@ def main():
     p.add_argument("answers")
     p.add_argument("--port", default="/dev/ttyAMA0")
     p.add_argument("--patience", type=float, default=1, help="how much slower than a real board it is, if it is a simulated one")
+    p.add_argument("--slow", action="store_true", help="stays at the first rate of the serial port, 115,200 baud. For wires that lose too much at 1,000,000. A question "
+                                                        "then takes three seconds")
     p.add_argument("--mhz", type=float, default=40, help="the clock of the FPGA, if it is another one. The two rates of the serial port go with it")
     a = p.parse_args()
     port = Port(a.port)
     port.patience = a.patience * max(1, 40 / a.mhz)         # the times in the questions are for 40 MHz
     port.slow, port.fast = (SLOW, FAST) if a.mhz == 40 else (round(a.mhz * 1e6 / cycles) for cycles in (347, 40))      # text_host.v: clock cycles for a bit
-    find(port)
+    find(port, not a.slow)
     begin, n, again = time.monotonic(), 0, 0
     with open(a.questions) as questions, open(a.answers, "w") as answers:
         for line in questions:

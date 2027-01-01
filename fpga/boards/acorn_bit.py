@@ -16,7 +16,7 @@ from pathlib import Path
 from prjxray.fasm_assembler import FasmAssembler
 from utils.fasm2frames import run
 
-HEADER = {b"a": b"nandseq", b"c": b"2026/12/11", b"d": b"00:00:00"}       # the other fields are the part, and how long the rest is
+HEADER = {b"a": b"nandseq;Generator=xc7frames2bit", b"c": b"2026/12/11", b"d": b"00:00:00"}       # the other fields are the part, and how long the rest is
 add = FasmAssembler.add_fasm_line
 
 
