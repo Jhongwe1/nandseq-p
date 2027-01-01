@@ -5,8 +5,8 @@
 
   experiments.py make DIR [-n 1000]           DIR/questions.txt, and DIR/expected.txt: the TRACE of each one on the Python model of the chip. In 20 of the questions one
                                               bit of the image is another one than in the image that the model got. The board has to say so: expected.txt knows which
-  experiments.py long DIR --rtl ask_the_rtl   the same for long ones, of 30 to 160 million clock cycles each: those of the first 200 random images that can begin again where they end, 17.
-                                              The model would take an hour for each, so the TRACE is that of the chip's RTL in simulation (test/ask_the_rtl.cpp)
+  experiments.py long DIR --rtl ask_the_rtl   the same for long ones, of 30 to 160 million clock cycles each: random images that begin again where they end. Of the first 200 these are 17, and the
+                                              others stop too soon or too late. The model would take an hour for each, so the TRACE is that of the chip's RTL in simulation (test/ask_the_rtl.cpp)
   experiments.py judge DIR answers.txt ...    exits with 0 if every answer is the expected one, and if just those 20 are not
 
 TRACE has every output pin of the chip on every clock cycle of the experiment in it (docs/isa.md 14.8). The images are the random ones of the chip's lockstep test."""

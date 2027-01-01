@@ -1,0 +1,17 @@
+# The bitstreams for the borrowed boards, and the command for each one. They run in the container of acorn.mk, and whoever runs them gets the same files: `cd fpga && sha256sum -c boards/acorn.sha256`
+#
+# make -C fpga BOARD=acorn BUILD=build/acorn-4
+83b3481c5985853a91a5b28233f5c5f23b81910f2c86a7930b1382ef1adce248  build/acorn-4/nandseq.bit
+# make -C fpga BOARD=acorn WRONG=28 BUILD=build/wrong-28
+8620b336fb590a10194fd8fec823c2e6d67e30ef52953b0fd157927b0d10c32d  build/wrong-28/nandseq.bit
+# make -C fpga BOARD=acorn NAND=1 BUILD=build/acorn-nand
+9ff13315ce0a5b2bc70d2758c28e5f2a5044ebc23ff56e62516fd99d0b434267  build/acorn-nand/nandseq.bit
+# make -C fpga BOARD=acorn NAND=1 WRONG_FLASH=1 BUILD=build/wrong-flash
+a481a62b3986dc3bcdf370321cb5ba2e113da0af511ec51c8d4d3f2006bf4435  build/wrong-flash/nandseq.bit
+#
+# The first one with a faster clock, 50, 57, 67 and 80 MHz
+# make -C fpga BOARD=acorn BUILD=build/acorn-4 build/acorn-4/nandseq-32.bit build/acorn-4/nandseq-28.bit build/acorn-4/nandseq-24.bit build/acorn-4/nandseq-20.bit
+39f12141051599a0353f3c485e5d7ce54a44598f4629d99c47c1593c1b14f2e0  build/acorn-4/nandseq-32.bit
+48a7293a80f494c925448130570a8307caab32295231a3ba628aa867d68ef4d1  build/acorn-4/nandseq-28.bit
+f265229db161902ed7d26aa7f1c85024f001fd10139d410dc01b65f3bcb98cf9  build/acorn-4/nandseq-24.bit
+f79dd95e28c87c988f6493ca53ea385c22b75a98fe4b8129e0c3f36e097b3e9d  build/acorn-4/nandseq-20.bit

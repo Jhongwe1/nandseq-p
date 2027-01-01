@@ -23,4 +23,4 @@ serial port ─► text_host.v ─► SPI port ┐
 | [experiments.py](experiments.py), [play.py](play.py), [port.py](port.py) | questions for a board, the program next to the board, and the verdict |
 | [board.py](board.py) | random experiments on a board that is on your own desk |
 | [sta.py](sta.py) | the longest path, from the delays that nextpnr writes |
-| [test/](test/) | all of it in simulation, and planted mistakes: would a board with a wrong chip be found out? |
+| [test/](test/) | all of it in simulation, planted mistakes (would a board with a wrong chip be found out?), and a look into the finished bitstream |

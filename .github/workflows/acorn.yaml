@@ -10,9 +10,14 @@ on:
 permissions:
   contents: read
 
+env:
+  TOOLS: regymm/openxc7@sha256:35c910739e3a4b40850b85de31ebc8954985a66e982009f09123b70dbb0e75da
+  REFERENCE: https://github.com/fpgas-online/fpgas.online-test-designs/releases/download/vivado-bitstreams-v0.0-496-gf162f60/uart_acorn-cle-215p_vivado-vivado_sqrl_acorn.bit
+
 jobs:
   bitstream:
     runs-on: ubuntu-26.04
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -24,14 +29,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Yosys, nextpnr-xilinx, Project X-Ray
-        run: |
-          docker run --rm -v "$PWD:/work" -w /work regymm/openxc7@sha256:35c910739e3a4b40850b85de31ebc8954985a66e982009f09123b70dbb0e75da \
-            make -C fpga BOARD=acorn BUILD=build/${{ matrix.name }} ${{ matrix.options }}
+        run: docker run --rm -v "$PWD:/work" -w /work $TOOLS make -C fpga BOARD=acorn BUILD=build/${{ matrix.name }} ${{ matrix.options }}
       - name: Is it the file of fpga/boards/acorn.sha256?
         working-directory: fpga
         run: |
           sha256sum build/${{ matrix.name }}/nandseq.bit
-          grep ' build/${{ matrix.name }}/' boards/acorn.sha256 | sha256sum -c
+          grep ' build/${{ matrix.name }}/nandseq.bit$' boards/acorn.sha256 | sha256sum -c
+      - name: Is in the file what the design asks for?
+        run: |
+          curl -sSfL --retry 5 -o reference.bit "$REFERENCE"
+          docker run --rm -v "$PWD:/work" -w /work $TOOLS python3 fpga/test/read_back.py fpga/build/${{ matrix.name }} reference.bit
       - uses: actions/upload-artifact@v7
         if: always()
         with:

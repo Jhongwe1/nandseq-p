@@ -19,16 +19,18 @@ Artix-7 200T on an M.2 card, each in its own Raspberry Pi 5. On them the chip le
 
 One file for all boards: `acorn-4` in [boards/acorn.sha256](boards/acorn.sha256). Whoever runs the command gets the same file.
 
-- The longest path takes 23.0 ns of the 25 that a clock cycle has. These are not Xilinx' numbers: they come from Project X-Ray and nextpnr-xilinx, for a part of any speed grade.
+- The longest path takes 23.6 ns of the 25 that a clock cycle has. These are not Xilinx' numbers: they come from Project X-Ray and nextpnr-xilinx, for a part of any speed grade.
   nextpnr's own report is faster, but it leaves out every path from and to a block RAM, and some others. [sta.py](sta.py) puts them in.
-- In simulation the netlist of this bitstream passes the 50 tests of the chip in [test/](../test/), and it has answered the first 30 of the questions below through the serial port, all of them as it
-  should.
-- <<<readback>>>
-- So the numbers of the tools are only a hint. Whether it is fast enough, the questions on the board say.
+  So they are only a hint. Whether it is fast enough, the questions on the board say.
+- In simulation the netlist of this bitstream passes the 50 tests of the chip in [test/](../test/). As a whole board, asked through its serial port, it has given the right answer to question zero and
+  to the first 7 questions below.
+- Simulation does not see what the tools write into the file. So it was read back ([test/read_back.py](test/read_back.py), which also has to find nine planted mistakes). All 724,700 bits that the
+  routed design asks for are in it, and the only others are 48 for the voltage of the clock's pins. The PLL, the clock's pins and the serial pins are set as in a
+  [bitstream of Vivado for the same card](https://github.com/fpgas-online/fpgas.online-test-designs/releases/tag/vivado-bitstreams-v0.0-496-gf162f60). The pins of the card's own flash are not used.
 
 ### Question zero: is the bitstream what it should be?
 
-Simulation does not see what the tools write into the file. So three things come before all other questions, on each board and with each bitstream ([zero.py](zero.py)):
+To read the file back shows what is in it, and not what the FPGA makes of it. So three things come before all other questions, on each board and with each bitstream ([zero.py](zero.py)):
 
 | | What has to come out |
 |---|---|
@@ -44,12 +46,15 @@ and all other rules stay as they are. If the same file passes question zero on a
 
 ### The questions
 
-[experiments.py](experiments.py) makes them. Whoever runs it gets the same files.
+[experiments.py](experiments.py) makes them. Whoever runs it on this branch, `fpga-boards`, gets the same files. A newer `sw/` makes other random experiments.
 
 | | How many | Clock cycles | Who says what is right | SHA-256 of the questions, and of the right answers |
 |---|---|---|---|---|
 | Short | 1,000 random experiments | 1,150,819 | the Python model of the chip | `fe344318d52b347aadd660bcb84cdf63948eb5760025601f04626ebe769fd413` `065990b732e63fc5ec1ef15cc1e0bff9c14575fe35c3f27b6f90d7d36facd6b1` |
-| Long | those 17 of the first 200 that can begin again where they end, each for 30 to 160 million clock cycles | 1,647,620,676 | the chip's RTL in simulation | `d29f510fde919f88f486131a7aef853d9a866947ef128dd0bb75f8487036d898` `17a2cedaade7287aed68e8679a55c424b6d8da8855e069d0b0f778d77011a98e` |
+| Long | 17 of the first 200, each for 30 to 160 million clock cycles | 1,647,620,676 | the chip's RTL in simulation | `d29f510fde919f88f486131a7aef853d9a866947ef128dd0bb75f8487036d898` `17a2cedaade7287aed68e8679a55c424b6d8da8855e069d0b0f778d77011a98e` |
+
+The long ones are random experiments that begin again where they end, for about 100 million clock cycles. This was tried with the first 200: 28 write over their own last word, 143 stop before
+30 million clock cycles, and 12 go on for more than 160 million. The other 17 are the questions.
 
 In 20 of the short ones one bit of the image is wrong on purpose. [play.py](play.py), the program next to the board, does not know which ones, and does not know any right answer.
 It only writes down what the chip says, and the verdict is made somewhere else.
@@ -84,16 +89,17 @@ None yet.
 ## Run it yourself
 
 ```sh
-source <oss-cad-suite>/environment                          # Verilator, Icarus Verilog and cocotb, the release of 2026-12-10
-python3 fpga/experiments.py make final                      # final/questions.txt and expected.txt, about a minute
-make -C fpga build/acorn-4/ask/ask                          # the chip's RTL alone. It answers the questions, too
-fpga/build/acorn-4/ask/ask final/questions.txt > rtl.txt
-python3 fpga/experiments.py judge final rtl.txt             # 980 right, and 20 of 20 planted mistakes found
-python3 fpga/test/mistakes.py ask final 28                  # the chip with mistake 28: final/wrong-28/expected.txt
-python3 fpga/test/mistakes.py zero                          # a whole board in simulation: does question zero find a fault in the memory?
-make -C fpga board-test                                     # the text port and the chip in simulation
+source <oss-cad-suite>/environment                  # Verilator, Icarus Verilog and cocotb, the release of 2026-12-10
+cd fpga
+python3 experiments.py make build/final             # questions.txt and expected.txt, about a minute
+make BOARD=acorn build/acorn-4/ask/ask              # the chip's RTL alone. It answers the questions, too
+build/acorn-4/ask/ask build/final/questions.txt > build/final/rtl.txt
+python3 experiments.py judge build/final build/final/rtl.txt      # 980 right, and 20 of 20 planted mistakes found
+python3 test/mistakes.py ask build/final 28         # the chip with mistake 28: build/final/wrong-28/expected.txt
+python3 test/mistakes.py zero                       # a whole board in simulation: does question zero find a fault in the memory?
+make board-test                                     # the text port and the chip in simulation
 ```
 
-The long ones take half an hour: `experiments.py long final --rtl fpga/build/acorn-4/ask/ask`. The bitstreams need the container: [boards/acorn.mk](boards/acorn.mk), and
+The long ones take half an hour: `experiments.py long build/final --rtl build/acorn-4/ask/ask`. The bitstreams need the container: [boards/acorn.mk](boards/acorn.mk), and
 [acorn.sha256](boards/acorn.sha256) has the command for each one. With a board: [how to load a file](https://docs.fpgas.online/en/latest/user/boards/acorn/load.html), then
-`zero.py` and `play.py questions.txt answers.txt` there (they need only Python and [port.py](port.py)), and `experiments.py judge final answers.txt` at home.
+`zero.py` and `play.py questions.txt answers.txt` there (they need only Python and [port.py](port.py)), and `experiments.py judge build/final answers.txt` at home.

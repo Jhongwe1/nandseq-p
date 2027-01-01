@@ -11,14 +11,14 @@ PART    := xc7a200tfbg484-3
 SYNTH   := synth_xilinx -family xc7 -abc9 -nodsp -flatten
 ABC     :=
 DEFINES := -D RAM_BY_BYTE
-SEED    ?= 15
+SEED    ?= 13
 DIVIDE  := 40
 NEXTPNR_XILINX ?= /nextpnr-xilinx
 XRAY_DB ?= $(NEXTPNR_XILINX)/xilinx/external/prjxray-db/artix7
 CHIPDB  ?= build/$(PART).bin
 
-# make NAND=1 BUILD=build/acorn-nand ...: with the NAND of fpga/nand/ inside the FPGA. The chip and the flash together do not reach 40 MHz with any of the five seeds
-# that were tried (36.1 to 37.8 MHz), so here the PLL divides by 44 and not by 40
+# make NAND=1 BUILD=build/acorn-nand ...: with the NAND of fpga/nand/ inside the FPGA. The chip and the flash together have not reached 40 MHz in any of the
+# six placements that were tried (36.1 to 38.5 MHz), so here the PLL divides by 44 and not by 40
 NAND    ?= 0
 ifeq ($(NAND),1)
 SEED    := 1

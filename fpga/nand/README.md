@@ -59,7 +59,8 @@ million pages. The chance that it is right by luck is one in four billion. The o
 Written before the first board has run it.
 
 - **The bitstream** is one file for all boards: `acorn-nand` in [acorn.sha256](../boards/acorn.sha256). It is the chip of [acorn.md](../acorn.md) with the flash next to it. Its clock is 36.36 MHz and not 40, as with
-  the flash the longest path takes 26.5 ns, and four other placements were not better. Everything is counted in clock cycles, so no answer depends on that.
+  the flash the longest path takes 26.0 ns, and 27.4 in `wrong-flash` below. Everything is counted in clock cycles, so no answer depends on that. In simulation its netlist passes the 50 tests of the chip,
+  and as a whole board, asked through its serial port, it has given the right answers to zero.py and to `201-cuts`. The file was read back, too.
 - **The questions and the answers** are the two files with the SHA-256 `d08576ecb8ca9dddcfb1b084790c48a9308bc42003a788977c48bed77e96f247` and
   `721f152ae70d63d041da72932ccfd2072cc6ed33ad68632f404b5c8f6b776084`. The computer next to the board gets the first one only.
 - **Question zero comes first**, as in acorn.md and with the same rule: if it fails, the bitstream is wrong, and nothing else is asked. Here it has two parts. [zero.py](../zero.py) is for the chip. The
