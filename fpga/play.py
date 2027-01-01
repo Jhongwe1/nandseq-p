@@ -6,7 +6,10 @@ would be right. With port.py it is all that a computer next to a board needs: Py
 
 A question is a line: its name, how long the script may run in ms, and the 1,024 words of BUF. For each one the chip is reset, BUF is written and read back, and only
 if it is the same the script starts. At the end TRACE is read two times. A character that gets lost on the wire makes an answer too short or BUF another one.
-Then the question is asked again, from the reset on, at most five times. How often is in the answer: its name, the tries, TRACE."""
+Then the question is asked again, from the reset on, at most five times. How often is in the answer: its name, the tries, TRACE.
+
+Behind the words there may be a letter of text_host.v, who gets the chip's pins (O if there is none), and then an address in BUF and a number: so many words from there
+are in the answer, too."""
 import argparse
 import sys
 import time
@@ -64,8 +67,8 @@ def find(port):
         calm(port)
 
 
-def question(port, image, ms):
-    port.exchange("OR", 0)
+def question(port, image, ms, who="O", address=0, count=0):
+    port.exchange("OR" + who, 0)             # first nobody has the pins. So a flash inside the FPGA is a new one each time
     time.sleep(0.001 * port.patience)
     ask(port, WRITE + image)
     if ask(port, READ + "0" * len(image))[len(READ):] != image:
@@ -76,10 +79,11 @@ def question(port, image, ms):
         if time.monotonic() > end:
             return "busy"
         time.sleep(ms / 20000)
-    one, two = ask(port, TRACE), ask(port, TRACE)
+    look = [TRACE] + [f"0a{int(address):04x}00" + "0" * 8 * int(count)] * bool(int(count))
+    one, two = ([ask(port, line) for line in look] for _ in range(2))
     if one != two:
         raise Lost
-    return one[-8:]
+    return " ".join([one[0][-8:], *(words[len(READ):] for words in one[1:])])
 
 
 def main():
@@ -97,10 +101,10 @@ def main():
     begin, n, again = time.monotonic(), 0, 0
     with open(a.questions) as questions, open(a.answers, "w") as answers:
         for line in questions:
-            name, ms, image = line.split()
+            name, ms, image, *more = line.split()
             for tries in range(1, 6):
                 try:
-                    said = question(port, image, float(ms))
+                    said = question(port, image, float(ms), *more)
                     break
                 except Lost:
                     said, again = "lost", again + 1
