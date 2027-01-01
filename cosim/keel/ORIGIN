@@ -1,0 +1,14 @@
+Copied unchanged from https://github.com/Jhongwe1/keel-ssd (Apache-2.0, the same author and license
+as this repository) at commit c1916e74cec6874f08ed1af1d52aff93d951c51b. The paths are Keel's own.
+
+A copy and not a submodule: a clone of nandseq-p then builds with nothing else to fetch, and the
+Tiny Tapeout flow never sees a second repository. Do not edit these files here. Change them in Keel,
+copy them again, and update the commit above and the git blob ids below; `make crosscheck` compares
+the ids.
+
+80c3ef4ccfebe403488c9d22b3fd1ff552fd06ca include/keel/nand.h
+9d0beac2020bd5d92ffdcfe7d1b9a09194f9f07b include/keel/rng.h
+be07f045223a5efac860d84447c361252c180418 sim/nand.c
+f23b3d9610deb254a9966ea597622a4b8852a9fd sim/rng.c
+0065e2c04cad87e84ce383ce1eedd0698df5f72d tests/keel_test.h
+0c52541fb49acae51e21ef03c4d2585dbc037f3f tests/test_main.c

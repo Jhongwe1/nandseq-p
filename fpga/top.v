@@ -18,7 +18,8 @@
  * A board without room for sockets has SOCKETS = 0: the chip's pins stay inside, and N, S, I and L do nothing. If a computer with a real
  * serial port is at the other end of the host's two wires, the chip can have these wires for a while (LEND, the letter U):
  * it sends on uo_out[0] and hears on ui_in[3]. Then the computer's serial port is the device of an experiment.
- * Such a board can also have a NAND inside the FPGA (NAND_INSIDE, the module nand_inside). Then N gives it to the chip, with its supply.
+ * Such a board can also have a NAND inside the FPGA (NAND_INSIDE, nand/nand.v). Then N gives it to the chip, with its supply. With any other letter it is gone,
+ * and with the next N there is a new one, all of it erased. ui_in[5] says that it was asked for something it cannot do.
  *
  *   the chip's pin     N: NAND                      S: SPI flash, L: listens  I: I2C EEPROM           O: nobody
  *   uio[7:0]           DQ7-DQ0                      3 CLK, 2 DO, 1 DI, 0 CS#  3 SCL, 2 SDA            comes back
@@ -99,8 +100,8 @@ module nandseq_fpga #(
   wire       n = sockets && port == 3'd1, s = sockets && port == 3'd2, i2c = sockets && port == 3'd3, l = sockets && port == 3'd4;
   wire       eight = s || i2c || l, built_in = NAND_INSIDE != 0 && !sockets && port == 3'd1;
   wire [7:0] uo, out, oe, in, inside_dq;
-  wire       inside_drives, inside_rb_n;
-  wire [7:0] ui = {3'b000, n ? nand_vcc : built_in ? !uo[6] : eight && eight_vcc, n ? nand_rb_n : built_in ? inside_rb_n : lent && usb_rx, cs_n, mosi, sck};
+  wire       inside_drives, inside_rb_n, inside_wrong;
+  wire [7:0] ui = {2'b00, built_in && inside_wrong, n ? nand_vcc : built_in ? !uo[6] : eight && eight_vcc, n ? nand_rb_n : built_in ? inside_rb_n : lent && usb_rx, cs_n, mosi, sck};
   tt_um_jhongwe1_nandseq #(.LANES(LANES), .BUF_AW(BUF_AW)) chip (
       .ui_in(ui), .uo_out(uo), .uio_in(in), .uio_out(out), .uio_oe(oe), .ena(1'b1), .clk(clk), .rst_n(chip_rst_n)
   );
@@ -119,13 +120,13 @@ module nandseq_fpga #(
     for (i = 0; i < 8; i = i + 1) begin : dq
       assign nand_dq[i] = n && oe[i] ? out[i] : 1'bz;
     end
-    if (NAND_INSIDE != 0) begin : g_nand       // `on` is its supply. What it says may only depend on what was at its inputs on an earlier clock edge
-      nand_inside flash (
-          .clk(clk), .rst_n(board_rst_n), .on(built_in && !uo[6]), .cle(uo[0]), .ale(uo[1]), .we_n(uo[2]), .re_n(uo[3]), .ce_n(uo[4]),
-          .wp_n(uo[5]), .dq_i(own), .dq_o(inside_dq), .dq_drives(inside_drives), .rb_n(inside_rb_n)
+    if (NAND_INSIDE != 0) begin : g_nand
+      fpga_nand flash (
+          .clk(clk), .fresh(!built_in), .power(built_in && !uo[6]), .cle(uo[0]), .ale(uo[1]), .we_n(uo[2]), .re_n(uo[3]), .ce_n(uo[4]), .wp_n(uo[5]),
+          .dq(out), .dq_en(oe), .q(inside_dq), .q_en(inside_drives), .rb_n(inside_rb_n), .wrong(inside_wrong)
       );
     end else begin : g_no_nand
-      assign {inside_dq, inside_drives, inside_rb_n} = 10'd0;
+      assign {inside_dq, inside_drives, inside_rb_n, inside_wrong} = 11'd0;
     end
   endgenerate
   assign {nand_wp_n, nand_ce_n, nand_re_n, nand_we_n, nand_ale, nand_cle} = n ? uo[5:0] : 6'd0;

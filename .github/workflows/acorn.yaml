@@ -1,0 +1,38 @@
+name: acorn
+
+# The bitstreams for the borrowed boards (fpga/acorn.md, fpga/nand/README.md), made on a computer of GitHub. They have to be the files whose SHA-256 is in
+# fpga/boards/acorn.sha256. No board is reached from here.
+on:
+  push:
+    paths: ['fpga/**', 'src/**', '.github/workflows/acorn.yaml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bitstream:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: acorn-4, options: ''}
+          - {name: acorn-nand, options: 'NAND=1'}
+          - {name: wrong-28, options: 'WRONG=28'}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Yosys, nextpnr-xilinx, Project X-Ray
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work regymm/openxc7@sha256:35c910739e3a4b40850b85de31ebc8954985a66e982009f09123b70dbb0e75da \
+            make -C fpga BOARD=acorn BUILD=build/${{ matrix.name }} ${{ matrix.options }}
+      - name: Is it the file of fpga/boards/acorn.sha256?
+        working-directory: fpga
+        run: |
+          sha256sum build/${{ matrix.name }}/nandseq.bit
+          grep ' build/${{ matrix.name }}/' boards/acorn.sha256 | sha256sum -c
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: fpga/build/${{ matrix.name }}/nandseq.bit

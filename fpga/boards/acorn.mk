@@ -11,16 +11,26 @@ PART    := xc7a200tfbg484-3
 SYNTH   := synth_xilinx -family xc7 -abc9 -nodsp -flatten
 ABC     :=
 DEFINES := -D RAM_BY_BYTE
-SEED    ?= 1
+SEED    ?= 15
+DIVIDE  := 40
 NEXTPNR_XILINX ?= /nextpnr-xilinx
 XRAY_DB ?= $(NEXTPNR_XILINX)/xilinx/external/prjxray-db/artix7
 CHIPDB  ?= build/$(PART).bin
 
-# make NAND=1 BUILD=build/acorn-nand ...: with the NAND of fpga/nand/ inside the FPGA
+# make NAND=1 BUILD=build/acorn-nand ...: with the NAND of fpga/nand/ inside the FPGA. The chip and the flash together do not reach 40 MHz with any of the five seeds
+# that were tried (36.1 to 37.8 MHz), so here the PLL divides by 44 and not by 40
 NAND    ?= 0
 ifeq ($(NAND),1)
+SEED    := 1
+DIVIDE  := 44
+MHZ     := 36.37
 TOP     += $(wildcard nand/*.v)
 CHPARAM := chparam -set NAND_INSIDE 1 board;
+# No shift registers in LUTs, and no memories: the chip alone has none, so nobody here has seen what this nextpnr makes of them
+SYNTH   += -nosrl -nolutram
+.PHONY: synth-command
+synth-command:
+	@echo '$(SYNTH)'
 endif
 
 $(CHIPDB):
@@ -30,17 +40,13 @@ $(CHIPDB):
 	mv $@.new $@
 
 $(BUILD)/routed.fasm: $(BUILD)/board.json boards/$(BOARD).xdc | $(CHIPDB)
-	nextpnr-xilinx --chipdb $(CHIPDB) --xdc boards/$(BOARD).xdc --json $< --fasm $@.new --write $(BUILD)/routed.json --freq $(MHZ) \
+	nextpnr-xilinx --chipdb $(CHIPDB) --xdc boards/$(BOARD).xdc --json $< --fasm $@.new --write $(BUILD)/routed.json --freq 40 \
 	  --seed $(SEED) --sdf $(BUILD)/delays.sdf -q -l $(BUILD)/nextpnr.log --timing-allow-fail
 	python3 sta.py $(BUILD)/delays.sdf $(MHZ) $(BUILD)/routed.json
 	mv $@.new $@
 
-define BITSTREAM
-fasm2frames --part $(PART) --db-root $(XRAY_DB) $< > $(@:.bit=.frames)
-xc7frames2bit --part_file $(XRAY_DB)/$(PART)/part.yaml --part_name $(PART) --frm_file $(@:.bit=.frames) --output_file $@.new
-mv $@.new $@
-endef
-$(BUILD)/nandseq.bit: $(BUILD)/routed.fasm
+BITSTREAM = python3 boards/acorn_bit.py $(PART) $(XRAY_DB) $< $@
+$(BUILD)/nandseq.bit: $(BUILD)/nandseq-$(DIVIDE).fasm
 	$(BITSTREAM)
 
 # The same bits but for the number by which the PLL divides 1,600 MHz. To see how much margin there is: make build/acorn-4/nandseq-32.bit has a clock of 50 MHz
@@ -70,7 +76,7 @@ VERILATE = verilator --cc --exe --build -j 4 -O3 --x-assign fast --x-initial fas
   -CFLAGS -O2 -LDFLAGS -lutil -DSIM -Mdir $(@D) -o board test/behind_a_terminal.cpp $(BUILD)/cells.v test/acorn_clock.v
 $(BUILD)/sim-rtl/board: $(BUILD)/cells.v $(CHIP) $(TOP) boards/acorn.v test/behind_a_terminal.cpp
 	@mkdir -p $(@D)
-	$(VERILATE) $(CHIP) $(TOP) boards/acorn.v
+	$(VERILATE) -GNAND_INSIDE=$(NAND) $(CHIP) $(TOP) boards/acorn.v
 $(BUILD)/sim-netlist/board: $(BUILD)/cells.v $(BUILD)/board.json test/behind_a_terminal.cpp
 	@mkdir -p $(@D)
 	yosys -q -p 'read_json $(BUILD)/board.json; write_verilog -noattr $(BUILD)/all.v'

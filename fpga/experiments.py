@@ -5,8 +5,8 @@
 
   experiments.py make DIR [-n 1000]           DIR/questions.txt, and DIR/expected.txt: the TRACE of each one on the Python model of the chip. In 20 of the questions one
                                               bit of the image is another one than in the image that the model got. The board has to say so: expected.txt knows which
-  experiments.py long DIR --rtl ask_the_rtl   the same for 20 long ones, of 30 to 160 million clock cycles each: random images that begin again where they end. The model would take an
-                                              hour for each, so the TRACE is that of the chip's RTL in simulation (test/ask_the_rtl.cpp)
+  experiments.py long DIR --rtl ask_the_rtl   the same for long ones, of 30 to 160 million clock cycles each: those of the first 200 random images that can begin again where they end, 17.
+                                              The model would take an hour for each, so the TRACE is that of the chip's RTL in simulation (test/ask_the_rtl.cpp)
   experiments.py judge DIR answers.txt ...    exits with 0 if every answer is the expected one, and if just those 20 are not
 
 TRACE has every output pin of the chip on every clock cycle of the experiment in it (docs/isa.md 14.8). The images are the random ones of the chip's lockstep test."""
@@ -23,7 +23,7 @@ from pathlib import Path
 from board import LIMIT, WORDS, Chip, some
 from nandseq import script  # noqa: E402 - board.py knows where it is
 
-PLANTED, LONG = 20, 20
+PLANTED = 20
 SECONDS = 4                                 # for a long one
 
 
@@ -81,10 +81,7 @@ def ask_the_rtl(program, seed, words):
 def long(folder, program):
     with multiprocessing.Pool() as pool:
         images = filter(None, pool.starmap(again_and_again, list(some(200, 4, pool))))
-    kept, threads = [], multiprocessing.pool.ThreadPool()
-    for answer in threads.imap(lambda image: ask_the_rtl(program, *image), images):
-        if answer and len(kept) < LONG:
-            kept.append(answer)
+    kept = [a for a in multiprocessing.pool.ThreadPool().imap(lambda image: ask_the_rtl(program, *image), images) if a]
     with open(folder / "long.txt", "w") as q, open(folder / "long-expected.txt", "w") as e:
         for seed, words, trace, _ in kept:
             print(f"long{seed}", SECONDS * 1000, "".join(f"{w:08x}" for w in words), file=q)

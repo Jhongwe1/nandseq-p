@@ -6,7 +6,7 @@ would be right. With port.py it is all that a computer next to a board needs: Py
 
 A question is a line: its name, how long the script may run in ms, and the 1,024 words of BUF. For each one the chip is reset, BUF is written and read back, and only
 if it is the same the script starts. At the end TRACE is read two times. A character that gets lost on the wire makes an answer too short or BUF another one.
-Then the question is asked again, from the reset on, at most five times. How often is in the answer: its name, the tries, TRACE.
+Then the question is asked again, from the reset on, at most 20 times. How often is in the answer: its name, the tries, TRACE.
 
 Behind the words there may be a letter of text_host.v, who gets the chip's pins (O if there is none), and then an address in BUF and a number: so many words from there
 are in the answer, too."""
@@ -95,14 +95,14 @@ def main():
     p.add_argument("--mhz", type=float, default=40, help="the clock of the FPGA, if it is another one. The two rates of the serial port go with it")
     a = p.parse_args()
     port = Port(a.port)
-    port.patience = a.patience
+    port.patience = a.patience * max(1, 40 / a.mhz)         # the times in the questions are for 40 MHz
     port.slow, port.fast = (SLOW, FAST) if a.mhz == 40 else (round(a.mhz * 1e6 / cycles) for cycles in (347, 40))      # text_host.v: clock cycles for a bit
     find(port)
     begin, n, again = time.monotonic(), 0, 0
     with open(a.questions) as questions, open(a.answers, "w") as answers:
         for line in questions:
             name, ms, image, *more = line.split()
-            for tries in range(1, 6):
+            for tries in range(1, 21):
                 try:
                     said = question(port, image, float(ms), *more)
                     break

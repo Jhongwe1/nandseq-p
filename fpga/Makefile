@@ -19,11 +19,20 @@ MHZ   := 40
 
 YOSYS_SHARE = $(shell yosys-config --datdir)
 
-CHIP := $(addprefix ../src/,project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v \
+# make WRONG=28 BUILD=build/wrong-28 ...: the chip with one of the planted mistakes of test/mutation in it. A test that it passes has not looked
+SRC  := ../src
+ifdef WRONG
+SRC  := $(BUILD)/src
+endif
+CHIP := $(addprefix $(SRC)/,project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v \
           nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v)
 TOP  := sram.v text_host.v self_test.v top.v
 include boards/$(BOARD).mk
 .DEFAULT_GOAL := all
+ifdef WRONG
+$(CHIP): test/mistakes.py
+	python3 test/mistakes.py plant $(WRONG) $(SRC)
+endif
 
 .PHONY: all load flash netlist-test board-test clean
 all: $(BUILD)/nandseq.$(BITS)
