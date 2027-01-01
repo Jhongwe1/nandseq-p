@@ -33,7 +33,7 @@ One file for all boards: `acorn-4` in [boards/acorn.sha256](boards/acorn.sha256)
 | | How many | Clock cycles | Who says what is right | SHA-256 of the questions, and of the right answers |
 |---|---|---|---|---|
 | Short | 1,000 random experiments | 1,150,819 | the Python model of the chip | `fe344318d52b347aadd660bcb84cdf63948eb5760025601f04626ebe769fd413` `065990b732e63fc5ec1ef15cc1e0bff9c14575fe35c3f27b6f90d7d36facd6b1` |
-| Long | 17 of them that can begin again where they end, for 30 to 160 million clock cycles | 1,647,620,676 | the chip's RTL in simulation | `d29f510fde919f88f486131a7aef853d9a866947ef128dd0bb75f8487036d898` `17a2cedaade7287aed68e8679a55c424b6d8da8855e069d0b0f778d77011a98e` |
+| Long | those 17 of the first 200 that can begin again where they end, each for 30 to 160 million clock cycles | 1,647,620,676 | the chip's RTL in simulation | `d29f510fde919f88f486131a7aef853d9a866947ef128dd0bb75f8487036d898` `17a2cedaade7287aed68e8679a55c424b6d8da8855e069d0b0f778d77011a98e` |
 
 In 20 of the short ones one bit of the image is wrong on purpose. [play.py](play.py), the program next to the board, does not know which ones, and does not know any right answer.
 It only writes down what the chip says, and the verdict is made somewhere else.
