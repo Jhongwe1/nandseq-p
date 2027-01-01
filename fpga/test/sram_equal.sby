@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Chung-Wei Lan
+# SPDX-License-Identifier: Apache-2.0
+#
+# sby -f sram_equal.sby: the block RAM of fpga/sram.v against IHP's model of the macro (test/sram_model), for every sequence of
+# inputs that nandseq_dp.v can give it: whole words, no read and write on one edge, no self-test. Eight words here and not
+# 1,024: neither of the two does anything that depends on their number.
+[options]
+mode prove
+
+[engines]
+abc pdr
+
+[script]
+read_verilog -formal sram.v
+read_verilog -formal RM_IHPSG13_1P_core_behavioral_bm_bist.v
+read_verilog -formal sram_equal.v
+prep -flatten -top sram_equal
+memory_map
+
+[file sram_equal.v]
+module sram_equal (
+    input wire clk, men, wen, ren,
+    input wire [2:0] addr, input wire [31:0] din
+);
+  wire [31:0] ours, theirs;
+  fpga_block_ram #(.AW(3)) a (.clk(clk), .men(men), .wen(wen), .ren(ren), .addr(addr), .din(din), .dout(ours));
+  SRAM_1P_behavioral_bm_bist #(.P_DATA_WIDTH(32), .P_ADDR_WIDTH(3)) b (
+      .A_CLK(clk), .A_MEN(men), .A_WEN(wen), .A_REN(ren), .A_ADDR(addr), .A_DIN(din), .A_DLY(1'b1), .A_DOUT(theirs),
+      .A_BM(32'hFFFFFFFF), .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0), .A_BIST_REN(1'b0),
+      .A_BIST_ADDR(3'd0), .A_BIST_DIN(32'd0), .A_BIST_BM(32'd0)
+  );
+  // Neither memory promises anything about a word before it is written, or about its output before it has read one
+  reg [7:0] written = 8'd0;
+  reg       known = 1'b0;
+  always @(posedge clk) begin
+    assume (!(wen && ren));                // wen_q and ren_q of nandseq_dp.v
+    if (men && wen) written[addr] <= 1'b1;
+    if (men && ren) known <= written[addr];
+    if (known) assert (ours == theirs);
+  end
+endmodule
+
+[files]
+../sram.v
+../../test/sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v

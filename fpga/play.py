@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Chung-Wei Lan
+# SPDX-License-Identifier: Apache-2.0
+"""play.py questions.txt answers.txt [--port /dev/ttyAMA0]: the board's end of experiments.py. It asks the chip, writes down what it says, and does not know what
+would be right. With port.py it is all that a computer next to a board needs: Python and nothing else.
+
+A question is a line: its name, how long the script may run in ms, and the 1,024 words of BUF. For each one the chip is reset, BUF is written and read back, and only
+if it is the same the script starts. At the end TRACE is read two times. A character that gets lost on the wire makes an answer too short or BUF another one.
+Then the question is asked again, from the reset on, at most five times. How often is in the answer: its name, the tries, TRACE."""
+import argparse
+import sys
+import time
+
+from port import FAST, SLOW, Port
+
+# Frames of docs/info.md: how many words BUF has, BUF from word 0 on (write, read), GO, is the script still at work, TRACE
+SIZE, WRITE, READ, GO, BUSY, TRACE = "07b000000000", "090000", "0a000000", "03b100010000", "07b100000000", "07be00000000"
+RUN = 0x00010000                            # the bit of SCRIPT_CTRL that says so
+
+
+class Lost(Exception):
+    """The wire has not brought everything"""
+
+
+def ask(port, line):
+    try:
+        answer = port.exchange(line + "\n", 1, port.patience * (0.3 + len(line) * 30 / port.baud)).strip()
+    except TimeoutError:
+        raise Lost from None
+    if len(answer) != len(line):
+        raise Lost
+    return answer
+
+
+def last(answer):
+    return int(answer[-8:], 16)
+
+
+def calm(port):
+    """Ends a line that is still open, and forgets what comes"""
+    port.exchange("\n", 0)
+    time.sleep(0.03 * port.patience)
+    port.drop()
+
+
+def find(port):
+    """After a reset the board is slow, and after X it is fast. Who was here before may have said X"""
+    for baud in (port.slow, port.fast):
+        port.rate(baud)
+        port.baud = baud
+        calm(port)
+        try:
+            if last(ask(port, SIZE)) == 1024:
+                break
+        except Lost:
+            pass
+    else:
+        sys.exit("no chip answers. Is the bitstream in the FPGA?")
+    if port.baud == port.slow:
+        port.exchange("OX", 0)
+        time.sleep(0.05 * port.patience)
+        port.rate(port.fast)
+        port.baud = port.fast
+        calm(port)
+
+
+def question(port, image, ms):
+    port.exchange("OR", 0)
+    time.sleep(0.001 * port.patience)
+    ask(port, WRITE + image)
+    if ask(port, READ + "0" * len(image))[len(READ):] != image:
+        raise Lost
+    ask(port, GO)
+    end = time.monotonic() + port.patience * (ms / 1000 + 0.05)
+    while last(ask(port, BUSY)) & RUN:
+        if time.monotonic() > end:
+            return "busy"
+        time.sleep(ms / 20000)
+    one, two = ask(port, TRACE), ask(port, TRACE)
+    if one != two:
+        raise Lost
+    return one[-8:]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("questions")
+    p.add_argument("answers")
+    p.add_argument("--port", default="/dev/ttyAMA0")
+    p.add_argument("--patience", type=float, default=1, help="how much slower than a real board it is, if it is a simulated one")
+    p.add_argument("--mhz", type=float, default=40, help="the clock of the FPGA, if it is another one. The two rates of the serial port go with it")
+    a = p.parse_args()
+    port = Port(a.port)
+    port.patience = a.patience
+    port.slow, port.fast = (SLOW, FAST) if a.mhz == 40 else (round(a.mhz * 1e6 / cycles) for cycles in (347, 40))      # text_host.v: clock cycles for a bit
+    find(port)
+    begin, n, again = time.monotonic(), 0, 0
+    with open(a.questions) as questions, open(a.answers, "w") as answers:
+        for line in questions:
+            name, ms, image = line.split()
+            for tries in range(1, 6):
+                try:
+                    said = question(port, image, float(ms))
+                    break
+                except Lost:
+                    said, again = "lost", again + 1
+                    calm(port)
+            print(name, tries, said, file=answers, flush=True)
+            n += 1
+            if n % 100 == 0:
+                print(f"{n} questions, {again} asked again, {time.monotonic() - begin:.0f} s", flush=True)
+    port.exchange("OR", 0)
+    print(f"{n} questions, {again} asked again, {time.monotonic() - begin:.0f} s: done")
+
+
+if __name__ == "__main__":
+    main()
