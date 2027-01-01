@@ -31,7 +31,7 @@ anybody can read.
 | With other numbers, too? | `make random TIMES=other`: other busy times, other cells, room for four blocks. 2,000 flashes, 248,539,041 clock cycles, 29,002 power cuts |
 | And what the FPGA gets? | `make netlist`: the same host, and the LUTs, flip-flops and block RAMs that Yosys makes of it |
 | Does `wrong` know everything that it cannot do? | 279 things, one at a time, and it says so each time |
-| Would a mistake be noticed? | `make mistakes`: 34 planted ones, for example a cut that comes one clock cycle late, a limit that is too high by one part in 16,777,216, R/B# high too soon, the page before. All are noticed |
+| Would a mistake be noticed? | `make mistakes`: 34 planted ones in its logic, for example a cut that comes one clock cycle late, a limit that is too high by one part in 16,777,216, R/B# high too soon, the page before. All are noticed |
 | Does an experiment of the chip come out the same? | `make run`: the chip's RTL with this flash, and the one in C on the same pins. All three experiments below, and on each of their clock cycles the two flashes say the same |
 
 ## The experiments
@@ -62,6 +62,10 @@ Written before the first board has run it.
   the flash the longest path takes 26.5 ns, and four other placements were not better. Everything is counted in clock cycles, so no answer depends on that.
 - **The questions and the answers** are the two files with the SHA-256 `d08576ecb8ca9dddcfb1b084790c48a9308bc42003a788977c48bed77e96f247` and
   `721f152ae70d63d041da72932ccfd2072cc6ed33ad68632f404b5c8f6b776084`. The computer next to the board gets the first one only.
+- **Question zero comes first**, as in acorn.md and with the same rule: if it fails, the bitstream is wrong, and nothing else is asked. Here it has two parts. [zero.py](../zero.py) is for the chip. The
+  other one is for the flash, [zero.txt](zero.txt): the chip writes eight blocks, all that the flash has room for, and reads them again only then, 32 times with other words, 8,192 pages. After that
+  each bit of the 66 block RAMs with the pages has been 0 and 1. The power stays on. No bit may be wrong, and TRACE has to be `36c8a0fb`: [answers-zero.txt](answers-zero.txt), from the chip's RTL in
+  simulation with the model in C on the same pins. `make mistakes` shows that one bit that stays 0 is found.
 - **A board passes if** TRACE and all results of the three experiments are the ones in answers.txt: [judge.py](judge.py) says so.
 - **A wrong flash has to be noticed.** A second bitstream, `wrong-flash`, has the same chip and a flash with one mistake: a cell that is just at the limit has changed, too. That is one of
   16,777,216 cells. The two short experiments cannot see it: among their bits is no such cell. Among the 4,224,000,000 bits of the million there are 244, so on a board that has
@@ -84,9 +88,11 @@ source <oss-cad-suite>/environment      # Yosys and Verilator, the release of 20
 cd fpga/nand
 make random                             # 200 flashes: half a minute with the build
 make run NAME=2000-cuts                 # the chip, this flash and the model in C. Ten seconds after the build. NAME=million-cuts: two and a half hours
-make mistakes                           # 34 planted ones, two minutes
+make mistakes                           # 34 planted ones, and 3 faults in its memory. Three minutes
 make board-test                         # a whole board in simulation, asked over its serial port
 make -C .. BOARD=acorn NAND=1 BUILD=build/acorn-nand                     # the bitstream, in the container of boards/acorn.mk
-python3 ../play.py questions.txt answers-of-the-board.txt --mhz 36.3636  # next to the board: about six minutes
-python3 judge.py answers-of-the-board.txt
+python3 ../zero.py --mhz 36.3636                                         # next to the board
+python3 ../play.py zero.txt zero-of-the-board.txt --mhz 36.3636
+python3 ../play.py questions.txt answers-of-the-board.txt --mhz 36.3636  # about six minutes
+python3 judge.py --zero zero-of-the-board.txt && python3 judge.py answers-of-the-board.txt
 ```

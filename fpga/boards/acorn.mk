@@ -2,7 +2,7 @@
 #
 #   docker run --rm -it -v $PWD:/work -w /work regymm/openxc7@sha256:35c910739e3a4b40850b85de31ebc8954985a66e982009f09123b70dbb0e75da make -C fpga BOARD=acorn
 #
-# The first time it makes nextpnr's database of this FPGA, too: one minute, 5 GB of memory, a file of 330 MB (and one of 1 GB that is not needed again).
+# The first time it makes nextpnr's database of this FPGA, too: one minute, 6 GB of memory, a file of 330 MB (and one of 1 GB that is not needed again).
 #
 # The chip's memory gets one block RAM for each of the four bytes of a word, so that the ninth bits are not used: others have seen that this nextpnr leaves those
 # out (https://github.com/vignesh-nagarajan-vn/Chameleon-ASIC, fpga/acorn/README.md).

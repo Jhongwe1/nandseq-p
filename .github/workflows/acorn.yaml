@@ -20,6 +20,7 @@ jobs:
           - {name: acorn-4, options: ''}
           - {name: acorn-nand, options: 'NAND=1'}
           - {name: wrong-28, options: 'WRONG=28'}
+          - {name: wrong-flash, options: 'NAND=1 WRONG_FLASH=1'}
     steps:
       - uses: actions/checkout@v7
       - name: Yosys, nextpnr-xilinx, Project X-Ray

@@ -26,7 +26,8 @@ SRC  := $(BUILD)/src
 endif
 CHIP := $(addprefix $(SRC)/,project.v nandseq_core.v nandseq_lane.v nandseq_host_spi.v nandseq_fifo.v nandseq_dp.v \
           nandseq_feed.v nandseq_drain.v nandseq_sniff.v nandseq_script.v)
-TOP  := sram.v text_host.v self_test.v top.v
+SRAM := sram.v
+TOP  := $(SRAM) text_host.v self_test.v top.v
 include boards/$(BOARD).mk
 .DEFAULT_GOAL := all
 ifdef WRONG

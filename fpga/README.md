@@ -19,6 +19,7 @@ serial port ─► text_host.v ─► SPI port ┐
 | [sram.v](sram.v) | block RAM behind the name of the SRAM macro. `test/sram_equal.sby` proves that it does the same |
 | [nand/](nand/) | a NAND flash that loses its power, as logic. With it, the experiments, their answers, and the comparison with a model in C ([cosim/](../cosim/README.md)) |
 | [boards/](boards/) | the clock, the pins, how the bitstreams are made, and their SHA-256 |
+| [zero.py](zero.py) | question zero: is the bitstream what it should be? |
 | [experiments.py](experiments.py), [play.py](play.py), [port.py](port.py) | questions for a board, the program next to the board, and the verdict |
 | [board.py](board.py) | random experiments on a board that is on your own desk |
 | [sta.py](sta.py) | the longest path, from the delays that nextpnr writes |

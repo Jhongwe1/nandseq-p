@@ -86,19 +86,29 @@ def question(port, image, ms, who="O", address=0, count=0):
     return " ".join([one[0][-8:], *(words[len(READ):] for words in one[1:])])
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("questions")
-    p.add_argument("answers")
+def options(p):
     p.add_argument("--port", default="/dev/ttyAMA0")
     p.add_argument("--patience", type=float, default=1, help="how much slower than a real board it is, if it is a simulated one")
     p.add_argument("--slow", action="store_true", help="stays at the first rate of the serial port, 115,200 baud. For wires that lose too much at 1,000,000. A question "
                                                         "then takes three seconds")
     p.add_argument("--mhz", type=float, default=40, help="the clock of the FPGA, if it is another one. The two rates of the serial port go with it")
-    a = p.parse_args()
+    return p
+
+
+def ready(a):
+    """The port, as the options want it"""
     port = Port(a.port)
     port.patience = a.patience * max(1, 40 / a.mhz)         # the times in the questions are for 40 MHz
     port.slow, port.fast = (SLOW, FAST) if a.mhz == 40 else (round(a.mhz * 1e6 / cycles) for cycles in (347, 40))      # text_host.v: clock cycles for a bit
+    return port
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("questions")
+    p.add_argument("answers")
+    a = options(p).parse_args()
+    port = ready(a)
     find(port, not a.slow)
     begin, n, again = time.monotonic(), 0, 0
     with open(a.questions) as questions, open(a.answers, "w") as answers:

@@ -7,9 +7,9 @@
 #   make netlist     the same with what Yosys makes of it for the Acorn: LUTs, flip-flops and block RAMs
 #   make mistakes    that comparison with one mistake at a time in nand.v: each one has to be noticed. Two minutes
 #   make run NAME=   the chip's RTL runs an experiment of questions.txt with this flash, and the model in C gets the same pins. The answer has to be the one in
-#                    answers.txt. 201-cuts and 2000-cuts take seconds, million-cuts more than an hour
+#                    answers.txt. 201-cuts and 2000-cuts take seconds, million-cuts two and a half hours. every-bit is the question of zero.txt: a minute
 #   make run WRONG_FLASH=1 B=build/wrong NAME=   the same with a flash that has one mistake: a cell whose moment is just the limit has changed, too. That is one of 16,777,216
-#   make board-test  the whole board of boards/acorn.v in simulation, and the two short experiments over its serial port
+#   make board-test  the whole board of boards/acorn.v in simulation: question zero, and the two short experiments, over its serial port
 B ?= build
 ifdef WRONG_FLASH
 NAND := build/wrong.v
@@ -52,9 +52,10 @@ $(B)/image/image: $(NAND) $(CHIP) test/chip_and_flash.v test/image.cpp test/besi
 	  -CFLAGS "-std=c++17 -O3 -I$(abspath $(COSIM)) -I$(abspath $(COSIM))/keel/include" --Mdir $(@D) -o image \
 	  $(NAND) $(CHIP) test/chip_and_flash.v test/image.cpp $(abspath $(MODEL) $(B)/host.o) > $(@D)/verilator.log 2>&1 || { cat $(@D)/verilator.log; exit 1; }
 NAME ?= 201-cuts
+ZERO := $(filter every-bit,$(NAME))
 run: $(B)/image/image
-	$< questions.txt $(NAME) $(B)/$(NAME).txt $(if $(WRONG_FLASH),wrong-flash)
-	grep '^$(NAME) ' answers$(if $(WRONG_FLASH),-wrong-flash).txt | cmp - $(B)/$(NAME).txt
+	$< $(if $(ZERO),zero,questions).txt $(NAME) $(B)/$(NAME).txt $(if $(WRONG_FLASH),wrong-flash)
+	grep '^$(NAME) ' answers$(if $(ZERO),-zero,$(if $(WRONG_FLASH),-wrong-flash)).txt | cmp - $(B)/$(NAME).txt
 
 BOARD := build/acorn-nand
 $(B)/netlist.v: nand.v ../boards/acorn.mk
@@ -66,8 +67,7 @@ netlist: $(B)/netlist.v
 
 board-test:
 	$(MAKE) -C .. BOARD=acorn NAND=1 BUILD=$(BOARD) $(BOARD)/sim-rtl/board
-	grep -v million questions.txt > $(B)/short.txt
-	sh test/board.sh ../$(BOARD)/sim-rtl/board 40 $(B)/short.txt
+	sh test/board.sh ../$(BOARD)/sim-rtl/board 40
 
 .PHONY: random netlist mistakes run board-test clean
 random: $(R)/random

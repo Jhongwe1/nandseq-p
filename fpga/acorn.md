@@ -26,6 +26,22 @@ One file for all boards: `acorn-4` in [boards/acorn.sha256](boards/acorn.sha256)
 - <<<readback>>>
 - So the numbers of the tools are only a hint. Whether it is fast enough, the questions on the board say.
 
+### Question zero: is the bitstream what it should be?
+
+Simulation does not see what the tools write into the file. So three things come before all other questions, on each board and with each bitstream ([zero.py](zero.py)):
+
+| | What has to come out |
+|---|---|
+| Who are you? | The ID of the chip, `4e530200`, and 1,024 words of memory |
+| All 1,024 words are written and read back: `55555555`, then `AAAAAAAA`, then random ones | The same words. So each bit of the chip's block RAMs has been 0 and 1, and no word is another one's place |
+| The smallest script: the one command END | It runs for four clock cycles and no pin moves, so TRACE is the fourth number of xorshift32 after 1. One can work that out by hand: 42021, 4080601, 9dcca8c5, `1255994f` |
+
+**If question zero fails, the bitstream is wrong, or the tools that made it, and it says nothing about the chip.** Then no other question is asked, and this is no result of the board, neither a good one nor a bad
+one. This page says what was wrong. The bitstream is made again, its new SHA-256 is published here before any board gets it, and the board begins again with question zero. The questions, the answers
+and all other rules stay as they are. If the same file passes question zero on another board, then it is this board, and the table says so.
+
+`test/mistakes.py zero` puts faults into the memory in simulation, one bit that stays 0 for example, and question zero finds each of them, with the word and the bit.
+
 ### The questions
 
 [experiments.py](experiments.py) makes them. Whoever runs it gets the same files.
@@ -38,7 +54,7 @@ One file for all boards: `acorn-4` in [boards/acorn.sha256](boards/acorn.sha256)
 In 20 of the short ones one bit of the image is wrong on purpose. [play.py](play.py), the program next to the board, does not know which ones, and does not know any right answer.
 It only writes down what the chip says, and the verdict is made somewhere else.
 
-**A board passes if** TRACE is the right one in 980 short and 17 long experiments, and another one in the 20 spoiled ones.
+**A board passes if** question zero is right, TRACE is the right one in 980 short and 17 long experiments, and another one in the 20 spoiled ones.
 
 **The wire may fail, and the chip may not.** A character can get lost between the FPGA and the Raspberry Pi. So play.py reads each image back before it starts the script, and reads
 TRACE two times. If something is missing, it asks the whole question again, at most 20 times, and the table below says how often. A wrong TRACE is never asked again. If a board loses too much
@@ -74,9 +90,10 @@ make -C fpga build/acorn-4/ask/ask                          # the chip's RTL alo
 fpga/build/acorn-4/ask/ask final/questions.txt > rtl.txt
 python3 fpga/experiments.py judge final rtl.txt             # 980 right, and 20 of 20 planted mistakes found
 python3 fpga/test/mistakes.py ask final 28                  # the chip with mistake 28: final/wrong-28/expected.txt
+python3 fpga/test/mistakes.py zero                          # a whole board in simulation: does question zero find a fault in the memory?
 make -C fpga board-test                                     # the text port and the chip in simulation
 ```
 
 The long ones take half an hour: `experiments.py long final --rtl fpga/build/acorn-4/ask/ask`. The bitstreams need the container: [boards/acorn.mk](boards/acorn.mk), and
 [acorn.sha256](boards/acorn.sha256) has the command for each one. With a board: [how to load a file](https://docs.fpgas.online/en/latest/user/boards/acorn/load.html), then
-`play.py questions.txt answers.txt` there (it needs only Python and [port.py](port.py)), and `experiments.py judge final answers.txt` at home.
+`zero.py` and `play.py questions.txt answers.txt` there (they need only Python and [port.py](port.py)), and `experiments.py judge final answers.txt` at home.
