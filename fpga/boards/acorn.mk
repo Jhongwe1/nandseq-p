@@ -33,9 +33,10 @@ synth-command:
 	@echo '$(SYNTH)'
 endif
 
-$(CHIPDB):
+$(CHIPDB): boards/acorn_wires.py
 	@mkdir -p $(@D)
-	pypy3 $(NEXTPNR_XILINX)/xilinx/python/bbaexport.py --device $(PART) --bba $@.bba
+	python3 boards/acorn_wires.py $(XRAY_DB) $@.xray
+	pypy3 $(NEXTPNR_XILINX)/xilinx/python/bbaexport.py --xray $@.xray --device $(PART) --bba $@.bba
 	bbasm -l $@.bba $@.new
 	mv $@.new $@
 
