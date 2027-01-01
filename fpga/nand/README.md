@@ -67,10 +67,12 @@ Written before the first board has run it.
   each bit of the 66 block RAMs with the pages has been 0 and 1. The power stays on. No bit may be wrong, and TRACE has to be `36c8a0fb`: [answers-zero.txt](answers-zero.txt), from the chip's RTL in
   simulation with the model in C on the same pins. `make mistakes` shows that one bit that stays 0 is found.
 - **A board passes if** TRACE and all results of the three experiments are the ones in answers.txt: [judge.py](judge.py) says so.
-- **A wrong flash has to be noticed.** A second bitstream, `wrong-flash`, has the same chip and a flash with one mistake: a cell that is just at the limit has changed, too. That is one of
-  16,777,216 cells. The two short experiments cannot see it: among their bits is no such cell. Among the 4,224,000,000 bits of the million there are 244, so on a board that has
-  passed the million has to end with TRACE `029812e1`, and 151 of the 200 sums have to be lower by 244 in all: [answers-wrong-flash.txt](answers-wrong-flash.txt), SHA-256
-  `1c57d8242ec08226ca3d47958a902ffaba7bc0ee0dfde76b5fdbaa7a21e0ead1`, worked out in Python before. The two short ones have to stay as they are.
+- **A wrong flash has to be noticed.** A second bitstream, `wrong-flash`, has the same chip and a flash with one mistake: a moment that is just at the limit counts as before it. That is one of
+  16,777,216. Question zero and the two short experiments cannot see it, as among their bits is no such cell, and they have to stay as they are. Among the 4,224,000,000 bits of the million there are
+  353. Of these 244 read 0 and not 1: the program had come just as far as their moment. The other 109 read 1 and not 0: the flash also asks whether an erase that was cut has changed a cell
+  back. None was cut, so that limit is 0, and so is the moment of these cells. So on a board that has passed, the million has to end with TRACE `b5fc60d5`, and 138 of the 200 sums have to be other
+  ones, lower by 135 in all: [answers-wrong-flash.txt](answers-wrong-flash.txt), SHA-256 `a9b1cc7ac32db96bead72672a08bd07714b84544a4dc5ca497248b049bbf7a88`. This file comes from the same two ways as the
+  right answers, Python and `make run WRONG_FLASH=1 B=build/wrong NAME=...`, and both have given it before any board.
 - **The boards** are those that have passed the questions of acorn.md, and at least three.
 - **The first run counts.** If a character gets lost on the wire, [play.py](../play.py) asks the whole question again, and says how often. A wrong answer is never asked again. If somebody else
   uses the board or restarts it in the middle, the run begins again, and this page says so. A board that fails stays on this page.
