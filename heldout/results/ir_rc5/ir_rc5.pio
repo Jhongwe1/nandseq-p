@@ -1,0 +1,47 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; RC-5, the infrared remote control code of Philips, as its transmitter chip SAA3010 sends it. Two programs, one
+; per output of that chip:
+;
+;   ir_rc5      DATA    the message itself; this is the wire that sigrok reads
+;   ir_carrier  MDATA   the same with the 36 kHz carrier in it, for the infrared LED
+;
+; A message on the wire is 14 bits, 1.778 ms each:   1 1 C S4..S0 K5..K0   (start bits, control bit, system number,
+; command). A 1 is low, then high; a 0 is high, then low; each half lasts 32 periods of the carrier. The next message
+; starts 64 bit times after this one or later, and the wire is low in between.
+;
+; The host sends one word per message: C, S and K in bits 11, 10:6 and 5:0. Everything else is made here.
+
+.program ir_rc5
+; One tick is 1/16 of a bit time: 9 kHz.
+.in 32 left
+.out 1 left                     ; out pin 0 = DATA
+
+.wrap_target
+    pull block                  ; DATA is low; wait here for a message
+    mov isr, ~null              ; put ones above its 12 bits: the two next to them are the start bits
+    in osr, 12
+    mov osr, isr
+    out null, 18                ; 14 of the 32 bits are left
+bit:
+    out x, 1
+    mov pins, ~x        [7]     ; first half of the bit: high for a 0
+    mov pins, x         [5]     ; second half: high for a 1
+    jmp !osre bit
+    set y, 23                   ; as long as `out x, 1`, so the last half is not shorter than the others
+    mov pins, null      [25]    ; the pause: 50 bit times = 800 ticks. 26 here, 24 * 32 below, and 6 for the
+pause:                          ; instructions in front of the next message's first half bit
+    jmp y-- pause       [31]
+.wrap
+
+
+.program ir_carrier
+; One tick is 1/12 of a carrier period: 432 kHz, 48 times as fast as ir_rc5. In pin 0 = DATA, side-set pin = MDATA.
+.side_set 1
+
+.wrap_target
+    wait 1 pin 0        side 0
+    nop                 side 1 [2]      ; a quarter of the period high
+    nop                 side 0 [7]
+.wrap

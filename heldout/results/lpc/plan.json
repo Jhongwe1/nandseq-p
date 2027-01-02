@@ -1,0 +1,1 @@
+{"decoder": "lpc", "wires": {"lframe": 9, "lclk": 8, "lad0": 0, "lad1": 1, "lad2": 2, "lad3": 3, "lreset": 10}, "options": {}, "clock_hz": 40000000}

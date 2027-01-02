@@ -1,0 +1,54 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; S/PDIF receiver, on one lane. The line code and the preambles are explained in spdif.pio.
+;
+; The host gets one word per subframe. Bit n of the word is time slot n of the standard:
+;
+;   bits 0-3   which preamble it was: 1 = B, 2 = W, 4 = M
+;   bits 4-27  the audio sample, 28 validity, 29 user data, 30 channel status, 31 parity
+;
+; The host checks the parity: the number of ones in bits 4-31 must be even.
+;
+; One UI is 6 ticks: CLKDIV = clk / (384 * sampling frequency). Every edge at the start of a bit sets the time
+; anew, so the sender's clock may differ a little. Pins: IN pin 0 = JMP pin = the line, in the polarity
+; where preambles begin with a rising edge. Registers: X = 1. Y = a counter.
+
+.program spdif_in
+.in 32 right auto
+
+    set x, 1
+.wrap_target
+hunt:                           ; A preamble begins with 3 UI high, and no other pulse is that long.
+    set y, 7                    ; So look 8 times, every 2 ticks: 2 UI are 12 ticks, 3 UI are 18
+high_for:
+    jmp pin, still
+    jmp hunt
+still:
+    jmp y--, high_for
+    wait 0 pin, 0       [8]     ; 3 UI after the start of the preamble it falls
+    in pins, 1          [5]     ; 4.5 UI: high in a B only
+    in pins, 1          [5]     ; 5.5 UI: high in a W only
+    in pins, 1          [5]     ; 6.5 UI: high in an M only
+    in pins, 1                  ; 7.5 UI: low in all three
+    set y, 27                   ; 28 bits follow
+low:                            ; The line is low, so the next bit begins when it rises
+    wait 1 pin, 0       [7]
+    jmp pin, low_0              ; tick 8 of 12, in the second half of the bit
+    in x, 1                     ; it has changed again: a 1
+    jmp y--, low
+    jmp hunt
+low_0:
+    in null, 1                  ; it has not: a 0
+    jmp y--, high
+    jmp hunt
+high:                           ; The line is high, so the next bit begins when it falls
+    wait 0 pin, 0       [7]
+    jmp pin, high_1
+    in null, 1
+    jmp y--, low
+    jmp hunt
+high_1:
+    in x, 1
+    jmp y--, high
+.wrap

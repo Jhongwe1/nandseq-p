@@ -1,0 +1,1 @@
+{"decoder": "avr_pdi", "wires": {"reset": 1, "data": 0}, "options": {}, "clock_hz": 40000000}

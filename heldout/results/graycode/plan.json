@@ -1,0 +1,1 @@
+{"decoder": "graycode", "wires": {"d0": 0, "d1": 1, "d2": 2, "d3": 3, "d4": 4, "d5": 5, "d6": 6, "d7": 7}, "options": {}, "clock_hz": 250000}

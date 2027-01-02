@@ -1,0 +1,47 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: hears an EM4100 tag's line (high = modulator on: a 1 is high, then low; a 0 is low,
+; then high) and pushes the 54 bits between the header and the stop bit, as two words of 27 bits, first bit
+; highest. One lane, 32 ticks per bit. IN pin 0 and JMP pin: the line.
+;
+; Every bit has an edge in its middle. 21 to 24 ticks after it, about a quarter into the next bit, the level
+; is that bit's value, and says which edge its middle will bring. So every bit sets the time anew, and a
+; field of 100 to 150 kHz needs no other divider. If the program starts at a wrong edge, the first 0 next to
+; a 1 puts it right. Before that, nine 0s look like a header: then it pushes one wrong message, which the
+; parity bits give away, and misses the next.
+
+.program em4100_listen
+.in 1 left auto 27
+
+rest:
+    wait 1 pin 0    [6]         ; at rest the line is low. It rises where the first bit begins
+.wrap_target
+header:                         ; from here on always about a quarter into a bit
+    set y, 8                    ; nine 1s in a row are a header: no other place in a frame has them
+hunt:
+    jmp pin, falls
+    set x, 15                   ; a 0: the line rises in the middle of the bit...
+low:
+    jmp pin, risen
+    jmp x--, low
+    jmp rest                    ; ...or not at all: it is at rest
+risen:
+    jmp header      [20]
+falls:
+    wait 0 pin 0                ; a 1: it falls
+    jmp y--, hunt   [20]
+    set x, 1                    ; the message: two words
+word:
+    set y, 26                   ; of 27 bits
+bit:
+    in pins, 1
+    jmp pin, high
+    wait 1 pin 0
+    jmp more
+high:
+    wait 0 pin 0
+more:
+    jmp y--, bit    [19]
+    jmp x--, word
+.wrap                           ; the stop bit, a 0, starts the count of 1s again

@@ -1,0 +1,41 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; Intel MCS-48 (8048, 8039, ...): fetches from external program memory. The chip is the processor; the
+; other device is a ROM with an address latch. One lane.
+;
+; The host sends one 12-bit address for each fetch and gets one 8-bit instruction back. Everything else
+; comes from here: ALE, /PSEN, when BUS turns round, and Port 2 between two fetches. Like the processor,
+; the program never stops: ALE comes once in every machine cycle, and a cycle for which the host has sent
+; no address is one without /PSEN, as when the processor runs from its internal memory.
+;
+; Pins: out 0-11 = BUS (D0-7, uio[7:0]) and P20-23 (A8-11, uo_out[3:0]); side-set 12-13 = ALE, /PSEN
+; (uo_out[5:4]); in 0-7 = BUS.
+; Shift right out of the OSR, left into the ISR; autopull and autopush on. Thresholds 12 and 8 put one
+; fetch in a FIFO word; 24 and 16 put two, the first in the low 12 bits and in the high 8.
+;
+; A tick is 1/30 of a machine cycle, the unit of Intel's timing formulas; a cycle is 15 periods of the
+; crystal. Divider 2 at 40 MHz is a 10 MHz crystal. Tick in the cycle, and what the data sheet calls it:
+;   0 ALE rises            9 BUS floats (tLA 2, tAFC 1)    22 /PSEN rises (tCC 12)
+;   3 address (tAL 4)     10 /PSEN falls (tLAFC 3)         24 P20-23 show the port again (tPL 6)
+;   7 ALE falls (tLL 7)   18 BUS is read (tRD 8, tAD 15)   30 ALE rises (tCA 8)
+
+.program mcs48
+.pio_version 1                         ; for `mov pindirs`
+.side_set 2                            ; bit 0 ALE, bit 1 /PSEN
+
+.wrap_target
+    jmp !osre, fetch    side 0b11 [1]  ;  0  ALE rises. Is there an address?
+    nop                 side 0b11 [4]  ;  2  no: only ALE moves in this cycle
+    nop                 side 0b10 [7]  ;  7
+    jmp restore         side 0b10 [6]  ; 15
+fetch:
+    out pins, 12        side 0b11      ;  2  A8-11 on P20-23; A0-7 wait behind a BUS that still floats
+    mov pindirs, ~null  side 0b11 [3]  ;  3  A0-7 on BUS
+    nop                 side 0b10 [1]  ;  7  ALE falls: the latch holds A0-7
+    mov pindirs, null   side 0b10      ;  9  BUS floats
+    nop                 side 0b00 [7]  ; 10  /PSEN falls: the ROM drives BUS
+    in pins, 8          side 0b00 [3]  ; 18  the instruction
+restore:
+    nop                 side 0b10 [1]  ; 22  /PSEN rises: the ROM lets go
+    mov pins, ~null     side 0b10 [5]  ; 24  P20-23 = 1111, what Port 2 holds after a reset
+.wrap

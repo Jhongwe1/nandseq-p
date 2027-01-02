@@ -1,0 +1,216 @@
+memrd	9D
+instr	SBC A,L
+memrd	CB
+instr	RES 6,(HL)
+memrd	B6
+memrd	FD
+memwr	BD
+memrd	3B
+instr	DEC SP
+memrd	AD
+instr	XOR L
+memrd	2B
+instr	DEC HL
+memrd	A0
+instr	AND B
+memrd	46
+instr	LD B,(HL)
+memrd	2B
+memrd	06
+instr	LD B,25h
+memrd	25
+memrd	02
+instr	LD (BC),A
+memwr	00
+memrd	BB
+instr	CP E
+memrd	21
+instr	LD HL,0AEB8h
+memrd	B8
+memrd	AE
+memrd	DB
+instr	IN A,(3Bh)
+memrd	3B
+iord	34
+memrd	15
+instr	DEC D
+memrd	B1
+instr	OR C
+memrd	35
+instr	DEC (HL)
+memrd	94
+memwr	93
+memrd	D9
+instr	EXX
+memrd	21
+instr	LD HL,66ECh
+memrd	EC
+memrd	66
+memrd	86
+instr	ADD A,(HL)
+memrd	4A
+memrd	8E
+instr	ADC A,(HL)
+memrd	8D
+memrd	58
+instr	LD E,B
+memrd	F3
+instr	DI
+memrd	77
+instr	LD (HL),A
+memwr	EF
+memrd	A4
+instr	AND H
+memrd	21
+instr	LD HL,0BF4Dh
+memrd	4D
+memrd	BF
+memrd	09
+instr	ADD HL,BC
+memrd	CF
+instr	RST 08h
+memwr	BB
+memwr	BF
+memrd	70
+instr	LD (HL),B
+memwr	F3
+memrd	BE
+instr	CP (HL)
+memrd	B4
+memrd	B9
+instr	CP C
+memrd	48
+instr	LD C,B
+memrd	4B
+instr	LD C,E
+memrd	FB
+instr	EI
+memrd	52
+instr	LD D,D
+memrd	46
+instr	LD B,(HL)
+memrd	57
+memrd	BD
+instr	CP L
+memrd	56
+instr	LD D,(HL)
+memrd	60
+memrd	5E
+instr	LD E,(HL)
+memrd	69
+memrd	87
+instr	ADD A,A
+memrd	5C
+instr	LD E,H
+memrd	5F
+instr	LD E,A
+memrd	AA
+instr	XOR D
+memrd	EC
+instr	CALL PE,18A1h
+memrd	A1
+memrd	18
+memwr	00
+memwr	1A
+memrd	2D
+instr	DEC L
+memrd	B2
+instr	OR D
+memrd	7A
+instr	LD A,D
+memrd	22
+instr	LD (0DC96h),HL
+memrd	96
+memrd	DC
+memwr	11
+memwr	48
+memrd	0E
+instr	LD C,4Bh
+memrd	4B
+memrd	7D
+instr	LD A,L
+memrd	F7
+instr	RST 30h
+memwr	18
+memwr	AB
+memrd	06
+instr	LD B,0A7h
+memrd	A7
+memrd	0B
+instr	DEC BC
+memrd	CF
+instr	RST 08h
+memwr	00
+memwr	34
+memrd	52
+instr	LD D,D
+memrd	CE
+instr	ADC A,0D4h
+memrd	D4
+memrd	2C
+instr	INC L
+memrd	AC
+instr	XOR H
+memrd	77
+instr	LD (HL),A
+memwr	3C
+memrd	30
+instr	JR NC,$+92
+memrd	5A
+memrd	A6
+instr	AND (HL)
+memrd	B0
+memrd	14
+instr	INC D
+memrd	F7
+instr	RST 30h
+memwr	00
+memwr	13
+memrd	81
+instr	ADD A,C
+memrd	D1
+instr	POP DE
+memrd	F4
+memrd	B2
+memrd	BA
+instr	CP D
+memrd	50
+instr	LD D,B
+memrd	30
+instr	JR NC,$+41
+memrd	27
+memrd	AE
+instr	XOR (HL)
+memrd	F4
+memrd	5F
+instr	LD E,A
+memrd	25
+instr	DEC H
+memrd	7C
+instr	LD A,H
+memrd	21
+instr	LD HL,7075h
+memrd	75
+memrd	70
+memrd	BC
+instr	CP H
+memrd	78
+instr	LD A,B
+memrd	15
+instr	DEC D
+memrd	99
+instr	SBC A,C
+memrd	D3
+instr	OUT (4Ch),A
+memrd	4C
+iowr	F6
+memrd	27
+instr	DAA
+memrd	E1
+instr	POP HL
+memrd	53
+memrd	DB
+memrd	E5
+instr	PUSH HL
+memwr	E3
+memwr	BB

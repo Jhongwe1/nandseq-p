@@ -1,0 +1,1 @@
+{"decoder": "tdm_audio", "wires": {"clock": 9, "frame": 10, "data": 8}, "options": {"bps": 16, "channels": 8, "edge": "rising"}, "clock_hz": 24576000}

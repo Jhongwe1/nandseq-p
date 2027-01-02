@@ -1,0 +1,44 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of graycode.pio, on one lane: it watches the 8 lines of a rotary encoder and hands the
+; host one bit for each step of the shaft, 1 for forward and 0 for backward. 32 steps make a FIFO word, the
+; first one on top.
+;
+; Which way did the shaft turn? The lines tell:
+;
+;     position modulo 4        0  1  2  3
+;     line 0                   0  1  1  0
+;     parity of lines 1 to 7   0  0  1  1
+;
+; So line 0 after a step, XOR the parity of lines 1 to 7 before it, is 1 if the step went forward, else 0.
+;
+; Pins: lines d0-d7 are IN pins 0-7. A step takes the lane 25 ticks, and it looks at the lines every 2 ticks:
+; steps may follow each other every 27 ticks.
+
+.program listen
+.pio_version 1               ; for the count of IN pins: `mov` from the pins shall see these 8 and no others
+.origin 0                    ; `out pc, 1` jumps to address 0 or 1
+.define LINES 8
+.in LINES left auto 32
+.out 0 right LINES           ; the OSR counts as empty after 8 bits
+
+    jmp more                 ; address 0: this line was 0
+    mov y, ~y                ; address 1: this line was 1. That turns the lowest bit of Y over
+more:
+    jmp !osre line
+    in y, 1                  ; 7 lines later, that bit is the direction
+.wrap_target
+look:
+    mov y, pins              ; the lines now. Only one changes at a time, so no moment is a bad one to look
+    jmp x!=y step
+.wrap
+step:
+    mov osr, x               ; the lines before the step...
+    out null, 1              ; ...without line 0. Instead, the lowest bit of Y is line 0 after the step
+    mov x, y                 ; X is the lines as last seen
+line:
+    out pc, 1
+public entry:
+    mov x, pins              ; the shaft may stand anywhere at the start
+    jmp look

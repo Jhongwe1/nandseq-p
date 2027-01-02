@@ -1,0 +1,80 @@
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 12 (Compact disc video player)
+command	Command: 29 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-0	Togglebit: 0
+address	Address: 0 (TV receiver 1)
+command	Command: 12 (Standby)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-0	Togglebit: 0
+address	Address: 5 (Video cassette recorder 1)
+command	Command: 11 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 3 (Extension to TV1 and TV2)
+command	Command: 41 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 19 (Audio preamplifier 2)
+command	Command: 16 (Volume up)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-0	Togglebit: 0
+address	Address: 26 (Compact disc recorder)
+command	Command: 1 (1)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 8 (Satellite TV receiver 1)
+command	Command: 50 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 29 (Lighting 1)
+command	Command: 42 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-0	Togglebit: 0
+address	Address: 4 (LaserVision player)
+command	Command: 7 (7)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-0	Togglebit: 0
+address	Address: 1 (TV receiver 2)
+command	Command: 58 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 19 (Audio preamplifier 2)
+command	Command: 15 (Display)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 12 (Compact disc video player)
+command	Command: 9 (9)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 14 (Photo on compact disc player)
+command	Command: 40 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 26 (Compact disc recorder)
+command	Command: 40 (Unknown)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 23 (Analog cassette recoder 2)
+command	Command: 19 (Brightness down)
+startbit1	Startbit1: 1
+startbit2	Startbit2: 1
+togglebit-1	Togglebit: 1
+address	Address: 8 (Satellite TV receiver 1)
+command	Command: 7 (7)

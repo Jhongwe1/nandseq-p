@@ -1,0 +1,77 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; SWIM from the other side: the chip only listens, and hands the host every message that goes over the wire,
+; whoever sends it. One program on three lanes, 32 instructions. It drives no pin.
+;
+;   lane 0  from `commands`  the commands: frames of 6 bits (header, 3 bits, parity, acknowledge)
+;   lane 1  from `lows`      looks for lows that are too long for a bit
+;   lane 2  from `bytes`     byte count, address, data: frames of 11 bits (header, 8 bits, parity, acknowledge)
+;
+; Lanes 0 and 2 run the same code, and PULL_THRESH is their number of bits: 6 or 11. One of them has the turn. The
+; other waits for its IRQ flag, 0 or 2. Lane 0 keeps the turn after a system reset, because nothing belongs to it,
+; and gives it to lane 2 after a read or a write. Lane 2 counts the bytes, then gives it back.
+;
+; A low of more than 64 SWIM clocks resets the communication (3.6 of the manual), and a command comes next. The
+; entry sequence is ten such lows. So it needs no code of its own, and the lanes may start before any of them.
+;
+; What the host gets is an RX word for each frame, with all of its bits, the acknowledge last. A refused frame is
+; dropped, because it comes again: every word ends in a 1. Only the word that lane 2 adds at the end of a message
+; ends in a 0. It comes early if a reset cuts the message off. The host can check the parities. If it reads too
+; slowly, words are lost, and FDEBUG says so.
+;
+; IN and JMP_PIN are the wire. STATUS is IRQ flag 4: "that was a long low". In lanes 0 and 2 a tick is 2 cycles
+; of a 40 MHz chip (divider 2), and a bit is 55 ticks. In lane 1 a tick is 3 cycles.
+
+.program swim_listen
+.origin 0                               ; for the sake of `mov pc, status`
+
+bit:                                    ; address 0
+    wait 0 pin 0               [20]     ; a bit begins
+    in pins, 1                          ; 8.5 SWIM clocks later. A 1 is low for up to 8, a 0 for 9 or more
+    out null, 1                         ; count it
+    jmp !osre, rest
+    jmp pin, good                       ; that was the acknowledge
+frame:                                  ; no: forget the frame. Every new frame begins here, too
+    mov isr, null
+    mov osr, null                       ; no bit yet
+rest:
+    wait 1 pin 0                        ; the low is over
+    mov pc, status                      ; go to 0 (`bit`), or after a long low to 31 (`long`)
+
+good:
+    mov osr, isr
+    push noblock                        ; never wait: the wire doesn't
+    out null, 2                         ; not the acknowledge, not the parity
+    jmp x!=y, count                     ; lane 2, after the byte count
+    out x, 8                            ; the command, or the byte count N
+    jmp !x, frame                       ; a system reset: a command comes next
+    jmp !y, pass                        ; another command: its bytes come next
+count:                                  ; lane 2: X goes from N to -4 in N + 4 frames
+    jmp x--, more
+more:
+    jmp x!=y, frame
+.wrap_target                            ; after a long low
+    jmp !y, frame                       ; lane 0 begins again
+    push noblock                        ; lane 2: the end of the message
+public bytes:
+    set y, 3
+    mov y, ~y                           ; -4. In lane 0, Y is 0
+pass:
+    mov x, y
+    irq set 2 rel                       ; your turn
+public commands:
+    wait 1 irq 0 rel                    ; my turn
+    jmp frame
+
+public lows:
+    set x, 31
+low:
+    jmp pin, lows
+    jmp x--, low                        ; 32 times 2 ticks are 38 SWIM clocks; a 0 is low for 20
+    irq wait 4                          ; until the lane that has the turn has seen it
+    jmp lows
+
+long:                                   ; address 31
+    wait 1 irq 4                        ; this clears it
+.wrap

@@ -1,0 +1,32 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; TLC5620, a quadruple 8-bit DAC by Texas Instruments: sends its 11-bit command words as in Figure 2 of the
+; datasheet (SLAS081E), "LDAC-controlled update".
+;
+; The host pushes one entry for each word, with the word in the top 11 bits:
+;   A1 A0   which of the four DACs       RNG   output range, x1 or x2       D7-D0   the value
+; The rest comes from here: CLK, a low pulse on LOAD that stores the word in the DAC it names, and a low
+; pulse on LDAC that puts it on that DAC's output.
+;
+; Pins: side-set 0-2 = CLK, LOAD, LDAC; out 0 = DATA. The word leaves the OSR from the left, so its first bit
+; on the wire is A1. The pull threshold is the length of a word: `jmp !osre` counts the bits.
+;
+; One tick is half a period of CLK. CLK may run at 1 MHz at most, so a tick is 500 ns or longer, and every
+; time below is one tick or more. The datasheet asks for:
+;   DATA stable 50 ns before and after CLK falls; CLK low 50 ns before LOAD falls; LOAD low 250 ns;
+;   LOAD high 0 ns before LDAC falls and 50 ns before CLK falls again; LDAC low 250 ns
+
+.program tlc5620
+.side_set 3                             ; bit 0 CLK, bit 1 LOAD, bit 2 LDAC
+.out 1 left 11
+
+.wrap_target
+    pull block          side 0b110      ; at rest: CLK low, LOAD and LDAC high. Waits here for a word
+bitloop:
+    out pins, 1         side 0b111      ; CLK rises and DATA changes
+    jmp !osre, bitloop  side 0b110      ; CLK falls: the DAC takes the bit
+    nop                 side 0b100      ; LOAD falls: the word goes to the latch of the DAC it names
+    nop                 side 0b110      ; LOAD rises
+    nop                 side 0b010      ; LDAC falls: the output follows the latch. It rises with the `pull`
+.wrap

@@ -1,0 +1,63 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; HDMI-CEC initiator (HDMI Specification 1.3a, Supplement 1) on one lane. One tick is 0.1 ms.
+;
+; The host sends a message as a row of bits, packed into bytes (push8), most significant bit first: 8
+; information bits and EOM for each block, then zeros up to a whole byte. The lane waits until the line
+; has been free for 7 bit periods, sends the start bit and the blocks, and reads the line at every 1 and
+; every ACK. At a block that is not accepted, or when another device pulls the line low against a 1, it
+; stops and drops the rest of the message. One word for each message comes back: 1 if every block was
+; accepted, else 0.
+;
+; The CEC line has a pull-up and is one of pins 0-7. It is SIDESET_BASE, IN_BASE and JMP_PIN. The pin's
+; level stays 0 and side-set switches its direction: `side 1` pulls the line low, `side 0` lets it go.
+; Shift left both ways, autopull at 8, autopush at 32, NSCTRL WAIT_TIMEOUT on for this lane.
+
+.program cec
+.side_set 1 pindirs
+
+.wrap_target
+    pull block          side 0          ; the next message; drops the zeros that are left of the last one
+free:
+    set y, 6            side 0          ; signal free time: 7 times 24 ticks without a low
+quiet:
+    set x, 20           side 0
+    wait 0 pin 0        side 0          ; gives up after 21 ticks, and then X is 0
+    jmp x-- free        side 0          ; somebody pulled the line low: count again
+    jmp y-- quiet       side 0
+    mov x, ~osr         side 1 [15]     ; start bit: 37 ticks low, 8 high
+    in x, 4             side 1 [15]     ; ISR = the 4 bits of the destination, inverted: 0 is broadcast
+    nop                 side 1 [4]
+next_block:
+    set y, 8            side 0 [6]      ; 9 bits to send
+bit:
+    out x, 1            side 0          ; the last tick before the line falls
+    jmp !x hold         side 1 [5]      ; t = 0 ticks: low
+    nop                 side 0 [4]      ; t = 6: a 1 lets go...
+    jmp pin next_bit    side 0 [3]      ; t = 11: ...and then the line must be high
+lost:
+    jmp y-- skip        side 0          ; the message has failed: drop bits up to an EOM of 1
+over:
+    jmp x-- done        side 0          ; X is EOM. If it was 1, it is now 0: the result
+    set y, 8            side 0
+skip:
+    out x, 1            side 0
+    jmp lost            side 0
+hold:
+    nop                 side 1 [8]      ; t = 6: a 0 stays low
+next_bit:
+    jmp y-- bit         side 0 [7]      ; t = 15
+    mov y, isr          side 0          ; t = 23; X keeps EOM
+    nop                 side 1 [5]      ; ACK, t = 0: sent as a 1...
+    nop                 side 0 [4]      ; t = 6: ...so that a follower can hold the line low
+    jmp pin high        side 0          ; t = 11
+    jmp y-- good        side 0          ; low: accepted by the one destination
+high:
+    jmp !y good         side 0          ; high: accepted if it is a broadcast, where low means "rejected"
+    jmp over            side 0
+good:
+    jmp !x next_block   side 0 [2]      ; t = 13; EOM was 0: the next block starts at t = 24
+done:
+    in x, 32            side 0          ; autopush
+.wrap

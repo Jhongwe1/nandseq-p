@@ -1,0 +1,41 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; PS/2, the PC's side: hears what a keyboard or a mouse sends. One lane, one tick = 1 us. It never pulls a line.
+;
+; DATA is read just after each falling edge of CLK. The host gets one word per good frame: the byte in bits
+; 7:0, its parity bit in bit 8, the stop bit in bit 9. A bad frame gives no word, and sets IRQ flag 0.
+; A frame that the PC cuts off is not recognized as such: the program would take its bits for a whole one.
+;
+; Pins: CLK = JMP pin. DATA = first IN pin.
+
+.program ps2_listen
+.pio_version 1                  ; for `wait jmppin` and for IN_COUNT
+.in 1 right                     ; `mov x, pins` reads DATA alone
+.out 0 right manual 10          ; the OSR only counts bits: it is "empty" after ten
+
+.wrap_target
+idle:
+    wait 1 jmppin
+    wait 0 jmppin               ; CLK falls
+    mov x, pins
+    jmp x--, idle               ; DATA is 1: no start bit, but the PC that holds CLK low after a frame
+    mov osr, null
+    set y, 0                    ; an even number of ones so far
+bit:                            ; ten times: the byte, lowest bit first, the parity bit, the stop bit
+    wait 1 jmppin
+    wait 0 jmppin
+    mov x, pins
+    jmp !x, store
+    mov y, ~y
+store:
+    in x, 1
+    out null, 1
+    jmp !osre, bit
+    jmp !y, good                ; the byte and its parity bit have an odd number of ones; with the stop bit, even
+    irq set 0
+    jmp idle
+good:
+    in null, 22                 ; down to bit 0
+    push block
+.wrap

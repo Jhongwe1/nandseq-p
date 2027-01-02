@@ -1,0 +1,1340 @@
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+lock	Lock: 0
+bit_value	0
+data	Data: 210C2601
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+address	Addr: 5
+bit_value	0
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+lock	Lock: 0
+bit_value	1
+bitrate	Safer Key: D
+data	Data: D0040A78
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Data Bit Rate: RF/16
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	Modulation: Direct
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	PSK-CF: RF/8
+bit_value	0
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 3
+bit_value	1
+bit_value	1
+bit_value	1
+bitrate	PWD: 1
+bit_value	1
+bitrate	ST-sequence terminator: 1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 11
+bit_value	1
+bit_value	1
+password	Password: D8D6D4DD
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+lock	Lock: 0
+bit_value	1
+data	Data: FF2FC60C
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+address	Addr: 1
+bit_value	0
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+password	Password: 3695B81C
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+lock	Lock: 0
+bit_value	1
+bitrate	Safer Key: B
+data	Data: B01476A8
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Data Bit Rate: RF/64
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	Modulation: FSK2a
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bitrate	PSK-CF: RF/4
+bit_value	1
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	1
+bitrate	Max-Block: 5
+bit_value	0
+bit_value	1
+bit_value	0
+bitrate	PWD: 0
+bit_value	1
+bitrate	ST-sequence terminator: 1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	1
+data	Data: EC32B7FC
+bitrate	Password: EC32B7FC
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 11
+bit_value	1
+bit_value	1
+lock	Lock: 1
+bit_value	1
+data	Data: C9FF788F
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+address	Addr: 2
+bit_value	1
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+lock	Lock: 0
+bit_value	0
+bitrate	Safer Key: 4
+data	Data: 40006630
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Data Bit Rate: RF/8
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Modulation: FSK1a
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	PSK-CF: RF/4
+bit_value	1
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 1
+bit_value	0
+bit_value	1
+bit_value	1
+bitrate	PWD: 1
+bit_value	0
+bitrate	ST-sequence terminator: 0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 11
+bit_value	1
+bit_value	0
+password	Password: AF3B015
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+lock	Lock: 0
+bit_value	1
+data	Data: 846BB5C6
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+address	Addr: 1
+bit_value	0
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+password	Password: 8E088153
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+lock	Lock: 0
+bit_value	0
+bitrate	Safer Key: 1
+data	Data: 10082440
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Data Bit Rate: RF/32
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Modulation: PSK2
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	PSK-CF: RF/4
+bit_value	1
+bit_value	0
+bitrate	AOR: 0
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 2
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	PWD: 0
+bit_value	0
+bitrate	ST-sequence terminator: 0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+password	Password: 9CC0EB90
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	0
+data	Data: 2B26E1AF
+bitrate	Password: 2B26E1AF
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+lock	Lock: 0
+bit_value	0
+data	Data: 12BBA7EF
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+address	Addr: 5
+bit_value	0
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	0
+bitrate	Safer Key: 7
+data	Data: 701812B8
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Data Bit Rate: RF/100
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Modulation: PSK1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bitrate	PSK-CF: RF/2
+bit_value	0
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	1
+bitrate	Max-Block: 5
+bit_value	0
+bit_value	1
+bit_value	1
+bitrate	PWD: 1
+bit_value	1
+bitrate	ST-sequence terminator: 1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+password	Password: E567CAF2
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	1
+data	Data: DF60AE55
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+address	Addr: 6
+bit_value	1
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+password	Password: DC438C51
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+lock	Lock: 0
+bit_value	0
+bitrate	Safer Key: 2
+data	Data: 20185A28
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Data Bit Rate: RF/100
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Modulation: FSK2
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bitrate	PSK-CF: RF/8
+bit_value	0
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 1
+bit_value	0
+bit_value	1
+bit_value	0
+bitrate	PWD: 0
+bit_value	1
+bitrate	ST-sequence terminator: 1
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	0
+data	Data: 536D22F1
+bitrate	Password: 536D22F1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 11
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	0
+data	Data: 6610DA42
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+address	Addr: 2
+bit_value	1
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+lock	Lock: 1
+bit_value	0
+bitrate	Safer Key: 5
+data	Data: 50006841
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Data Bit Rate: RF/8
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	Modulation: FSK1a
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bitrate	PSK-CF: RF/8
+bit_value	0
+bit_value	0
+bitrate	AOR: 0
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 2
+bit_value	1
+bit_value	0
+bit_value	0
+bitrate	PWD: 0
+bit_value	0
+bitrate	ST-sequence terminator: 0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	POR delay: 1
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 11
+bit_value	1
+bit_value	0
+password	Password: 4BECCC13
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+lock	Lock: 1
+bit_value	0
+data	Data: 77362BBA
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+address	Addr: 1
+bit_value	0
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	1
+password	Password: 85798001
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+lock	Lock: 1
+bit_value	0
+bitrate	Safer Key: 5
+data	Data: 50110A30
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Data Bit Rate: RF/50
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	Modulation: Biphase
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bitrate	PSK-CF: RF/8
+bit_value	0
+bit_value	1
+bitrate	AOR: 1
+bit_value	0
+bit_value	0
+bitrate	Max-Block: 1
+bit_value	0
+bit_value	1
+bit_value	1
+bitrate	PWD: 1
+bit_value	0
+bitrate	ST-sequence terminator: 0
+bit_value	0
+bit_value	0
+bit_value	0
+bitrate	POR delay: 0
+bit_value	0
+address	Addr: 0
+bit_value	0
+bit_value	0
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	1
+opcode	Opcode: 10
+bit_value	0
+bit_value	0
+password	Password: 5CE04FB9
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	0
+lock	Lock: 0
+bit_value	1
+data	Data: 9860F1A7
+bitrate	Password: 9860F1A7
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	0
+bit_value	1
+bit_value	0
+bit_value	0
+bit_value	1
+bit_value	1
+bit_value	1
+bit_value	1
+address	Addr: 7
+bit_value	1
+bit_value	1
+write_mode_exit	Write mode exit
+start_gap	Start gap
+bit_value	0
+opcode	Opcode: 00
+bit_value	0
+write_mode_exit	Write mode exit

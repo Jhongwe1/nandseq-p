@@ -1,0 +1,1 @@
+{"decoder": "mdio", "wires": {"mdc": 8, "mdio": 0}, "options": {}, "clock_hz": 40000000}

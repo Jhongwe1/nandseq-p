@@ -1,0 +1,77 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; MICROWIRE controller for a 93C46 EEPROM (64 words of 16 bits), on one lane.
+;
+; The host pushes the fields of one instruction, one byte to a FIFO entry (TXF_PUSH8), and nothing else:
+;     opcode and address, 2 + 6 bits;  then, for WRITE and WRALL only, D15-D8 and D7-D0.
+; The program makes the rest: CS, SK, the start bit, the number of clocks, the gaps, and the wait until the
+; EEPROM has finished programming. It finds out from the opcode what has to follow:
+;     10 READ     16 clocks more, in which the EEPROM answers. The host gets one word: a 0, then D15-D0
+;     01 WRITE    16 clocks more for the data, then the status check
+;     11 ERASE    the status check
+;     00          the first two address bits tell: 01 WRALL as WRITE, 10 ERAL as ERASE, 11 WEN and 00 WDS nothing
+;
+; Pins: side-set 0 = SK, side-set 1 = CS (active high), OUT and SET = SI, IN = SO (needs a pull-up).
+;
+; One tick is half a microsecond at 40 MHz with CLKDIV 20. SK is high for 4 ticks and low for 4 or more. SI
+; changes while SK is low, and the EEPROM takes it as SK rises. The EEPROM changes SO after SK rises, and the
+; lane reads it just before SK rises again. In ticks, with the limits of the NM93C46 datasheet:
+;                                    here    2.7 V parts, CLKDIV 20    5 V parts, CLKDIV 5 (a tick is 125 ns)
+;     SK period                      8       4 us     = 8 ticks        1 us     = 8 ticks
+;     SK high, SK low                4, 4    1 us     = 2 ticks        250 ns   = 2 ticks
+;     SI before, after SK rises      2, 4    0.4 us   < 1 tick         100 ns   < 1 tick
+;     CS high before SK rises        6       0.2 us   < 1 tick         100 ns   < 1 tick
+;     CS low between two cycles      4       1 us     = 2 ticks        250 ns   = 2 ticks
+;     SK rises to SO read            8       2 us     = 4 ticks        500 ns   = 4 ticks
+;     CS rises to status read        5       1 us     = 2 ticks        500 ns   = 4 ticks
+
+.program microwire
+.side_set 2
+.define off  0b00               ; CS low,  SK low
+.define low  0b10               ; CS high, SK low
+.define high 0b11               ; CS high, SK high
+.out 1 left 8                   ; most significant bit first; `pull ifempty` acts after 8 bits
+.in 32 left auto 17             ; a READ's word goes to the host by itself
+.set 1
+
+bit:
+    out pins, 1         side low  [3]
+.wrap_target
+    jmp x--, bit        side high [3]   ; 9 times: the start bit, 2 opcode bits, 6 address bits
+    out x, 1            side low        ; the FIFO entry holds the byte four times, so after its 8 bits
+    out y, 1            side low        ; the opcode comes again
+    jmp x!=y, move      side low        ; 10 or 01
+    jmp x--, check      side low        ; 11 ERASE
+    out x, 1            side low        ; 00: the first two address bits
+    out y, 1            side low
+    jmp x!=y, all       side low        ; 10 or 01
+    jmp idle            side low        ; 11 WEN, 00 WDS
+all:
+    jmp !y, check       side low        ; 10 ERAL; 01 WRALL goes on
+write:
+    set x, 15           side low
+write_bit:
+    pull ifempty        side low  [1]   ; one more data byte. If the host is late, SK waits low
+    out pins, 1         side low  [1]
+    jmp x--, write_bit  side high [3]
+check:
+    set pins, 0         side low  [1]
+    nop                 side off  [3]   ; CS falls: the EEPROM starts to program
+    nop                 side low  [4]   ; CS rises: it shows its status on SO
+    wait 1 pin, 0       side low  [1]   ; 0 is busy, 1 is ready
+public idle:
+    set pins, 0         side off  [3]
+    pull block          side off        ; the next instruction
+    set x, 8            side low  [1]
+    set pins, 1         side low  [3]   ; the start bit
+.wrap
+move:
+    jmp y--, write      side low        ; 01 WRITE
+    set pins, 0         side low        ; 10 READ
+    set x, 15           side low
+read_bit:
+    in pins, 1          side high [3]   ; what came after the clock before: the dummy 0, then D15-D1
+    jmp x--, read_bit   side low  [3]
+    in pins, 1          side low        ; D0, the 17th bit
+    jmp idle            side low

@@ -1,0 +1,37 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of ook.pio: hears Oregon Scientific v3.0 messages of 22 nibbles on a pin (high = RF on)
+; and hands the host the same 11 bytes, each in the top byte of an RX word. Preamble and sync stay here.
+;
+; 28 ticks a bit: the clock divider is half the sender's. Ticks below count from the start of a bit, as in
+; ook.pio times two: a 1 is on from tick 4 to 14, a 0 is off from tick 0 to 18. So the level around tick 8 is
+; the bit, and every bit changes the level in its middle: a 1 at tick 14, a 0 at tick 18. Each bit is timed
+; from that change in the bit before it, so the clocks of the two sides need not agree for longer than a bit.
+;
+; IN pin 0 and JMP pin = the wire. IN shifts right, autopush at 8 bits.
+; It trusts the wire: no check of the sync nibble, and noise before a preamble could start it early.
+
+.program listen
+.wrap_target
+    wait 1 pin 0                        ; the first 1 of a preamble
+preamble:
+    wait 0 pin 0        [21]            ; the middle of a 1, then on to tick 8 of the next bit
+    jmp pin preamble
+    wait 1 pin 0                        ; that was the first 0: the sync nibble 0101 has begun. It changes the
+    wait 0 pin 0                        ; level in the middle of each bit and nowhere else
+    wait 1 pin 0
+    wait 0 pin 0        [19]
+    set y, 10                           ; 11 bytes
+byte:
+    set x, 7
+bit:
+    in pins, 1                          ; tick 7 to 10
+    jmp pin is_1
+    wait 1 pin 0        [14]            ; a 0: RF comes on in its middle
+    jmp heard
+is_1:
+    wait 0 pin 0        [19]            ; a 1: RF goes off in its middle
+heard:
+    jmp x-- bit
+    jmp y-- byte
+.wrap

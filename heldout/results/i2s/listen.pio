@@ -1,0 +1,37 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; I2S, the other direction: a receiver. i2s.pio says what the three wires do; here all three are inputs.
+;
+; The host gets one RX entry for each word, as i2s.pio takes them: a left word, its right word, and so on.
+; A word ends where WS changes, so the program need not know the word length. Words shorter than 32 bits are
+; in the low bits of the entry. If the host is late, whole words are lost and RXSTALL says so; then the host
+; must start the lane again, or it can't know which of the next words is a left one.
+;
+; Pins: IN 0 = SD, IN 1 = SCK, IN 2 = WS, and WS is the JMP pin too. No autopush. With one clock cycle a tick,
+; 4 cycles of SCK high and 4 of SCK low are enough.
+
+.program i2s_listen
+.in 32 left
+
+    wait 1 pin 2             ; skip the word that is on the wires now: go on to a right word,
+skip:
+    wait 0 pin 1
+    wait 1 pin 1             ; and read WS whenever SCK rises,
+    jmp pin skip             ; until it is 0: the last bit of that right word
+.wrap_target
+left_word:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1               ; SCK has risen: read SD,
+    jmp pin left_end         ; and WS. If it is 1, this was the last bit of the left word
+    jmp left_word
+left_end:
+    push noblock
+right_word:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp pin right_word       ; while WS is 1 the right word goes on
+    push noblock
+.wrap

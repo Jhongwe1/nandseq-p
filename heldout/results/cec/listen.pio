@@ -1,0 +1,30 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; HDMI-CEC listener (HDMI Specification 1.3a, Supplement 1) on one lane. One tick is 0.1 ms. It hears every
+; frame on the line, and does not acknowledge any.
+;
+; One word for each block: bits 9:2 are the information bits, 1 is EOM and 0 is ACK, as they were on the
+; line. Bits 31:10 are ones in the first block of a frame, else zeros.
+;
+; The CEC line is IN_BASE and JMP_PIN. Shift left, no autopush, NSCTRL WAIT_TIMEOUT on for this lane.
+
+.program cec_listen
+
+.wrap_target
+next_block:
+    set y, 9                    ; 10 bits
+bit:
+    jmp pin bit                 ; the line falls: t = 0 ticks
+    set x, 8            [8]
+    in pins, 1                  ; t = 10: the bit. 0.85 to 1.25 ms after the edge is safe
+    wait 1 pin 0                ; the line is high again by 1.7 ms. Gives up at t = 19, and then X is 0:
+    jmp !x start                ; still low, so this is a start bit
+    jmp y-- bit
+    push block
+.wrap
+start:
+    mov isr, ~null              ; forget the bits so far; the ones mark the header
+low:
+    jmp pin next_block
+    jmp low

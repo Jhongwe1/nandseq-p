@@ -1,0 +1,67 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; PDI, the two-wire Program and Debug Interface of Atmel's XMEGA microcontrollers, from the programmer's side.
+; One lane does all of it: the clock, the enable sequence, framing, parity, idle bits, and the change of
+; direction. The numbers in brackets are sections of Atmel's XMEGA A manual (8077I).
+;
+; TX FIFO: one byte a word (bits 7:0). Each becomes one frame, and the host sends nothing else.
+; RX FIFO: one frame from the device a word: bits 28:21 the byte, 29 parity, 31:30 the two stop bits.
+;
+; PDI_DATA changes as PDI_CLK falls and is read as it rises (29.3.4). A bit takes 8 ticks, 4 low and 4 high, on
+; every path through the program, so the clock never changes its pace. It stops, high, only while the RX FIFO is
+; full. With no byte to send, the lane sends idle bits and listens: a low level is a start bit from the device.
+;
+; A host that has sent a load instruction must wait for the answer before it pushes the next one: the program
+; does not know which bytes are instructions.
+;
+; Pins: PDI_DATA is the SET, OUT, IN and JMP pin; PDI_CLK is the next pin, and the side-set pin.
+
+.program avr_pdi
+.side_set 1                             ; PDI_CLK
+.set 2                                  ; PDI_DATA and PDI_CLK, for their directions; the side-set wins on the level
+.out 1 right 8
+.in 1 right auto 11
+.mov_status txfifo < 1                  ; STATUS is all ones while there is no byte to send
+
+    pull                    side 1      ; the first byte. Until it comes, the lane drives neither wire
+    set pins, 1             side 1
+    set pindirs, 3          side 1 [15] ; enable (29.3.1): PDI_DATA high and no clock for 32 ticks. They must be
+    set y, 23               side 1 [15] ; longer than a reset pulse, up to 1 us: with 20 MHz ticks, they are 1.6 us
+enable:
+    nop                     side 0 [3]  ; then 16 clock cycles, and 8 more to be safe
+    jmp y--, enable         side 1 [3]
+
+.wrap_target
+    set pins, 0             side 0      ; the start bit: now, if the wire is still driven,
+    set pindirs, 3          side 0      ; or a tick later, if it was let go
+    pull ifempty            side 0 [1]  ; the next byte; the first one is there already
+    set y, 0                side 1      ; the parity so far
+same:
+    nop                     side 1 [1]
+more:
+    jmp !osre, bit          side 1
+    mov pins, y             side 0 [3]  ; the parity bit
+    nop                     side 1 [3]
+    set pins, 1             side 0 [3]  ; the first stop bit
+    nop                     side 1 [3]
+    jmp look                side 0 [1]  ; the second one: the wire is still driven
+bit:
+    out pins, 1             side 0 [3]
+    jmp pin, same           side 1      ; the wire shows the bit that was just sent
+    mov y, !y               side 1      ; each 0 flips Y: of 8 bits, the 0s are odd in number when the 1s are
+    jmp more                side 1
+idle:
+    set pindirs, 2          side 0 [1]  ; let go of PDI_DATA
+look:
+    mov x, status           side 0 [1]
+    jmp pin, quiet          side 1
+    set x, 10               side 1 [2]  ; a start bit from the device: take 8 data bits, parity, 2 stop bits
+hear:
+    nop                     side 0 [3]
+    in pins, 1              side 1 [1]
+    jmp x--, hear           side 1 [1]
+    jmp look                side 0 [1]  ; so there is an idle bit before the lane sends again (29.3.7)
+quiet:
+    jmp x--, idle           side 1 [2]  ; no byte to send
+.wrap

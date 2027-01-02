@@ -1,0 +1,36 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; FlexRay frame receiver, one lane, 4 lane ticks a bit: the other direction of flexray.pio.
+;
+; It gives the host the words that the host of flexray.pio sent: the bits of the frame without the line code, the
+; first one in bit 31, and zeros in the second half of the last word if the payload length L is odd. The host finds L
+; in bits 15:9 of a frame's first word, takes (8 + 2 * L) / 4 words, rounded up, and checks the two CRCs.
+;
+; The lane doesn't count bytes: after a byte the line is HIGH if another one follows (BSS) and LOW at the end (FES).
+; It finds the time again at the falling edge in every BSS, so the sender's clock may differ. Then it waits for 11 bits
+; of idle line, so a DTS is not taken for the start of a frame. It doesn't know the other symbols (CAS, wakeup).
+;
+; Pins: in 0 = JMP pin = RxD, HIGH when the bus is idle. Shift left, autopush at 32.
+
+.program listen
+.wrap_target
+idle:
+    set x, 10
+high:
+    jmp pin up
+    jmp idle
+up:
+    jmp x--, high     [2]       ; 11 bits HIGH: the bus is idle
+    wait 0 pin 0                ; TSS
+    wait 1 pin 0                ; FSS
+byte:
+    wait 0 pin 0                ; the edge in the BSS. The first bit of the byte begins 4 ticks later,
+    set x, 7          [3]       ; and is read 5 ticks later
+bit:
+    in pins, 1
+    jmp x--, bit      [2]
+    jmp pin byte                ; BSS: one more byte
+    in null, 16                 ; FES: this fills a half word up, and pushes it,
+    mov isr, null               ; or it was not needed
+.wrap

@@ -1,0 +1,144 @@
+start	Start
+response	Response
+byte	Byte: 0x01
+byte	Byte: 0x5a
+byte	Byte: 0x80
+byte	Byte: 0x6d
+byte	Byte: 0x48
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x03
+byte	Byte: 0x4d
+byte	Byte: 0x01
+byte	Byte: 0xdf
+byte	Byte: 0x30
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x01
+byte	Byte: 0x9f
+byte	Byte: 0x03
+byte	Byte: 0x1a
+byte	Byte: 0xbd
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x01
+byte	Byte: 0x53
+byte	Byte: 0x02
+byte	Byte: 0xbe
+byte	Byte: 0x14
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x02
+byte	Byte: 0x78
+byte	Byte: 0x02
+byte	Byte: 0x7d
+byte	Byte: 0xf9
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x00
+byte	Byte: 0xf4
+byte	Byte: 0x03
+byte	Byte: 0x1f
+byte	Byte: 0x16
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x03
+byte	Byte: 0x78
+byte	Byte: 0x03
+byte	Byte: 0x05
+byte	Byte: 0x83
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x02
+byte	Byte: 0x47
+byte	Byte: 0x00
+byte	Byte: 0x0b
+byte	Byte: 0x54
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x02
+byte	Byte: 0x72
+byte	Byte: 0x02
+byte	Byte: 0xf9
+byte	Byte: 0x6f
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x02
+byte	Byte: 0xbc
+byte	Byte: 0x02
+byte	Byte: 0x4a
+byte	Byte: 0x0a
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x02
+byte	Byte: 0xb3
+byte	Byte: 0x02
+byte	Byte: 0xca
+byte	Byte: 0x81
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x03
+byte	Byte: 0x00
+byte	Byte: 0x02
+byte	Byte: 0x23
+byte	Byte: 0x28
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x00
+byte	Byte: 0x6a
+byte	Byte: 0x01
+byte	Byte: 0x64
+byte	Byte: 0xcf
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x01
+byte	Byte: 0x7b
+byte	Byte: 0x00
+byte	Byte: 0xa8
+byte	Byte: 0x24
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x01
+byte	Byte: 0xdc
+byte	Byte: 0x01
+byte	Byte: 0xce
+byte	Byte: 0xac
+checksum	Checksum: OK
+end	End
+start	Start
+response	Response
+byte	Byte: 0x03
+byte	Byte: 0x61
+byte	Byte: 0x02
+byte	Byte: 0x76
+byte	Byte: 0xdc
+checksum	Checksum: OK
+end	End

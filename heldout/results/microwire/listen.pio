@@ -1,0 +1,62 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; MICROWIRE listener for the instructions of a 93C46 EEPROM, on one lane. It drives no pin.
+;
+; The host gets one word for each instruction: the opcode in bits 23-22, the address in 21-16, and the data in 15-0,
+; or 0 there if the instruction has none. The data of WRITE and WRALL comes from SI, that of READ from SO.
+;
+; SI is read as SK rises, which is when the EEPROM takes it; SO 10 cycles after SK falls, because the answer of the
+; slowest EEPROM to a rise comes only as SK falls. The opcode tells how many bits follow, as in microwire.pio, so every
+; instruction must be complete. The status check has no clocks, so the lane does not notice it. Clocks for other
+; devices, while CS is low, are skipped.
+;
+; Pins, from IN_BASE up: SI, CS, SO, SK. CLKDIV 1.
+
+.program microwire_listen
+.define CS 1
+.define SO 2
+.define SK 3
+.in 32 left auto 24             ; 24 bits make a word
+.out 32 right
+
+.wrap_target
+    set y, 3
+start:
+    wait 0 pin, SK
+    wait 1 pin, SK
+    mov osr, pins
+    out x, 2                    ; SI and CS
+    jmp x!=y, start             ; the first clock that finds both high is the start bit
+    mov isr, null
+    set x, 7                    ; 2 opcode bits, 6 address bits
+bits:
+    wait 0 pin, SK
+    wait 1 pin, SK
+    jmp !y, answer
+    in pins, 1                  ; SI
+more:
+    jmp x--, bits
+    mov osr, ::isr              ; the opcode's first bit is now bit 24. After 16 data bits, the word has gone to
+    out null, 24                ; the host and the ISR is 0: that looks like WDS, and the 16 bits below don't matter
+    out x, 1
+    out y, 1
+    jmp x!=y, data              ; 10 READ, with y = 0; 01 WRITE, with y = 1
+    jmp x--, short              ; 11 ERASE
+    out x, 1                    ; 00: the first two address bits
+    out y, 1
+    jmp x!=y, all
+short:
+    in null, 16                 ; fills the word up
+.wrap
+all:
+    jmp !y, short               ; 10 ERAL; 01 WRALL goes on, with y = 1
+data:
+    set x, 15
+    jmp bits
+answer:
+    wait 0 pin, SK  [9]
+    mov osr, pins
+    out null, SO
+    in osr, 1
+    jmp more

@@ -1,0 +1,1 @@
+{"decoder": "st7735", "wires": {"cs": 9, "clk": 8, "mosi": 0, "dc": 10}, "options": {}, "clock_hz": 40000000}

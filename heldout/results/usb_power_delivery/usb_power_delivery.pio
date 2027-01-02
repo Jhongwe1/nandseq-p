@@ -1,0 +1,127 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; USB Power Delivery: sends each message of the host as one packet on the CC wire.
+; Four lanes, 30 instructions. NANDseq-P only: pd_frame uses the WAIT timeout (docs/isa.md 9.2).
+;
+; The host pushes the bytes of a message into lane 2's TX FIFO as they go on the wire: message header, data objects,
+; CRC-32, each with its low byte first. The chip does the rest. Every bit is BMC: an edge at the start of each bit,
+; and one in the middle of a 1.
+;
+;   CC idle for 27 us | preamble: 64 bits 0101... | Sync-1 x3, Sync-2 | the bytes in 4b5b | EOP | last edge, low, let go
+;
+; The packet ends when the FIFO runs dry, as in Raspberry Pi's spi_cpha0_cs. So the host keeps the FIFO filled during a
+; message (a byte lasts 33 us), and pushes the next message only after the answer to this one.
+;
+; A bit is 128 clock cycles: 300 kbit/s at 38.4 MHz. All lanes start with one CTRL write, so their dividers are in step.
+; Lanes share pins but not registers. So the bits wait on output pins, inverted, where every lane can reach them:
+;
+;   pin 0       CC (uio[0], with a pull-up)
+;   pin 8       the bit that is on CC now
+;   pins 9-12   the four bits after it
+;   pin 13      what comes after those: the bit that was on CC before this one. So 0101... goes round by itself
+;   pin 14      1 = lane 2 has a nibble to send
+;
+;   cycle 0     pd_bmc turns CC over. Every fifth bit, a new symbol: pd_frame writes it, or has pd_code do it (flag 1)
+;   cycle 8     pd_bmc reads pin 8
+;   cycle 32    pd_shift moves pins 9-13 to 8-12
+;   cycle 64    pd_bmc turns CC over again if the bit is 1
+
+.program pd_bmc                     ; lane 0, divider 8. In and out 0; JMP pin 8; side-set 13
+.side_set 1 opt
+is_0:
+    jmp bit         side 1 [7]      ; no edge in the middle
+.wrap_target
+bit:
+    mov pins, !pins                 ; the edge at the start of a bit
+public entry:                       ; start here: the first edge comes at cycle 128
+    jmp pin is_0           [6]
+    mov pins, !pins side 0 [7]      ; a 1: the edge in the middle
+.wrap
+
+.program pd_shift                   ; lane 1, divider 32. In 9; out 8-12
+    mov pins, pins         [3]
+
+; The 4b5b code. Bit 0 of a symbol is bit 0 of its nibble n, so bit 0 of n - 1 is its inverse, as the pins need it.
+; Bits 1-4 are the same for n = 2 and 3, 4 and 5, ... 14 and 15. Y holds their inverses, 4 bits each: entry 0 for
+; n = 1, entry 1 for 2 and 3, ... entry 7 for 14 and 15. And n = 0 counts as 16: entry 8 is beyond the end of Y, where
+; zeros come in, and its bits 1-4 are 1111.
+.program pd_code                    ; lane 2, divider 1. In 8, IN_COUNT 4; out 8-11; side-set 14; autopull at 8
+.side_set 1
+next_entry:
+    in null, 4      side 1
+    jmp x--, look   side 1
+.wrap_target
+    mov pins, isr   side 1          ; bits 1-4. Cycle 51 to 75: after pd_shift, and in time for the next bit
+public entry:
+    out x, 4        side 0          ; the next nibble, the low one first. Without one: wait here, and pin 14 is 0
+    jmp x--, symbol side 1          ; n - 1
+symbol:
+    wait 1 irq 1    side 1          ; until pd_frame starts a symbol
+    mov pins, x     side 1 [15]     ; bit 0
+    mov x, pins     side 1 [15]     ; (n - 1) mod 16: IN_COUNT keeps 4 bits
+    mov isr, y      side 1 [15]
+look:
+    jmp x--, next_entry side 1
+.wrap
+
+.program pd_frame                   ; lane 3, divider 64. Out 8-13; set 0; side-set 0; JMP pin 14; pull threshold 26; timeout
+.side_set 1 pindirs                 ; 1 = drive CC
+frame:
+    mov osr, y      side 0
+    out pins, 6     side 0          ; 010101
+    wait 1 gpio 8   side 0          ; until the next tick is the start of a 0
+    set x, 6        side 1 [15]     ; CC goes low. 8 bits here and 7 x 8 below: the preamble
+preamble:
+    jmp x--, preamble side 1 [15]
+sync:
+    out pins, 5     side 1 [8]      ; Sync-1, Sync-1, Sync-1, Sync-2
+    jmp !osre, sync side 1
+data:
+    irq set 1       side 1 [8]      ; pd_code writes the next symbol
+    jmp pin data    side 1
+    out pins, 6     side 1 [11]     ; EOP, and a 0: its first edge ends the last bit
+    set pins, 0     side 1          ; end low, also if pd_bmc turns CC high: the higher lane wins
+.wrap_target
+public entry:
+    set x, 16       side 0          ; let go
+    wait 0 gpio 0   side 0          ; X is 0 afterwards if CC was high at 17 ticks: 27 us
+    jmp x--, entry  side 0          ; it was not: somebody is sending
+    jmp pin frame   side 0          ; it was, and there is a message
+.wrap
+
+; Two constants of 32 bits. The host runs these two programs once, before the start, as forced instructions.
+.program pd_table                   ; on lane 2: Y = the entries for pd_code, entry 0 lowest
+.define T 0x12468a5b
+    set x, (T & 31)
+    in x, 5
+    set x, ((T >> 5) & 31)
+    in x, 5
+    set x, ((T >> 10) & 31)
+    in x, 5
+    set x, ((T >> 15) & 31)
+    in x, 5
+    set x, ((T >> 20) & 31)
+    in x, 5
+    set x, ((T >> 25) & 31)
+    in x, 5
+    set x, (T >> 30)
+    in x, 2
+    mov y, isr
+
+.program pd_marks                   ; on lane 3: Y = what pd_frame writes, inverted, the first bit lowest. From the top:
+.define F 0xc9c739ea                ; 0, EOP 01101, Sync-2 10001, Sync-1 11000 three times, preamble 010101
+    set x, (F & 31)
+    in x, 5
+    set x, ((F >> 5) & 31)
+    in x, 5
+    set x, ((F >> 10) & 31)
+    in x, 5
+    set x, ((F >> 15) & 31)
+    in x, 5
+    set x, ((F >> 20) & 31)
+    in x, 5
+    set x, ((F >> 25) & 31)
+    in x, 5
+    set x, (F >> 30)
+    in x, 2
+    mov y, isr

@@ -1,0 +1,62 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; CAN 2.0 listener: hears every frame on the bus (data or remote, standard or extended format) and hands the host
+; its bits without the start of frame and the stuff bits. It never drives the bus, so it acknowledges nothing.
+;
+; It measures the time from edge to edge. An edge starts a run of equal bits: the first bit is taken at once, and one
+; more for every bit time without another edge, counted from 1.5 bit times after the edge. So every edge sets the
+; clock right. After five equal bits the next edge starts a stuff bit, which is not taken. If a sixth equal bit comes
+; instead, the frame is over: six bits of 1 are its end, and six bits of 0 are how a node reports an error.
+;
+; The host gets words with 31 bits of the frame, first wire bit first, and in the lowest bit 1 if this is the frame's
+; last word, else 0. After the CRC come a few more bits, to be ignored: IDE, RTR and DLC tell how long the message is.
+; The host has to check the CRC.
+;
+; One bit is 40 ticks: at 40 MHz, divider 1 hears 1 Mbit/s and 2 hears 500 kbit/s. X counts the turns of a waiting
+; loop, 2 ticks each. Y is how many more equal bits may follow before a stuff bit. The shift count of the OSR, which
+; is never filled, counts the bits in the word. The numbers in the comments are ticks after an edge was seen.
+;
+; Pins: IN and JMP_PIN are the bus wire. Shift left; autopush at 32; pull threshold 31, for `jmp !osre`; no autopull.
+; Start at `idle`.
+
+.program can_rx
+
+high:                           ;     the bus is 1: wait for a 0
+    jmp pin, still_high
+    jmp edge
+still_high:
+    jmp x--, high
+.wrap_target
+same:                           ; 60  no edge for a bit time: one more equal bit
+    set x, 16                   ;     the next one 40 ticks later
+    jmp y--, take
+fill:                           ;     the sixth: the frame is over, and Y is now all ones. Fill the word with them
+    in y, 1
+    out null, 1
+    jmp !osre, fill
+    in y, 1                     ;     1: this is the last word
+public idle:
+    mov osr, null               ;     no bits in the next word yet
+    wait 1 pin 0
+    wait 0 pin 0                ;  0  start of frame
+    set x, 25           [2]     ;  1
+not_taken:                      ;     a start of frame or a stuff bit: the first bit of a run, but not for the host
+    set y, 4            [2]     ;  3
+    jmp watch                   ;  6
+edge:
+    set x, 25                   ;  1
+    jmp !y, not_taken           ;  2  it came after five equal bits
+    set y, 4                    ;  3
+take:
+    in pins, 1                  ;  4
+    out null, 1                 ;  5
+    jmp !osre, watch            ;  6
+    in null, 1                  ;     31 bits are in the word. 0: another word follows
+    mov osr, null
+watch:
+    jmp pin, high               ;  7
+low:                            ;     the bus is 0: wait for a 1
+    jmp pin, edge               ;  8  and every 2 ticks
+    jmp x--, low
+.wrap

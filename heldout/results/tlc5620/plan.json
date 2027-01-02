@@ -1,0 +1,1 @@
+{"decoder": "tlc5620", "wires": {"clk": 8, "data": 11, "load": 9, "ldac": 10}, "options": {}, "clock_hz": 40000000}

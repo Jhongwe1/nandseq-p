@@ -1,0 +1,73 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The chip as a Z80 CPU on its bus: the five machine cycles that move a byte, on one lane. At 40 MHz a T state
+; (one period of the CPU's clock) is 10 cycles of 25 ns, so the bus is as fast as that of a 4 MHz Z80A.
+; The edges are those of Figures 5, 6 and 7 in Zilog's manual UM0080.
+;
+; The host sends a stream of bytes, four to a FIFO word, the first one lowest. One byte makes one machine cycle:
+;   bits 1:0  A1 and A0
+;   bit  2    0
+;   bits 7:3  which cycle: the address of its label below (load the program at address 0)
+; After `memwr` and `iowr` follows the byte to write. It must be in the same FIFO word: where it would not be,
+; and at the end of the stream, the host fills the word with `rest`, which makes no cycle.
+; Every cycle gives the host one RX word. Its bits 7:0 are the byte that was on the data bus.
+;
+; Pins: D0-D7 = 0-7 (uio), A0-A1 = 8-9, /M1 /MREQ /IORQ /RD /WR = 10-14 (uo_out[2..6]), /WAIT = 19 (ui_in[3]).
+; OUT_BASE is 27, SET_BASE 10, IN_BASE 0. Pins 27-31 do not exist. So of a word that goes to the OUT pins the
+; low 5 bits (the kind) vanish, the next 8 are D0-D7 and the next 2 are A0-A1.
+; y holds the complement of R, the refresh counter: the host sets y to all ones before the start.
+
+.program z80
+.pio_version 1                      ; mov pindirs
+.out 15 right auto 32
+.in 32 left auto 24                 ; 3 + 13 bits of the command and 8 from the bus
+.set 5
+
+;             /WR /RD /IORQ /MREQ /M1          cycle: 0 = T1 rises, 5 = T1 falls, 10 = T2 rises, ...
+.wrap_target
+public rest:
+    set pins, 0b11111               ;     25   T3 falls (T4 after a fetch): the strobes rise
+    out isr, 3                      ;     26   the address. No byte yet: the CPU's clock stands still here
+    in osr, 13              [1]     ;     27   the kind and, if it is a write, the data; they stay in the OSR
+    mov pindirs, null               ;     29   let go of the data bus
+    mov pins, isr                   ;      0   T1 rises: the new address (and the data, not driven yet)
+    out pc, 5                       ;      1
+
+public fetch:                       ;          opcode fetch, 4 T states
+    set pins, 0b11110       [2]     ;      2   /M1 falls
+    set pins, 0b10100       [9]     ;      5   T1 falls: /MREQ and /RD too
+    wait 1 gpio 19          [3]     ;     15   T2 falls: the CPU looks at /WAIT
+    in pins, 8                      ;     19   the opcode
+    set pins, 0b11111               ;     20   T3 rises
+    mov isr, ~y                     ;     21
+    in null, 13                     ;     22
+    mov pins, isr           [2]     ;     23   the refresh address
+    set pins, 0b11101       [7]     ;     26   T3 falls: /MREQ alone, a refresh
+    jmp y--, rest                   ;     34   T4 falls at 35
+
+public memrd:                       ;          memory read, 3 T states
+    nop                     [2]     ;      2
+    set pins, 0b10101       [8]     ;      5   T1 falls: /MREQ and /RD
+    jmp finish              [1]     ;     14
+
+public iord:                        ;          I/O read, 4 T states
+    nop                     [7]     ;      2
+    set pins, 0b10011       [13]    ;     10   T2 rises: /IORQ and /RD
+    jmp finish              [1]     ;     24
+
+public iowr:                        ;          I/O write, 4 T states
+    out null, 8             [2]     ;      2   the data byte is in the pin latches already
+    mov pindirs, ~null      [4]     ;      5   T1 falls: drive the data bus
+    set pins, 0b01011       [13]    ;     10   T2 rises: /IORQ and /WR
+    jmp finish              [1]     ;     24
+
+public memwr:                       ;          memory write, 3 T states
+    out null, 8             [2]     ;      2
+    mov pindirs, ~null              ;      5   T1 falls: drive the data bus
+    set pins, 0b11101       [8]     ;      6   /MREQ
+    set pins, 0b01101               ;     15   T2 falls: /WR too
+finish:
+    wait 1 gpio 19          [7]     ;     16   the CPU looks at /WAIT (26 for I/O: after the extra T state)
+    in pins, 8                      ;     24   (34) the byte on the data bus, whoever drives it
+.wrap

@@ -1,0 +1,67 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Maple bus, the serial bus between the SEGA Dreamcast and its controllers: sends one frame after another, on one
+; lane. At 40 MHz with a divider of 5 a tick is 125 ns and a bit takes 4 ticks: 2 Mbit/s, the fastest that the bus
+; allows.
+;
+; The host sends nothing but the frame, in the order of the wire and with the first bit at the top of the word:
+;   1 word   size, source AP, destination AP, command: a byte each. Size counts the data words, 0 to 255
+;   n words  the data, n = size
+;   1 byte   the checksum, in the low 8 bits of its FIFO word
+; The program adds the start pattern, the two clocks and the end pattern. It finds the end of the frame by itself,
+; from the size.
+;
+; A bit goes over two wires: one is the clock, the other carries the bit, and after every bit they swap. The
+; receiver reads a wire when the other one falls. Three steps: the clock rises, the data wire takes its level, the
+; clock falls. Here the data is stable 1 tick before that edge and 2 ticks after it.
+;
+; Pins: SDCKB is the OUT and SET pin. SDCKA is the next pin, the second of OUT's two pins and the side-set pin.
+
+.program maple_bus
+.pio_version 1                  ; for mov pindirs
+.side_set 1 opt                 ; SDCKA
+.out 2 left                     ; SDCKB, SDCKA
+.in 32 left
+.set 1                          ; SDCKB
+.clock_div 5
+
+    set pins, 1       side 1    ; once: both levels high, both pins still inputs
+.wrap_target
+    pull block                  ; idle: nobody drives, and the pull-ups hold both wires high
+    mov isr, osr                ; keep a copy of the first word
+    mov pindirs, ~null          ; drive both wires
+    out y, 8          side 0    ; START: A falls. Y = size
+    set x, 3
+pulse:                          ; B pulses low 4 times
+    set pins, 0            [1]
+    set pins, 1
+    jmp x--, pulse              ; leaves X = -1, all ones, which two instructions below need
+    mov osr, isr      side 1    ; A rises. The first word is whole again
+    set pins, 0            [1]  ; B falls
+
+bit:                            ; two bits in 8 ticks. A is high and B low
+    out pins, 1       side 1    ; B = bit 7, 5, 3 or 1. OUT would clear A, but the side-set wins
+    out isr, 1        side 0    ; A falls: the receiver reads B. ISR = bit 6, 4, 2 or 0
+    in x, 1                     ; ISR = that bit, then a 1
+    set pins, 1                 ; B rises
+    mov pins, isr               ; A = the bit, and B stays 1
+    set pins, 0            [1]  ; B falls: the receiver reads A
+    jmp !osre, bit    side 1    ; A rises
+    jmp x!=y, more              ; Y = -1: that was the checksum
+
+    set pins, 1            [1]  ; END: B rises
+    set pins, 0            [1]  ; B falls
+    nop               side 0 [1] ; A pulses low twice
+    nop               side 1 [1]
+    nop               side 0 [1]
+    nop               side 1 [1]
+    set pins, 1                 ; B rises
+    mov pindirs, null           ; let go of both wires: now the other device may answer
+.wrap
+
+more:
+    pull block                  ; if the host is late, the frame waits here with A high and B low
+    jmp y--, bit                ; one more data word, or
+    out null, 24                ; no more data: the checksum, 8 bits
+    jmp bit

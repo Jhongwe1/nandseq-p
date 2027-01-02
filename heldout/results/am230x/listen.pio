@@ -1,0 +1,37 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of am230x.pio: this lane hears a microcontroller read an AM2302 (DHT22) sensor, and
+; hands the host each reading. It never drives the wire.
+;
+; One tick is 2 us: CLKDIV 80 at 40 MHz. A bit is 50 us low, then high for 26 us (a 0) or 70 us (a 1). So
+; 48 us after the wire went high, it is still high in a 1, and low again in a 0.
+;
+; The host gets 5 bytes for each reading, one RX FIFO entry each, in the order of the wire: humidity high
+; and low, temperature high and low, check byte. The FIFO holds four, so the host must take one every 0.6 ms
+; while a reading lasts.
+;
+; Pin: SDA is the IN pin and the JMP pin. Shift left, autopush at 8 bits.
+
+.program am230x_listen
+.wrap_target
+idle:
+    wait 1 pin 0                ; the wire is free,
+    wait 0 pin 0                ; and now somebody pulls it low
+    set x, 23
+low:                            ; only a start signal is still low 740 us later
+    jmp pin idle
+    jmp x-- low          [14]
+    wait 1 pin 0                ; the microcontroller lets go of the wire
+    wait 0 pin 0                ; the sensor's response: low,
+    wait 1 pin 0                ; and high
+    set y, 4                    ; 5 bytes
+byte:
+    set x, 7                    ; of 8 bits
+bit:
+    wait 0 pin 0
+    wait 1 pin 0         [23]   ; 48 us after the wire went high:
+    in pins, 1                  ; the bit
+    jmp x-- bit
+    jmp y-- byte
+.wrap

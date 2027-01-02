@@ -1,0 +1,29 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; Hears an Intel MCS-48 processor fetch from external program memory, and hands the host one word for each
+; fetch: the 12-bit address, then the 8-bit instruction, in bits 19-0. One lane; it drives no pin.
+;
+; The bus has 14 wires and the chip 13 free inputs, so ALE is not connected. /PSEN alone is enough: the
+; address is on BUS from 14 to 2 ticks before /PSEN falls. The lane looks at BUS every 2 ticks, keeps the
+; last four looks, and takes the oldest, which is 6 or 7 ticks before /PSEN fell.
+;
+; Pins: in 0-7 = BUS (uio[7:0]); 19-22 = P20-23 (ui_in[6:3]); JMP pin 23 = /PSEN (ui_in[7]).
+; Shift left both ways, no autopush, no autopull.
+; A tick is 1/60 of a machine cycle: divider 1 at 40 MHz hears a processor with a 10 MHz crystal.
+
+.program listen
+.pio_version 1                  ; for `wait jmppin`
+
+.wrap_target
+    wait 1 jmppin               ; the last fetch is over
+look:
+    in pins, 8                  ; the ISR keeps the last four looks at BUS
+    jmp pin, look
+    mov osr, isr                ; /PSEN fell
+    out x, 8                    ; A0-7, from the oldest look
+    mov osr, pins               ; all pins: bits 19-22 are A8-11, and 23-31 are 0 while /PSEN is low
+    out isr, 13                 ; A8-11
+    in x, 8           [10]      ; A0-7
+    in pins, 8                  ; the instruction, 16 or 17 ticks after /PSEN fell, when the processor reads it too
+    push
+.wrap

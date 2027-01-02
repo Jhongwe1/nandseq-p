@@ -1,0 +1,108 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; SWIM, the one-wire debug port of ST's STM8 microcontrollers, as the debug tool (ST's manual UM0470, low
+; speed). Three programs on four lanes, 32 instructions: they fill the instruction memory.
+;
+;   lane 0  swim_send   the commands, 3 bits each
+;   lane 1  swim_send   the bytes: byte count, address, data
+;   lane 2  swim_read   the bytes that the device sends back
+;   lane 3  swim_enter  the entry sequence that wakes the device up, once
+;
+; The wire is open drain with a pull-up. PAD_OEINV is set for its pin and the pin's level stays 0, so
+; everywhere below a direction of 0 pulls the wire low and a direction of 1 lets go of it.
+;
+; A bit is 22 SWIM clocks long. It begins with a low: 2 clocks for a 1, 20 clocks for a 0. A SWIM clock
+; is 125 ns (8 MHz): 5 cycles of a 40 MHz chip.
+;
+; IRQ flag 0 says "the wire is free". Whoever sends takes it, and gives it back after the acknowledge.
+; It is 0 until the device has answered the entry sequence, so nothing is sent before.
+;
+; The host: for each message it waits until the TX FIFOs of lanes 0 and 1 are empty and flag 0 is 1. Then it
+; pushes the command to lane 0, and after it the byte count, the address and the data to lane 1, a byte an
+; entry (TXF_PUSH8). It computes nothing. What a read brings comes out of lane 2.
+
+; ---------------------------------------------------------------------------------------------------------
+; One frame for each FIFO entry: a 0 as header, the bits of the entry, their parity. Then the device's
+; bit: 1 is "acknowledged", 0 is "send that again", and the lane does so until it gets a 1.
+;
+; Lanes 0 and 1 run the same code. Their settings make the difference:
+;   PULL_THRESH  3 or 8: the bits of a frame. The entry has them at the top, first bit highest.
+;   STATUS       all ones for 3 bits, all zeros for 8. It is what the parity starts from, because the
+;                program counts the zeros: an odd number of bits turns the result round.
+; OUT, side-set, IN and JMP_PIN are all the wire. A tick is 2 SWIM clocks (divider 10): 11 ticks a bit.
+
+.program swim_send
+.pio_version 1                          ; for mov pindirs
+.side_set 1 opt pindirs
+
+acked:
+    irq set 0                           ; the wire is free
+public idle:                            ; lanes 0 and 1 start here
+    pull block
+    wait 1 irq 0                        ; take it
+.wrap_target
+    mov isr, status     side 0 [7]      ; the header: 10 ticks low, 1 high
+    mov y, osr                 [1]      ; a copy, in case it must go out again
+high:
+    jmp begin           side 1
+bit:                                    ; tick 1 of a bit
+    out pindirs, 1             [7]      ; a 1 lets go of the wire, a 0 keeps it low
+    jmp pin, high                       ; tick 9: a 1 spends tick 10 at `high`,
+    mov isr, ~isr       side 1          ;         a 0 here, and is counted
+begin:
+    jmp !osre, bit      side 0          ; tick 0 of the next bit: of the parity bit, if none is left
+    mov pindirs, isr           [7]
+    mov osr, y
+    nop                 side 1
+public answer:
+    wait 0 pin 0               [4]      ; the device's bit begins. 11 SWIM clocks later
+    jmp pin, acked             [6]      ; the wire is high again if it is a 1
+.wrap
+
+; ---------------------------------------------------------------------------------------------------------
+; A frame from the device: a 1 as header, 8 bits, their parity. All 10 bits go to the host in one RX word
+; (autopush at 10, first bit highest), and the lane acknowledges with a 1. It does not check the parity: the
+; host can. If the RX FIFO is full, the lane waits in its last IN and the device waits for the acknowledge; that
+; IN then finds a wire at rest, so the parity bit of that word is a 1 whatever was sent.
+;
+; STATUS is IRQ flag 0: the lane skips every bit that comes while another lane has the wire.
+; IN and side-set are the wire. A tick is 1 SWIM clock (divider 5).
+
+.program swim_read
+.side_set 1 opt pindirs
+
+.wrap_target
+    set x, 9            side 1          ; let go of the wire: the end of an acknowledge
+bit:
+    wait 0 pin 0               [7]      ; a bit begins
+    mov y, status              [2]
+    jmp !y, bit
+    in pins, 1                          ; 12 to 13 clocks after its edge: high is a 1
+    jmp x--, bit               [7]
+    nop                 side 0 [1]      ; 22 clocks after the edge of the parity bit: a 1
+.wrap
+
+; ---------------------------------------------------------------------------------------------------------
+; The entry sequence: 16 us low, four pulses of 1 kHz, four of 2 kHz, then high. A tick is 8.075 us
+; (divider 323): 31 ticks are 250 us.
+;
+; The lane goes on at `answer` in swim_send (its WRAP_BOTTOM). There it waits for the device's answer, the
+; synchronization frame: 16 us low. That is over when it looks at the wire, 5 ticks later, so it takes the
+; frame for an acknowledge, says that the wire is free, and waits for ever on its own TX FIFO, which nobody
+; fills. SET is the wire, there is no side-set, and the delays are 5 bits long.
+
+.program swim_enter
+
+    set pindirs, 0                      ; 2 ticks low
+    set x, 3
+slow:
+    set pindirs, 1             [30]     ; 62 ticks high, 62 low
+    set y, 3                   [30]
+    set pindirs, 0             [30]
+    jmp x--, slow              [30]
+fast:
+    set pindirs, 1             [30]     ; 31 ticks high, 31 low
+    set pindirs, 0             [29]
+    jmp y--, fast
+    set pindirs, 1

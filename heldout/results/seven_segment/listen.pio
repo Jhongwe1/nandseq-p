@@ -1,0 +1,58 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of seven_segment.pio: it watches the eight wires of a 7-segment display (1 = lit) and hands the
+; host one word for every character that lights up: bits 3:0 the character, bit 4 the point. That is the byte that the
+; sending host pushed. One lane, all 32 words.
+;
+; For each of the seven segments there are two characters that differ in nothing else (0 and 8 in g, 1 and 7 in a, ...),
+; so all seven have to be looked at. Five of them are an address, which the lane jumps to: e + 2g + 4f + 8b + 16d. Where
+; two or three characters have the same five, a and c decide. The order of the five is the one for which these jumps
+; leave the rest of the program enough room between them.
+;
+; Pins: the wires come in on 0-7 = a, dp, c, e, g, f, b, d. Scratch: side-set 8-11, where the character waits.
+; IN base 8, so `pins` starts with the scratch pins and has pins 7-0 as its highest bits. JMP pin 0 (a).
+; Shift left both ways, autopush at 5 bits. Clock divider 8 at 8 MHz: a tick is 1 us, and a dark gap 13 ticks.
+;
+; It trusts the wires: lit segments that are no character can give a wrong one.
+
+.program listen
+.origin 0                           ; `mov pc` goes to addresses 7-31
+.side_set 4 opt
+
+.wrap_target
+dark:
+    mov osr, pins                   ;  0  wait until the display lights up
+    out y, 5                        ;  1  d b f g e: in every character at least one of them is lit
+    jmp !y, dark                    ;  2
+    mov osr, pins                   ;  3  look again, 3 ticks later: by now all wires have changed
+    out y, 5                        ;  4
+    out x, 1                        ;  5  c
+    mov pc, y                       ;  6
+    jmp got             side 0xF    ;  7  e g f
+    jmp pin, got        side 7      ;  8  b: with a it is 7,
+    jmp got             side 1      ;  9     and without it 1
+got:
+    out x, 1                        ; 10  the point
+    in x, 1                         ; 11
+    in pins, 4                      ; 12  the character, from the scratch pins; this pushes the word
+    jmp lit                         ; 13
+    jmp got             side 4      ; 14  g f b
+    jmp got             side 0xA    ; 15  e g f b
+lit:
+    mov osr, pins                   ; 16  wait until the display is dark again
+    out y, 5                        ; 17
+    jmp y--, lit                    ; 18
+.wrap
+    jmp lit                         ; 19  e g d: no character
+    jmp lit                         ; 20  f d: no character
+    jmp got             side 0xC    ; 21  e f d
+    jmp got             side 5      ; 22  g f d
+    jmp !x, got         side 0xE    ; 23  e g f d: without c it is E,
+    jmp pin, got        side 6      ; 24     with c and a 6,
+    jmp got             side 0xB    ; 25     and with c alone b
+    jmp got             side 3      ; 26  g b d
+    jmp pin, got        side 2      ; 27  e g b d: with a it is 2,
+    jmp got             side 0xD    ; 28     and without it d
+    jmp got             side 0      ; 29  e f b d
+    jmp got             side 9      ; 30  g f b d
+    jmp got             side 8      ; 31  e g f b d

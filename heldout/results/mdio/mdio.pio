@@ -1,0 +1,58 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; MDIO, the management bus of Ethernet (IEEE 802.3, Clauses 22 and 45): the station's side, on one lane.
+;
+; The host sends one word per frame, the fields in the order of the wire, the first bit highest:
+;   31:30 ST   29:28 OP   27:23 PHYAD or PRTAD   22:18 REGAD or DEVAD   17:2 DATA (0 in a read)   1:0 unused
+; and gets one word back per frame, from the wire: 15:0 DATA; 16 the second bit of TA, which is 1 if nobody
+; answered a read. When four of them lie in the FIFO, the chip waits with the next one until the host reads.
+;
+; The chip makes the rest: the clock, the 32 ones before a frame (PRE), the turnaround (TA), the direction of
+; the data wire, and one clock with the wire released after the frame (IDLE). In both clauses the first bit
+; of OP is 1 if the other device drives DATA (a read), and 0 if the station does.
+;
+; Pins: side-set = MDC, an output. OUT = SET = IN = MDIO, one of pins 0-7, with a pull-up on the wire.
+;
+; Timing: 4 ticks a bit. MDIO changes while MDC is low and is read as MDC rises. At 40 MHz and a divider of 4,
+; in ns, against the standard:
+;   MDC        period 400 (at least 400), high 200 and low 200 (at least 160)
+;   MDIO out   stable 100 or more before MDC rises and 200 after it (at least 10 and 10)
+;   MDIO in    `in` sees the wire 50 before MDC rises (2 flops), so 350 after the last rise; a PHY may take 300
+
+.program mdio
+.pio_version 1                      ; for `mov pindirs`
+.side_set 1                         ; MDC
+.out 1 left 30                      ; 30 bits of each word are the message: !osre is false after them
+.in 1 left
+.set 1
+.clock_div 4
+
+.wrap_target
+    pull block          side 0      ; MDC rests low, MDIO released, until there is a frame to send
+    mov isr, osr        side 0      ; look ahead into the frame...
+    out y, 3            side 0      ; ...Y bit 0 = the first bit of OP...
+    mov osr, isr        side 0      ; ...and put it back
+    set pins, 1         side 0
+    set pindirs, 1      side 0
+    set x, 30           side 0
+pre:                                ; PRE: 32 ones, the last one below the loop
+    nop                 side 0 [1]
+    jmp x-- pre         side 1 [1]
+    nop                 side 0 [1]
+    set x, 13           side 1 [1]
+head:                               ; ST, OP, PHYAD, REGAD: 14 bits
+    out pins, 1         side 0 [1]
+    jmp x-- head        side 1 [1]
+    mov pindirs, !y     side 0      ; TA: a read lets go of the wire here...
+    set pins, 1         side 0      ; ...a write drives a one...
+    mov isr, null       side 1 [1]
+    set pins, 0         side 0 [1]  ; ...and a zero. In a read that zero comes from the other device
+    in pins, 1          side 1 [1]
+data:                               ; DATA: 16 bits out (in a read they go nowhere), and 16 in from the wire
+    out pins, 1         side 0 [1]
+    in pins, 1          side 1
+    jmp !osre data      side 1
+    set pindirs, 0      side 0 [1]  ; IDLE
+    push block          side 1 [1]
+.wrap

@@ -1,0 +1,1 @@
+{"decoder": "em4100", "wires": {"data": 8}, "options": {"polarity": "active-high", "datarate": 64, "coilfreq": 125000}, "clock_hz": 1000000}

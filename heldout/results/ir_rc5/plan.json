@@ -1,0 +1,1 @@
+{"decoder": "ir_rc5", "wires": {"ir": 8}, "options": {"polarity": "active-high"}, "clock_hz": 432000}

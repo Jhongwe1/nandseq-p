@@ -1,0 +1,1 @@
+{"decoder": "ps2", "wires": {"clk": 0, "data": 1}, "options": {}, "clock_hz": 10000000}

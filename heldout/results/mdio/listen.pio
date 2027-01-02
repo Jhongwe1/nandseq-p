@@ -1,0 +1,44 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; MDIO, heard: two lanes watch the bus and hand the host one word per frame, the 32 bits after PRE as they were
+; on the wire: 31:30 ST, 29:28 OP, 27:23 PHYAD or PRTAD, 22:18 REGAD or DEVAD, 17:16 TA, 15:0 DATA.
+; Both lanes run with a divider of 1.
+;
+; A bit is what MDIO is at the moment MDC rises: right after it, a device may already put the next bit there.
+; `listen` sees the rise and can look at MDIO one tick later at the earliest. So `delay` copies MDIO to a spare
+; output, where a lane sees it 3 cycles late (docs/isa.md section 4), and `listen` looks 3 ticks after the rise.
+
+.program delay
+; IN = MDIO, OUT = the spare output
+.wrap_target
+    mov pins, pins
+.wrap
+
+.program listen
+; IN = JMP pin = the spare output of `delay`
+.define MDC 20                      ; ui_in[4]
+.in 1 left auto 32
+
+.wrap_target
+hunt:                               ; PRE: 32 ones in a row
+    set x, 31
+ones:
+    wait 0 gpio MDC
+    wait 1 gpio MDC     [2]
+    jmp pin count
+    jmp hunt                        ; a zero: start again
+count:
+    jmp x-- ones
+more:                               ; there may be more ones (IDLE); the first zero is the first bit of ST
+    wait 0 gpio MDC
+    wait 1 gpio MDC     [2]
+    jmp pin more
+    in null, 1
+    set x, 30
+bits:                               ; the other 31 bits; the 32nd sends the word to the host
+    wait 0 gpio MDC
+    wait 1 gpio MDC     [2]
+    in pins, 1
+    jmp x-- bits
+.wrap

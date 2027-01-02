@@ -1,0 +1,525 @@
+sof	Start of frame
+id	Identifier: 637 (0x27d)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 2
+data	Data byte 0: 0x69
+data	Data byte 1: 0x48
+crc-sequence	CRC-15 sequence: 0x1bf3
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 381 (0x17d)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 6
+data	Data byte 0: 0x3c
+data	Data byte 1: 0xe1
+data	Data byte 2: 0xd5
+data	Data byte 3: 0x57
+data	Data byte 4: 0xa1
+data	Data byte 5: 0xb1
+crc-sequence	CRC-15 sequence: 0x6a06
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1539 (0x603)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 227812 (0x379e4)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 7
+data	Data byte 0: 0x90
+data	Data byte 1: 0xd1
+data	Data byte 2: 0xe1
+data	Data byte 3: 0x81
+data	Data byte 4: 0x02
+data	Data byte 5: 0x60
+data	Data byte 6: 0x55
+crc-sequence	CRC-15 sequence: 0x7ce7
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1531 (0x5fb)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 3
+data	Data byte 0: 0x74
+data	Data byte 1: 0xf4
+data	Data byte 2: 0x78
+crc-sequence	CRC-15 sequence: 0x30e8
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 298 (0x12a)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 3
+data	Data byte 0: 0xe9
+data	Data byte 1: 0xd2
+data	Data byte 2: 0xd4
+crc-sequence	CRC-15 sequence: 0x5e4b
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 614 (0x266)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 242394 (0x3b2da)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 8
+data	Data byte 0: 0x8a
+data	Data byte 1: 0x36
+data	Data byte 2: 0x11
+data	Data byte 3: 0xaa
+data	Data byte 4: 0x83
+data	Data byte 5: 0x44
+data	Data byte 6: 0x9f
+data	Data byte 7: 0x01
+crc-sequence	CRC-15 sequence: 0x396c
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1656 (0x678)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 64170 (0xfaaa)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 8
+data	Data byte 0: 0x85
+data	Data byte 1: 0xad
+data	Data byte 2: 0xfa
+data	Data byte 3: 0xbc
+data	Data byte 4: 0x21
+data	Data byte 5: 0xed
+data	Data byte 6: 0x5b
+data	Data byte 7: 0xe7
+crc-sequence	CRC-15 sequence: 0x3f5d
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1679 (0x68f)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 10686 (0x29be)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 1
+data	Data byte 0: 0xdb
+crc-sequence	CRC-15 sequence: 0x7a71
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1038 (0x40e)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 5
+data	Data byte 0: 0x26
+data	Data byte 1: 0x62
+data	Data byte 2: 0x11
+data	Data byte 3: 0x74
+data	Data byte 4: 0x6a
+crc-sequence	CRC-15 sequence: 0x4e53
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 436 (0x1b4)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 217378 (0x35122)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 6
+data	Data byte 0: 0xd8
+data	Data byte 1: 0xad
+data	Data byte 2: 0xb6
+data	Data byte 3: 0x4b
+data	Data byte 4: 0x38
+data	Data byte 5: 0x34
+crc-sequence	CRC-15 sequence: 0x75d6
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 193 (0xc1)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 240682 (0x3ac2a)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x5d2a
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1610 (0x64a)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 12083 (0x2f33)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x6e13
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 527 (0x20f)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 1
+data	Data byte 0: 0x3a
+crc-sequence	CRC-15 sequence: 0x3006
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 377 (0x179)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 185889 (0x2d621)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 4
+data	Data byte 0: 0xa3
+data	Data byte 1: 0x64
+data	Data byte 2: 0x0c
+data	Data byte 3: 0xee
+crc-sequence	CRC-15 sequence: 0x500f
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 162 (0xa2)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x6e44
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1226 (0x4ca)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 13166 (0x336e)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 7
+data	Data byte 0: 0x76
+data	Data byte 1: 0x7c
+data	Data byte 2: 0x06
+data	Data byte 3: 0x48
+data	Data byte 4: 0xce
+data	Data byte 5: 0x83
+data	Data byte 6: 0xf5
+crc-sequence	CRC-15 sequence: 0x5f76
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 165 (0xa5)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 13631 (0x353f)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 1
+data	Data byte 0: 0x18
+crc-sequence	CRC-15 sequence: 0x5f08
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 324 (0x144)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 247390 (0x3c65e)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 6
+data	Data byte 0: 0x0e
+data	Data byte 1: 0x5f
+data	Data byte 2: 0xd4
+data	Data byte 3: 0x36
+data	Data byte 4: 0x42
+data	Data byte 5: 0xce
+crc-sequence	CRC-15 sequence: 0x6381
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1344 (0x540)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 131798 (0x202d6)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x6a5f
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 443 (0x1bb)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 23490 (0x5bc2)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 5
+data	Data byte 0: 0x30
+data	Data byte 1: 0x9e
+data	Data byte 2: 0xf7
+data	Data byte 3: 0x1d
+data	Data byte 4: 0x40
+crc-sequence	CRC-15 sequence: 0x07c1
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1552 (0x610)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 7
+data	Data byte 0: 0xd5
+data	Data byte 1: 0x98
+data	Data byte 2: 0x10
+data	Data byte 3: 0x36
+data	Data byte 4: 0x4c
+data	Data byte 5: 0x08
+data	Data byte 6: 0x31
+crc-sequence	CRC-15 sequence: 0x32b5
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1368 (0x558)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 5
+data	Data byte 0: 0xfa
+data	Data byte 1: 0x63
+data	Data byte 2: 0x7e
+data	Data byte 3: 0x78
+data	Data byte 4: 0x9a
+crc-sequence	CRC-15 sequence: 0x6091
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1866 (0x74a)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 113021 (0x1b97d)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 1
+data	Data byte 0: 0xa5
+crc-sequence	CRC-15 sequence: 0x717a
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1439 (0x59f)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x0d92
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 862 (0x35e)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 135028 (0x20f74)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 4
+data	Data byte 0: 0xf2
+data	Data byte 1: 0x1f
+data	Data byte 2: 0xd5
+data	Data byte 3: 0xcf
+crc-sequence	CRC-15 sequence: 0x3ec7
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1003 (0x3eb)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 4
+data	Data byte 0: 0x90
+data	Data byte 1: 0x90
+data	Data byte 2: 0x40
+data	Data byte 3: 0x41
+crc-sequence	CRC-15 sequence: 0x10a8
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1769 (0x6e9)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 149452 (0x247cc)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 0
+crc-sequence	CRC-15 sequence: 0x3464
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1713 (0x6b1)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 7
+data	Data byte 0: 0x3b
+data	Data byte 1: 0x16
+data	Data byte 2: 0xac
+data	Data byte 3: 0x55
+data	Data byte 4: 0xec
+data	Data byte 5: 0xe8
+data	Data byte 6: 0xb6
+crc-sequence	CRC-15 sequence: 0x6c20
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 544 (0x220)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 119163 (0x1d17b)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 1
+data	Data byte 0: 0x3d
+crc-sequence	CRC-15 sequence: 0x19c0
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 998 (0x3e6)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 174387 (0x2a933)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 8
+data	Data byte 0: 0x8f
+data	Data byte 1: 0x2c
+data	Data byte 2: 0x80
+data	Data byte 3: 0x2a
+data	Data byte 4: 0xb0
+data	Data byte 5: 0xd2
+data	Data byte 6: 0x2f
+data	Data byte 7: 0xc6
+crc-sequence	CRC-15 sequence: 0x175b
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 306 (0x132)
+rtr	Remote transmission request: data frame
+ide	Identifier extension bit: standard frame
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 4
+data	Data byte 0: 0x6d
+data	Data byte 1: 0x81
+data	Data byte 2: 0x22
+data	Data byte 3: 0x33
+crc-sequence	CRC-15 sequence: 0x6fff
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame
+sof	Start of frame
+id	Identifier: 1659 (0x67b)
+srr	Substitute remote request: 1
+ide	Identifier extension bit: extended frame
+ext-id	Extended Identifier: 192753 (0x2f0f1)
+rtr	Remote transmission request: data frame
+reserved-bit	Reserved bit 1: 0
+reserved-bit	Reserved bit 0: 0
+dlc	Data length code: 2
+data	Data byte 0: 0x24
+data	Data byte 1: 0x3e
+crc-sequence	CRC-15 sequence: 0x70b6
+crc-delimiter	CRC delimiter: 1
+ack-slot	ACK slot: ACK
+ack-delimiter	ACK delimiter: 1
+eof	End of frame

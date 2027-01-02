@@ -1,0 +1,20 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of ir_rc5.pio: hear RC-5 on a wire like its DATA, and hand the host the same word that ir_rc5 got:
+; control bit, system number and command in bits 11, 10:6 and 5:0.
+;
+; All samples are timed from the first edge of a message, so the clocks of sender and listener may differ by 1.4 %. A
+; damaged message gives one wrong word; the next one is heard again, because the wire is low for 50 bit times before it.
+
+.program listen
+; One tick is 1/16 of a bit time: 9 kHz. In pin 0 = the wire.
+.in 32 left auto 12
+
+.wrap_target
+    wait 1 pin 0        [31]    ; the wire rises in the middle of the first start bit; two bits later is the middle of
+    set x, 11           [3]     ; the control bit. A quarter bit after its middle, the level of the wire is the bit
+bit:
+    in pins, 1          [14]    ; the 12th one pushes the word
+    jmp x-- bit                 ; after the last, the message is over and the wire is low
+.wrap

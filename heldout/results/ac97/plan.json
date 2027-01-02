@@ -1,0 +1,1 @@
+{"decoder": "ac97", "wires": {"sync": 10, "clk": 12, "out": 11, "in": 20, "rst": 8}, "options": {}, "clock_hz": 39321600}

@@ -1,0 +1,45 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; I2S (NXP UM11732): words of digital audio, for the left and the right channel in turn. The chip is the
+; controller and the transmitter, so it drives all three wires:
+;   SCK  the bit clock. The receiver reads the other two wires when SCK rises; they change when it falls
+;   WS   word select: 0 for a left word, 1 for a right one. It changes one clock ahead of the word, so
+;        together with the last bit of the word before
+;   SD   the word, most significant bit first
+;
+; The host pushes one TX entry for each word and nothing else: a left word, its right word, and so on.
+;
+; SCK starts with the first word and does not stop again, for a receiver needs the next clock to take over
+; the word before. With no word to send, the left channel gets zeros.
+;
+; Pins: OUT = SD, side-set = SCK and, on the next pin, WS. A bit takes two ticks. Autopull.
+; For another word length change BITS, 3 to 32, and push each word at the top of its entry.
+
+.program i2s
+.define BITS 32
+.side_set 2                            ; bit 0 SCK, bit 1 WS
+.out 1 left auto BITS
+
+start:
+    pull block             side 0b10   ; SCK low and WS = 1 until there is a word
+    nop                    side 0b11   ; one clock with WS = 1, or else no receiver could see
+    nop                    side 0b00   ; that WS falls here, one clock before the first bit
+    nop                    side 0b01
+left_word:
+    out pins, 1            side 0b00   ; first bit: SCK falls and SD changes
+    set x, (BITS - 3)      side 0b01   ; SCK rises: the receiver reads
+left_bits:
+    out pins, 1            side 0b00
+    jmp x-- left_bits      side 0b01
+    out pins, 1            side 0b10   ; last bit, with WS = 1: the next word is a right one
+    set x, (BITS - 2)      side 0b11
+right_bits:
+    out pins, 1            side 0b10   ; if the host is late with this word, SCK waits for it here
+    jmp x-- right_bits     side 0b11
+    out pins, 1            side 0b00   ; last bit, with WS = 0: the next word is a left one
+    jmp !osre left_word    side 0b01   ; go on with it, if it is there
+.wrap_target
+    mov pins, null         side 0b00   ; if not: a left word of zeros, as long as it takes. Then start
+    jmp !osre start        side 0b01   ; again, because a word can only begin where WS changes
+.wrap

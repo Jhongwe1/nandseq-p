@@ -1,0 +1,56 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DMX512-A (ANSI E1.11), the transmitter: stage lighting on one wire, 250 kbit/s.
+;
+; The host writes one byte per slot into the TX FIFO and nothing else: a packet's START Code, its SLOTS data
+; slots, the next packet's START Code, and so on. This program makes the packets around them:
+;
+;   BREAK               low    352 ticks = 176 us          the standard: 92 us or more, typically 176
+;   mark after break    high    32 ticks =  16 us          12 us or more
+;   START Code          a slot
+;   data slot 1         a slot
+;   ...
+;   data slot SLOTS     a slot
+;
+;   a slot = start bit (low), 8 data bits from the lowest to the highest, 2 stop bits (high): 11 bits of
+;            8 ticks = 44 us. Then the line stays high for 9 ticks = 4.5 us; the standard: 0 to 1 s.
+;            These make a packet 10 % longer than the shortest one, which the standard asks for if the
+;            START Code is not 00h, so that no device on the line misses a packet.
+;
+; A tick is 0.5 us: CLKDIV is the clock divided by 2 MHz, 20 at 40 MHz. OUT and SET drive the same pin.
+; A FIFO word holds four slots, the first in its low byte; with a pull threshold of 8 it holds one.
+;
+; If the host is late, the lane waits at `pull` with the line high. The standard allows that between any two
+; slots, for up to a second. A packet's BREAK starts only when its START Code is there.
+
+.program dmx512
+.out 1 right 32                 ; one pin, lowest bit first
+.set 1
+.in 32 left 32                  ; for the constant below
+.define public SLOTS 512        ; data slots in every packet, 20 to 512. With fewer than 20, two BREAKs would
+                                ; be closer than the standard's 1204 us.
+
+    set pins, 1                 ; the idle line
+    set x, (SLOTS >> 5)         ; ISR = SLOTS, for good: SET has only 5 bits
+    in x, 5
+    set x, (SLOTS & 31)
+    in x, 5
+.wrap_target
+    pull ifempty block          ; wait for the START Code
+    set pins, 0                 ; BREAK: 1 + 30 + 10 * 32 + 1 ticks
+    set x, 9            [29]
+break:
+    jmp x-- break       [31]
+    mov y, isr                  ; Y = data slots that are still to come
+    set pins, 1         [30]    ; mark after break, 32 ticks with the next one
+slot:
+    pull ifempty block          ; the slot's byte, unless the last word still has it
+    set pins, 0                 ; start bit, 8 ticks with the next one
+    set x, 7            [6]
+bit:
+    out pins, 1                 ; a data bit, 8 ticks with the next one
+    jmp x-- bit         [6]
+    set pins, 1         [22]    ; two stop bits and the mark after them: 25 ticks with the next one and a pull
+    jmp y-- slot
+.wrap

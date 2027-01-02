@@ -1,0 +1,50 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; AC'97, the other direction: a lane that hears the frames on one data wire, and hands the host the tag and
+; every slot in use, one FIFO word each, right-aligned. An empty frame gives nothing.
+;
+; In use are the slots that the tag calls valid, and also slots 1 and 2 if its codec ID is not 0: that is a
+; command for a secondary codec. So the tag tells the host which words follow it.
+;
+; The lane follows BIT_CLK and needs no setting for its speed, but a bit must last 24 clock cycles or more.
+; 23 instructions. test_listen.py runs them on a second lane too, for SDATA_IN: the codec's frames look the
+; same, with "codec ready" in place of "valid frame".
+;
+; Lane pins: 0 BIT_CLK, 1 SYNC. IN: the data wire. Both shift registers shift left. The pull threshold is 29:
+; the OSR is "empty" when the 13 flags of a tag are used up (16 unused bits + 13).
+
+.define CLK  0
+.define SYNC 1
+
+.program listen
+    wait 0 gpio SYNC            ; don't start in the middle of a tag
+.wrap_target
+    wait 1 gpio SYNC            ; SYNC rises one bit before the frame,
+    wait 0 gpio CLK             ; and this is the middle of that bit
+    set x, 15                   ; the tag has 16 bits
+bit:
+    wait 1 gpio CLK
+    wait 0 gpio CLK             ; data is stable at the falling edge
+    in pins, 1
+    jmp x--, bit
+    jmp !osre, slot             ; flags are left: this was slot 1-12. Otherwise it was the tag:
+    mov osr, ::isr
+    out y, 2                    ; the codec ID
+    jmp !y, flags
+    set y, 2                    ; not 0: the next 2 slots are in use, whatever their flags say
+flags:
+    mov osr, isr
+    out null, 16                ; now the OSR begins with 13 flags: this frame, slot 1 ... slot 12
+slot:
+    out x, 1
+    jmp x--, used               ; in use: its flag is 1,
+    jmp !y, unused
+    jmp y--, used               ; or it is part of that command
+used:
+    push                        ; (waits if the FIFO is full: the host must read in time)
+unused:
+    mov isr, null               ; forget it
+    set x, 19                   ; a slot has 20 bits
+    jmp !osre, bit
+.wrap

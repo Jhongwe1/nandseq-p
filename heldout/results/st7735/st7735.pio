@@ -1,0 +1,37 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Sitronix ST7735, a controller for small colour displays: its 4-line serial interface, write direction
+; (datasheet V2.1, sections 8.3 and 9.3). One lane, without this chip's own extensions.
+;
+; A message is one byte and a flag, D/CX: 0 makes the byte a command, 1 a parameter or a piece of a pixel.
+; The host pushes two bytes (TXF_PUSH8): D/CX, as 0 or 1, and then the byte. Nothing else.
+;
+; Pins: side-set bit 0 = SCL (clock), bit 1 = CSX (chip select, active low); set = D/CX; out = SDA (data).
+; SDA must be one of pins 0-7, because only they can let go of their wire.
+; Shift left, no autopull. The pull threshold is 8: it is what `jmp !osre` counts to.
+;
+; Time in ticks of 25 ns at 40 MHz, and the datasheet's minimum for a write (table 8.3.1):
+;   SCL high 2, low 2, period 4: 50, 50 and 100 ns (30, 30, 66)
+;   SDA changes as SCL falls: 50 ns before SCL rises and 50 ns after (10, 10)
+;   CSX falls 3 before the first rise of SCL, 75 ns (15); rises 5 after the last one, 125 ns (15)
+;   CSX stays high for 5 or more, 125 ns (40). D/CX changes only then
+
+.program st7735
+.pio_version 1                         ; for `mov pindirs`
+.side_set 2
+
+.wrap_target
+    pull block          side 0b10      ; idle, CSX high: wait for a message. Its first byte is D/CX
+    mov x, osr          side 0b10
+    set pins, 0         side 0b10      ; D/CX low for a command,
+    jmp !x, ready       side 0b10
+    set pins, 1         side 0b10      ; high for a parameter or pixels
+ready:
+    pull block          side 0b10      ; the byte. Until it is here CSX stays high, however slow the host is
+    mov pindirs, ~null  side 0b00      ; CSX falls; drive SDA
+bitloop:
+    out pins, 1         side 0b00 [1]  ; SCL low: the next bit, the highest first
+    jmp !osre, bitloop  side 0b01 [1]  ; SCL rises: the display takes the bit, and with the 8th one D/CX
+    mov pindirs, null   side 0b00 [2]  ; SCL falls: let go of SDA, for after a command that reads it is the
+.wrap                                  ; display's from this edge on (9.3.2). Then CSX rises

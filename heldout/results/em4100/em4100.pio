@@ -1,0 +1,62 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; An EM4100 tag: 125 kHz RFID, Manchester code, 64 periods of the field per bit. Two lanes, 30 instructions.
+;
+; The tag sends 64 bits: nine 1s (the header), 10 rows of 4 data bits and their even parity, 4 column
+; parity bits, and a 0 (the stop bit). It sends by loading the reader's field. High on the line means
+; modulator on: a 1 is on, then off; a 0 is off, then on. Between messages the modulator is off.
+;
+; The host sends the 54 bits between the header and the stop bit, first bit first, as two words of 27
+; bits at the top of the word. Everything else is made here. If the next message is in the FIFO when the
+; stop bit's second half begins, it follows without a gap, as a tag repeats its 64 bits.
+
+; Lane 0: the frame and the line code. OUT and SET pin: the line.
+.program em4100
+.out 1 left manual 27           ; "OSR empty" means: 27 bits are gone
+.set 1
+.mov_status txfifo < 1          ; STATUS is 0 when a word is waiting
+
+.wrap_target
+idle:
+    pull block                  ; wait for a message: its first 27 bits
+    irq clear 0                 ; forget the half bits that went by
+    set y, 8
+header:                         ; nine times a 1
+    wait 1 irq 0
+    set pins, 1
+    wait 1 irq 0
+    set pins, 0
+    jmp y--, header
+    set y, 1
+word:                           ; two words
+    pull ifempty block          ; the first one is there already
+bit:                            ; of 27 bits
+    out x, 1
+    wait 1 irq 0
+    mov pins, x
+    wait 1 irq 0
+    mov pins, !x
+    jmp !osre, bit
+    jmp y--, word
+    wait 1 irq 0                ; the stop bit, a 0
+    set pins, 0
+    wait 1 irq 0
+    set pins, 1
+    mov x, status
+    jmp !x, idle                ; the next message is waiting: no gap
+    wait 1 irq 0
+    set pins, 0                 ; modulator off
+.wrap
+
+; Lane 1: the clock. A tag has none of its own: it counts the periods of the reader's field. IN pin 0: the
+; field, as a square wave. Sets IRQ flag 0 after every 32 periods, which is half a bit.
+.program em4100_clock
+.wrap_target
+    set x, 31
+period:
+    wait 0 pin 0
+    wait 1 pin 0
+    jmp x--, period
+    irq set 0
+.wrap

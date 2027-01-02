@@ -1,0 +1,66 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DCF77, the German time signal on 77.5 kHz: one telegram a minute, one bit a second.
+; Specification: Recommendation ITU-R TF.583-5, figure 7. One lane, PIO version 0, 21 instructions.
+;
+; A second begins with a pulse: 0.1 s for a 0, 0.2 s for a 1. DATA is high during the pulse, that is while
+; the transmitter reduces its carrier, like the output of a receiver chip.
+;
+;   second 0        M, always 0                                      made here
+;   seconds 1-19    other parties' data, R, A1, Z1, Z2, A2           from the host, 19 bits
+;   second 20       S, always 1                                      made here
+;   seconds 21-58   minute, P1, hour, P2, day, weekday, month,
+;                   year, P3                                         from the host, 38 bits
+;   second 59       no pulse: the next one begins a new minute       made here
+;
+; The host sends these 57 bits for each telegram, the first one in the lowest bit of a word, and the next
+; telegram right behind them: no padding, so 32 telegrams fill 57 words. When nothing is left to send, the
+; program waits between two telegrams with DATA low. Within a telegram the host must not be late.
+;
+; A receiver finds the minute by the distance between two pulses, so the first gap needs a pulse before
+; it. That is why a lane that starts from reset (all registers 0) first sends a telegram without any of the
+; host's bits: M, S and the gap.
+;
+; Pins: OUT and SET pin 0 = DATA. Ticks: 640 a second, so 0.1 s is 64, two instructions with the longest
+; delay. That is a divider of 62500 at 40 MHz, or of 1 at 640 Hz.
+
+.program dcf77
+.set 1
+.out 1 right auto 32
+.in 32 left                         ; for `in null, 1`, which doubles the ISR
+.clock_div 62500
+
+; X   the bit to send, then a delay counter
+; Y   counts the host's bits: 19 down to 0, then S is due, then on to -39 = ~38, then the gap is due
+; ISR the 38
+
+.wrap_target
+    pull ifempty                    ; a new minute: wait here until the host has sent something
+second:
+    set pins, 1             [31]    ; 0.0 s: the pulse begins
+    nop                     [31]
+    mov pins, x             [31]    ; 0.1 s: a 0 ends it, a 1 holds it
+    nop                     [31]
+    set pins, 0             [25]    ; 0.2 s: low for the rest of the second
+    set x, 14
+low:
+    jmp x--, low            [31]
+    mov x, ~isr
+    jmp x!=y, more
+    set x, 18               [29]    ; all sent: a whole second without a pulse
+gap:
+    jmp x--, gap            [31]
+    set y, 19                       ; the next telegram: 19 bits up to S,
+    mov isr, y
+    in null, 1                      ; and twice as many after it
+    set x, 0                        ; M
+.wrap
+
+more:
+    jmp y--, data
+    set x, 1                        ; S
+    jmp second
+data:
+    out x, 1                        ; the host's next bit
+    jmp second

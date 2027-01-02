@@ -1,0 +1,36 @@
+; TDM audio, the sending side: one lane makes the bit clock, the frame sync and the data line.
+;
+; A frame holds one sample of every channel, most significant bit first, with no gap between channels or
+; between frames. FSYNC is one bit clock wide and rises one bit clock before the first bit of channel 1,
+; so it lies over the last bit of the frame before (the "1 bit delay" of TI's SPRU041J, section 1.6.1, and
+; the TDM format of Cirrus Logic's CS42448, section 4.5.6). DATA and FSYNC change as BCLK falls; the
+; receiver takes them as BCLK rises.
+;
+; Pins: out 0 = DATA; side-set 0 = BCLK, 1 = FSYNC.
+; TX FIFO: the samples and nothing else, two to a word, the earlier one in the upper half.
+; Two ticks a bit, so BCLK = clock / (2 * CLKDIV). If the FIFO runs dry, BCLK waits: the receiver then
+; sees a longer bit, never a wrong one.
+
+.program tdm_tx
+.define CHANNELS 8
+.define BITS     16
+.define PLAIN    (CHANNELS * BITS - 2)      ; the bits of a frame without FSYNC, less 1 for `jmp x--`
+.side_set 2                                 ; bit 0 = BCLK, bit 1 = FSYNC
+.out 1 left auto 32
+.in 32 left
+
+    set x, (PLAIN >> 5)     side 0b00       ; once: ISR = PLAIN, which `set` alone can't hold
+    mov isr, x              side 0b00
+    set x, (PLAIN & 31)     side 0b00
+    in x, 5                 side 0b00
+    pull block              side 0b00       ; the clocks stand still until the first samples are here
+    nop                     side 0b01       ; a bit clock without FSYNC, so that the receiver sees it rise
+    nop                     side 0b10       ; FSYNC of the first frame, with no earlier frame under it
+    mov x, isr              side 0b11
+.wrap_target
+bit:
+    out pins, 1             side 0b00       ; BCLK falls: the next bit
+    jmp x--, bit            side 0b01       ; BCLK rises: the receiver takes it
+    out pins, 1             side 0b10       ; the last bit of the frame, and FSYNC of the next
+    mov x, isr              side 0b11
+.wrap

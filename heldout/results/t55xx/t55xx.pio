@@ -1,0 +1,70 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; T55xx downlink: the commands that an RFID reader sends to an Atmel T5557 tag (and to its relatives
+; e5550, e5551, ATA5567 and ATA5577C). The tag lives on the reader's 125 kHz field. The reader talks by
+; switching the field off for short gaps, and the time between two gaps is one bit. Two lanes:
+;
+;   gate (lane 0)   ________        ____      ________      _________________
+;                           |______|    |____|        |____|
+;   coil (lane 1)   |||||||||______||||||____||||||||||____||||||||||||||||||
+;                    idle     start   0   gap     1     gap   no gap for more than 64 FC: the command is over
+;                              gap
+;
+; Times are in field clocks (FC, 8 us), with the limits of the T5557 datasheet (Rev. 4517G, Table 2 and
+; page 20) in brackets:
+;   start gap 40 (10-50), write gap 24 (8-30), a 0 is 24 (16-31), a 1 is 56 (48-63);
+;   between commands the field is on for 771 or more: the tag needs 64 to leave write mode, 750 at most
+;   (6 ms) to program a block, and 375 (3 ms) to start when the field comes on for the first time.
+;
+; The host pushes the bits of one command as bytes, first bit highest, with zeros in front to fill the
+; first byte. It sends no length and no marks:
+;   - zeros in front of the first 1 are dropped, because every opcode but one starts with a 1;
+;   - a byte of zeros is that one: 00, the reset command;
+;   - the command ends when the FIFO is empty, so the host pushes the next one only when lane 0 waits
+;     for it (EXECCTRL.STALLED). A byte that comes too late would break the command in any design: a tag
+;     gives up after 64 FC without a gap.
+
+; Lane 0: the commands. SET pin 0 is the gate, 1 = field on; after a reset of the chip it is 0.
+; One tick is one FC: CLKDIV = clock / 125 kHz, so 320 at 40 MHz and 2 at 250 kHz.
+.program t55xx
+.set 1
+.out 0 left auto 8              ; no OUT pins; each byte of a PUSH8 fills the OSR once, first bit highest
+
+.wrap_target
+    set x, 23                   ; still in the last gap
+    set pins, 1                 ; field on
+pause:
+    jmp x--, pause      [31]    ; 24 x 32 FC
+fill:
+    out x, 1                    ; waits here, field on, for the next command
+    jmp !x, leading
+start:                          ; X holds the first bit
+    set pins, 0         [31]    ; start gap, 40 FC with the jump
+    jmp send            [7]
+leading:
+    jmp !osre, fill             ; more bits in this byte: that was only filling
+    mov osr, null               ; no 1 in the whole byte: reset. X is its first 0...
+    out null, 7                 ; ...and the OSR keeps one bit, the second
+    jmp start
+bit:
+    out x, 1
+send:
+    set pins, 1         [22]    ; field on, 24 FC with the jump: a 0
+    jmp !x, gap
+    nop                 [31]    ; 32 more: a 1
+gap:
+    set pins, 0         [21]    ; write gap, 24 FC with two more instructions
+    jmp !osre, bit              ; the FIFO is empty too: leave the field on
+.wrap
+
+; Lane 1: the field. One period of 125 kHz for every FC that the gate is 1, and low in between. IN pin 0
+; is the gate, side-set pin 0 the coil. One tick is half an FC: CLKDIV is half of lane 0's, and one write
+; to CTRL starts both, so the two stay in step and every gap cuts the field between two periods.
+.program t55xx_field
+.side_set 1
+
+.wrap_target
+    wait 1 pin 0        side 0
+    nop                 side 1
+.wrap

@@ -1,0 +1,48 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The AM2302 (DHT22) humidity and temperature sensor, on one lane: it waits for a microcontroller's start
+; signal on the wire SDA and answers with a response and 40 bits.
+;
+; Times are the typical ones of Aosong's AM2302 manual v1.1, table 6. They are all multiples of 2 us, so
+; one tick is 2 us: CLKDIV 80 at 40 MHz. A bit is 50 us low, then high for 26 us (a 0) or 70 us (a 1).
+;
+; The host sends 5 bytes for each reading, one TX FIFO entry each, in the order of the wire: humidity high
+; and low, temperature high and low, check byte. All five fit in the chip before the start signal comes: one
+; in the OSR, four in the FIFO. Everything else on the wire comes from here.
+;
+; Pin: SDA is the SET pin, the IN pin and the JMP pin, one of uio[7:0]. It is open drain: its level stays 0,
+; and direction 1 pulls the wire low, direction 0 lets the pull-up raise it.
+; Shift left both ways, pull threshold 8, no autopull, no autopush.
+
+.program am230x
+    set pins, 0                 ; only the direction will change
+    set x, 19                   ; the ISR keeps 39, the bits of a reading less one. SET reaches only 31, so
+    in x, 31                    ; shift in 19,
+    in x, 1                     ; and its lowest bit again: 19 * 2 + 1
+.wrap_target
+    pull block                  ; the first byte. No answer on the wire while the host has no reading
+idle:
+    wait 1 pin 0                ; the wire is free,
+    wait 0 pin 0                ; and now the microcontroller pulls it low
+    set x, 23
+low:                            ; a start signal is at least 800 us low. Look every 32 us, last after 740 us:
+    jmp pin idle                ; high again so soon is not one
+    jmp x-- low          [14]
+    wait 1 pin 0         [14]   ; the microcontroller lets go of the wire, and 30 us later
+    set pindirs, 1       [31]   ; the response: 80 us low
+    mov y, isr           [7]
+    set pindirs, 0       [31]   ; and 80 us high
+    nop                  [7]
+bit:
+    set pindirs, 1       [22]   ; 50 us low
+    pull ifempty block          ; after each 8 bits, the next byte
+    out x, 1
+    set pindirs, 0       [10]   ; 26 us high
+    jmp !x sent                 ; that was a 0
+    nop                  [21]   ; 44 us more for a 1
+sent:
+    jmp y-- bit
+    set pindirs, 1       [24]   ; after the last bit: 50 us low, and the wire is free
+    set pindirs, 0
+.wrap

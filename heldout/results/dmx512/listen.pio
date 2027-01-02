@@ -1,0 +1,24 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DMX512-A (ANSI E1.11), the receiver: hands the host every slot, and where each packet begins.
+;
+; Each slot becomes 9 bits, the 8 data bits (lowest first) and the first stop bit, and three slots a FIFO word:
+; bits 13:5, 22:14 and 31:23. A good slot has a stop bit of 1. A BREAK, much longer than a slot, reads as nine
+; zeros: the packet begins there, and the next slot is its START Code. (A slot of value 0 whose stop bit is
+; broken reads the same; receivers built on a UART have the same limit.) The last slots of a packet may wait
+; for the next BREAK to fill their word: only there is the packet over.
+;
+; A tick is 0.5 us as in dmx512.pio, 8 ticks a bit.
+
+.program dmx512_rx
+.in 1 right auto 27
+
+.wrap_target
+    wait 1 pin 0                ; the second stop bit, or the end of a BREAK
+    wait 0 pin 0                ; the start bit, or a BREAK
+    set x, 8            [10]    ; go to the middle of the first data bit
+bit:
+    in pins, 1                  ; 8 ticks with the next one
+    jmp x-- bit         [6]
+.wrap

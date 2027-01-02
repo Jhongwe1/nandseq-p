@@ -1,0 +1,71 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; RC-6, the infrared remote control protocol of Philips. Two lanes send it: rc6_tx makes the frames on
+; one pin, and rc6_carrier repeats them on a second pin the way an infrared LED needs them, as pulses at
+; 36 kHz. A receiver module gives the first signal back when it sees the second.
+;
+; The unit of time is t = 16 periods of the carrier = 444 us. "Mark" is light, "space" is dark. A bit
+; lasts 2t: a 1 is a mark for t and then a space for t, a 0 is a space and then a mark. One frame:
+;
+;   leader    mark 6t, space 2t
+;   start     1 bit, always 1
+;   mode      3 bits, 0 or 6: they tell how long the body is
+;   trailer   1 bit, twice as long as the others: 2t + 2t. In mode 0 it is the toggle bit
+;   body      mode 0: address (8 bits), command (8). Mode 6A: customer code (16), data (16)
+;   silence   space 6t, the "signal free time"
+;
+; The host pushes a frame as bytes (TXF_PUSH8), in the order of the wire, most significant bit first: the
+; mode (3 bits), the trailer (1), four empty bits, then the 2 or 4 bytes of the body. The rest is made here.
+;
+; Clock: a tick of rc6_carrier is a third of a carrier period, and a tick of rc6_tx is t/4, 12 times as
+; long. With the chip at 40 MHz the dividers are 370 and 12 x 370 = 4440: 36.04 kHz and t = 444.0 us.
+; Start both lanes with one write that also restarts their dividers, so that every mark holds whole periods.
+
+.program rc6_tx
+; OUT and SET write the same pin. A tick is t/4
+.out 1 left auto 8
+.set 1
+
+.wrap_target
+    pull block                  ; wait for a frame
+    set pins, 1         [23]    ; leader: mark 6t,
+    set pins, 0         [7]     ;         space 2t
+    set pins, 1         [3]     ; start bit: mark t,
+    set pins, 0         [1]     ;            space t, together with the next two instructions
+    set y, 2
+mode_bit:
+    out x, 1
+    mov pins, x         [2]     ; first half: mark for a 1, space for a 0
+    in x, 1                     ; the ISR keeps the mode
+    mov pins, !x        [1]     ; second half: the opposite
+    jmp y--, mode_bit
+    out x, 1                    ; the trailer bit: each half lasts 2t
+    mov pins, x         [5]
+    mov y, isr                  ; Y is 0 in mode 0 only
+    mov isr, null
+    mov pins, !x        [2]
+    out null, 4                 ; the empty bits
+    jmp !y, mode_0
+    set y, 31                   ; mode 6A: 32 bits follow
+    jmp body_bit
+mode_0:
+    set y, 15           [1]     ; mode 0: 16 bits follow
+body_bit:
+    out x, 1
+    mov pins, x         [3]
+    mov pins, !x        [1]
+    jmp y--, body_bit
+    nop                         ; the last half is as long as the others
+    set pins, 0         [23]    ; silence for 6t
+.wrap
+
+.program rc6_carrier
+; IN pin 0 is the pin of rc6_tx, side-set pin 0 is the LED. A tick is a third of a carrier period
+.side_set 1
+
+.wrap_target
+    wait 1 pin 0        side 0  ; no light until there is a mark
+    nop                 side 1  ; the LED is on for a third of each period; 25 % to 50 % is allowed
+    nop                 side 0
+.wrap

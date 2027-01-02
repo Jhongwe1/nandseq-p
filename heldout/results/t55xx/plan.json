@@ -1,0 +1,1 @@
+{"decoder": "t55xx", "wires": {"data": 9}, "options": {"em4100_decode": "off"}, "clock_hz": 250000}

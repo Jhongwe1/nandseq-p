@@ -1,0 +1,40 @@
+; TDM audio, the receiving side: hears the wires of tdm_tx and hands the host the samples.
+;
+; It looks at the wires as BCLK rises. FSYNC high there says that the next bit is the first of a frame. The
+; lane then takes a whole frame, and FSYNC must be high again over its last bit, because the next frame
+; follows with no gap. If it is not, a clock was lost or came twice: the lane sets IRQ flag 0 and looks for
+; the next FSYNC. So the host always gets whole frames, and one bad clock costs two frames at most (TI's
+; McASP does the same with a frame sync at the wrong time: SPRU041J, section 3.6.1).
+;
+; Pins: in 0 = DATA, in 1 = BCLK; jmp pin = FSYNC.
+; RX FIFO: the samples, two to a word, the earlier one in the upper half.
+; A tick must be at most 1/8 of a bit: FSYNC is read 3 ticks after BCLK rises, and must not have changed.
+
+.program tdm_rx
+.define CHANNELS 8
+.define BITS     16
+.define LAST     (CHANNELS * BITS - 1)
+.in 32 left auto 32
+
+    set y, (LAST >> 5)          ; once: Y = LAST, which `set` alone can't hold
+    mov isr, y
+    set y, (LAST & 31)
+    in y, 5
+    mov y, isr
+    mov isr, null               ; and ISR is empty again
+.wrap_target
+hunt:
+    wait 0 pin 1
+    wait 1 pin 1                ; BCLK rises
+    jmp pin, frame
+    jmp hunt
+frame:
+    mov x, y
+bit:
+    wait 0 pin 1
+    wait 1 pin 1                ; BCLK rises
+    in pins, 1                  ; 32 bits go to the host by themselves
+    jmp x--, bit
+    jmp pin, frame              ; FSYNC over the last bit: the next frame follows
+    irq set 0                   ; no FSYNC where the frame ends
+.wrap

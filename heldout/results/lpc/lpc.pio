@@ -1,0 +1,75 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; LPC (Low Pin Count) host: memory and I/O cycles, read and write, one byte each, with wait states.
+; Intel's LPC Interface Specification 1.1, sections 4.2, 5.1 and 5.2. Two lanes, 31 instructions.
+;
+; Lane 0 runs lpc_clock: LCLK never stops. Lane 1 runs lpc_host: one bus cycle for every message.
+;
+; A message is the fields in the order of the wire, first bit in bit 31, zeros up to a whole word:
+;   CYCTYPE+DIR (4 bits)   ADDR (16 bits for I/O, 32 for memory)   DATA (8 bits, only for a write)
+; so one word for I/O and two for memory. After each cycle the lane pushes one word:
+;   31:24 DATA of a read (FF after a write)   23:20 the last SYNC: 0 ready, A error   19:0 not used
+; The host has to take it: with four words waiting, the lane would stop in the middle of the next cycle.
+; If no peripheral answers, the lane waits for SYNC until the host stops it.
+;
+; Pins: LAD[3:0] = 0-3 (uio[3:0], with pull-ups), LCLK = 8, LFRAME# = 9, LRESET# = 10 (uo_out[2:0]).
+;
+; An LCLK period is 4 clock cycles, and so is every step of the bus below. Both devices take what is on LAD
+; when LCLK rises; the lane changes LAD one cycle later, as LCLK falls. Only LFRAME# changes as LCLK rises.
+; At the edge where it goes high again, a peripheral sees the level before the edge, low for the last time,
+; and sigrok's decoder the level after it. For both, that is the edge at which START counts.
+
+.program lpc_clock
+    set pins, 1                         ; high for one cycle only: sigrok's decoder counts a clock too many
+    set pins, 0         [2]             ; if another wire changes while LCLK is high
+
+.program lpc_host
+.pio_version 1                          ; for `mov pindirs`
+.side_set 1 opt                         ; LFRAME#
+.out 4 left auto 32                     ; LAD
+.in 4 right auto 12                     ; LAD: SYNC and two halves of DATA make a word for the host
+.mov_status txfifo < 1
+.define LCLK 8
+
+.wrap_target
+    pull block                          ; the next message; what is left of the last one goes
+    mov isr, osr
+    out y, 2                            ; CYCTYPE: 0 I/O, 1 memory
+    out x, 2                            ; DIR and a zero: 0 read, 2 write
+    mov osr, isr                        ; the same four bits go on the wires later
+    jmp !y, start
+second:                                 ; memory: do not start before the second word is here
+    mov y, status                       ; not 0 while the FIFO is empty
+    jmp y--, second
+    set y, 4
+start:
+    wait 1 gpio LCLK                    ; seen 3 cycles after LCLK rose; the next line runs as it rises again
+    mov pins, null      side 0          ; LFRAME# low
+    mov pindirs, ~null         [2]      ; START: 0000
+    nop                 side 1          ; LFRAME# high
+    out pins, 4                [3]      ; CYCTYPE+DIR
+address:                                ; highest digit first: 1 (I/O) or 5 (memory) here, then 3 more
+    out pins, 4         [2]
+    jmp y--, address
+    out pins, 4         [3]
+    out pins, 4         [3]
+    out pins, 4
+    out y, 4                            ; the high half of a write's DATA; in a read, padding
+    jmp !x, turn        [1]
+    out pins, 4         [3]             ; a write's DATA: low half first
+    mov pins, y         [3]
+turn:
+    mov pins, ~null     [3]             ; TAR: 1111 for one clock,
+    mov pindirs, null                   ; then let go: the pull-ups hold 1111
+    wait 0 pin, 2                       ; SYNC: LAD[2] is 1 in both wait codes, 0 in "ready" and "error"
+    in pins, 4          [3]             ; the code
+    in pins, 4          [3]             ; a read's DATA, low half first; after a write, the
+    in pins, 4          [7]             ; peripheral's TAR. The delay lasts until the bus is free
+.wrap
+
+; Not loaded: when LCLK runs, the host forces these two on lane 1, and then starts it.
+.program lpc_reset
+.side_set 1 opt
+    set pins, 0         side 1          ; LFRAME# high while LRESET# is low
+    set pins, 1                         ; LRESET# high

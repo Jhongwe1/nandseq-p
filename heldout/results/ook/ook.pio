@@ -1,0 +1,61 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; Oregon Scientific RF protocol, version 3.0, as the PCR800 rain gauge sends it: on-off keying (pin high =
+; RF on) with Manchester coding at 1024 bits a second. The specification is "Oregon Scientific RF Protocol
+; Description (Versions 1.0, 2.1, 3.0)", June 2011; page numbers below are its pages.
+;
+; One message on the wire:
+;     24 ones | sync 0101 | 22 nibbles from the host, each least significant bit first | RF off, 16 bits long
+; The host pushes the 22 nibbles as 11 bytes, first nibble in the low half, and nothing else. Everything
+; else is made here: preamble, sync, line code, pulse widths, the length of a message and the gap.
+;
+; Line code (page 1): a 1 is RF on, then off; a 0 is RF off, then on; the change is in the middle of the bit.
+; Pulse widths (pages 2 and 5): version 3.0 cuts about 138 us off the end of every RF pulse. A bit is 14 ticks
+; here (one tick 69.75 us), so the cut is 2 ticks, and all four widths are the specification's, in us:
+;     RF on  short  5 ticks  349    long 12 ticks  837
+;     RF off short  9 ticks  628    long 16 ticks 1116
+; A cut pulse end needs to know the next bit before this one is over. Starting every pulse 2 ticks late gives
+; the same wire, 2 ticks later, and needs no look-ahead. So in the 14 ticks of a bit, counted from 0:
+;     a 0 switches off at tick 0 and on at tick 9;  a 1 switches on at tick 2 and off at tick 7.
+; When a 1 follows a 0, RF is on already at tick 2, and the two halves are one long pulse.
+;
+; One lane. SET pin 0 = the wire. OUT shifts right, autopull at 8 bits. IN shifts left. A tick is 1/14336 s:
+; clock divider 2790 at 40 MHz (1024.07 bits a second).
+
+.program ook
+.define public NIBBLES 22               ; what the host sends for one message: payload and post-amble
+
+    set x, NIBBLES                      ; once: ISR = bits from the host in one message
+    mov isr, x
+    in null, 2
+.wrap_target
+    mov y, isr
+    pull block                          ; RF stays off until the host has a message
+    set x, 23
+preamble:                               ; 24 ones: on 5, off 9
+    set pins, 1         [4]
+    set pins, 0         [7]
+    jmp x-- preamble
+    nop                 [6]             ; sync 0101. The 0: off for 7 more, 16 in all
+    set pins, 1         [11]            ; on for the rest of the 0 and the first half of the 1
+    set pins, 0         [15]            ; off again: 1 then 0
+    set pins, 1         [4]             ; the last sync bit is a 1, and goes on in the code for a 1
+send_1:
+    nop                 [1]             ; ticks 0-1: leave the wire as the last bit left it
+    set pins, 1         [4]             ; ticks 2-6
+    set pins, 0         [3]             ; ticks 7-10
+    jmp y-- bit                         ; tick 11
+    jmp gap
+bit:
+    out x, 1                            ; tick 12 of the bit before
+    jmp x-- send_1                      ; tick 13 of the bit before
+    set pins, 0         [8]             ; a 0: ticks 0-8
+    set pins, 1         [1]             ; ticks 9-10
+    jmp y-- bit                         ; tick 11
+    nop                 [1]             ; the last bit was a 0: its pulse lasts to tick 13
+gap:
+    set pins, 0
+    set x, 6
+silence:                                ; 7 x 32 ticks = 16 bits of RF off. A receiver takes 5 for the end
+    jmp x-- silence     [31]
+.wrap

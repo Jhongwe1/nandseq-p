@@ -1,0 +1,62 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Listens to the three wires of an SDA 2506-5 (see sda2506.pio) and hands the host one word for each operation:
+;   31:30   what it is: 0 read, 1 erase, 2 write, 3 erase and write
+;   29      the control bit CB: 0 for a read, 1 for the others
+;   28:22   the address
+;   21:14   the byte that was read or written; 0 for an erase
+;   13:0    0
+; One lane that only listens. With a tick of 0.625 us it follows the fastest clock that the datasheet allows,
+; which is high for 4 ticks and low for 8. It takes D
+;   in a control word   1 and 2 ticks after the clock fell; D holds for 4
+;   in a read           5 ticks after the clock fell; the bit comes within 4 and may go after 8, when CE# rises
+;   at a start pulse    5 and 6 ticks after the clock rose; D holds for 8
+; A slower bus can have a longer tick.
+; IN pin = D, alone (IN_COUNT = 1); JMP pin = CE#. Shift right both ways, no autopull, no autopush.
+
+.program listen
+.define CLOCK 20                    ; ui_in[4]
+.define CE 21                       ; ui_in[5]
+
+.wrap_target
+    set x, 15                       ; counts the bits of a control word: 7 after 8 bits, all ones after 16
+    jmp pulse
+bit:
+    wait 0 gpio CLOCK               ; CE# is high: a bit of the control word, lowest first
+    in pins, 1
+    mov y, pins                     ; the last one is CB
+    mov osr, isr                    ; the control word so far, with A0-A6 CB on top in the end
+    jmp x--, pulse                  ; to `pulse` either way
+pulse:
+    wait 1 gpio CLOCK
+    jmp pin, bit
+    mov isr, null                   ; CE# is low: the control word is complete
+    jmp !y, fall                    ; CB = 0: a read, and X is 7
+
+    mov isr, osr                    ; CB = 1, and this is the start pulse
+    in pins, 1                      ; D is 1 for an erase, 0 for a write
+    mov y, pins
+    mov x, !x
+    jmp x--, short                  ; 8 bits: an erase alone
+    in x, 1                         ; 16 bits: a write is in it (X was 0, so it is all ones now)
+    jmp !y, end                     ; this is the write
+    wait 1 gpio CE                  ; this is the erase before it: go on to the second time that CE# is low
+    wait 0 gpio CE
+    jmp end
+
+take:
+    wait 1 gpio CLOCK
+fall:
+    wait 0 gpio CLOCK       [4]     ; the EEPROM puts out the next bit
+    in pins, 1
+    jmp x--, take
+    out null, 24
+    in osr, 8                       ; A0-A6 CB go on top of the byte
+    in null, 1
+short:
+    in null, 1
+end:
+    wait 1 gpio CE                  ; CE# rises: the operation is over
+    push block
+.wrap

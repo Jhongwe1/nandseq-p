@@ -1,0 +1,57 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; RC-6 the other way round: rc6_rx hears the frames of ir_rc6.pio on an input pin, where 1 is a mark, and
+; hands the host the same bytes that went into rc6_tx: mode (3 bits), trailer (1) and four zeros, then the 2
+; or 4 bytes of the body.
+;
+; A bit has its value in the first half, and the light always changes in its middle. So the program reads the
+; pin in the middle of the first half, waits for the change, and starts to count again there: a remote whose
+; clock is a little off is no problem, because the error never adds up over more than one bit.
+;
+; IN pin 0 and the JMP pin are the input. A tick is t/8 = 55.5 us: with the chip at 40 MHz the divider is 2220.
+
+.program rc6_rx
+.in 32 left auto 8
+
+.wrap_target
+idle:
+    wait 1 pin 0
+    set x, 17
+leader:                         ; a mark longer than 3t can only be the leader: is it still light after 4.5t?
+    jmp pin, light
+    jmp idle
+light:
+    jmp x--, leader
+    wait 0 pin 0                ; the space of the leader
+    wait 1 pin 0                ; the start bit
+    wait 0 pin 0        [9]     ; its middle; 1.5t later is the middle of the first half of the next bit
+    set x, 3                    ; mode and trailer
+header:
+    in pins, 1                  ; light is a 1
+    jmp pin, header_1
+    wait 1 pin 0                ; the middle of a 0
+    jmp header_next
+header_1:
+    wait 0 pin 0        [1]     ; the middle of a 1
+header_next:
+    jmp x--, header     [8]
+    mov osr, isr                ; Y = mode
+    out null, 1         [1]     ; the trailer lasts longer, so the first bit of the body is read 2.5t after its middle
+    out y, 3
+    in null, 4                  ; this fills the first byte, and it goes to the host
+    jmp !y, mode_0
+    set x, 31                   ; mode 6A: 32 bits follow
+    jmp body
+mode_0:
+    set x, 15           [1]     ; mode 0: 16 bits follow
+body:
+    in pins, 1
+    jmp pin, body_1
+    wait 1 pin 0
+    jmp body_next
+body_1:
+    wait 0 pin 0        [1]
+body_next:
+    jmp x--, body       [8]
+.wrap

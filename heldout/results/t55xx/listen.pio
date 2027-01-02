@@ -1,0 +1,50 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; T55xx downlink, the other direction: hear the reader's 125 kHz field and give the host the commands.
+;
+; One lane, which decides as the tag does, by the time that the field is on between two gaps. Up to 40 field
+; clocks (FC) is a 0, up to 67 is a 1, and when it is on for longer the command is over.
+; IN pin 0 is the field. One tick is half an FC: CLKDIV = clock / 250 kHz. The lane's WAIT timeout is on
+; (NSCTRL, docs/isa.md 9.2): with the field on, a WAIT for a 1 takes two ticks at most, so one that uses up
+; its 7 ticks says that the field is off.
+;
+; The host gets 32-bit words: a 1 as a mark, then up to 31 bits of the command. A word with fewer than 31 is
+; the command's last. Start the lane when the field is on: before that, the wire looks like a gap.
+
+.program t55xx_listen
+.in 1 left auto                 ; each bit comes in on the right; the 32nd sends the word to the FIFO
+
+idle:                           ; field on, no command
+    set x, 7
+    wait 1 pin 0
+    jmp x--, idle
+mark:                           ; field off: a start gap, or a word is full
+    set y, 1
+    in y, 1
+.wrap_target
+gap:
+    set x, 31
+    wait 1 pin 0
+    jmp !x, gap                 ; still off
+    set y, 19
+short:                          ; on: 20 turns of 2 FC
+    set x, 7
+    wait 1 pin 0
+    jmp !x, bit                 ; off again: a 0, and so is X
+    jmp y--, short
+    set y, 12
+long:                           ; 13 more turns
+    set x, 7
+    wait 1 pin 0
+    jmp !x, bit_1               ; off again: a 1
+    jmp y--, long
+    push block                  ; still on: the command is over
+    jmp idle
+bit_1:
+    set x, 1
+bit:
+    in x, 1
+    mov x, isr                  ; with the mark in it, this is 0 only when the word has just gone
+    jmp !x, mark
+.wrap

@@ -1,0 +1,72 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; A 7-segment display (common cathode: 1 = lit) that shows one hexadecimal character after the other, each with or
+; without its decimal point. The timing is that of a multiplexed display (MAX6950/MAX6951 datasheet, figure 4): a
+; character gets a time slot of 200 us. It is lit for 187.5 us of it, and then the display is dark for 12.5 us.
+;
+; The host pushes one byte for a character into lane 0: bits 3:0 the character, bit 4 the point. The rest is here,
+; in 30 instructions on two lanes:
+;   seven_segment   lane 0, clock divider 2: which segments make the character. All eight wires change at once.
+;   slot            lane 1: when it is lit. A slot is 32 ticks, so the clock divider is 6.25 us times the clock:
+;                   50 at 8 MHz, 250 at 40 MHz.
+;
+; Pins, both lanes: OUT 7-14 = dp, a, b, c, d, e, f, g (uio[7], uo_out[0..6]).
+; Lane 0 also:      side-set and IN 0-4 (uio[0..4]), outputs with nothing connected: scratch pins for the table.
+; Lane 0 shifts OUT to the right and IN to the left, without autopull and autopush.
+
+.program seven_segment
+.origin 0               ; `out pc` goes to addresses 0-15, so the table has to be there
+.side_set 5
+
+; The table. An instruction has five bits to spare, the side-set, and a character has seven segments. So row n puts
+; g f e d c of character n on the scratch pins, and jumps to the one of four more rows that puts b a there.
+    jmp ba11       side 0b01111     ; 0 = a b c d e f
+    jmp ba10       side 0b00001     ; 1 =   b c
+    jmp ba11       side 0b10110     ; 2 = a b   d e   g
+    jmp ba11       side 0b10011     ; 3 = a b c d     g
+    jmp ba10       side 0b11001     ; 4 =   b c     f g
+    jmp ba01       side 0b11011     ; 5 = a   c d   f g
+    jmp ba01       side 0b11111     ; 6 = a   c d e f g
+    jmp ba11       side 0b00001     ; 7 = a b c
+    jmp ba11       side 0b11111     ; 8 = a b c d e f g
+    jmp ba11       side 0b11011     ; 9 = a b c d   f g
+    jmp ba11       side 0b11101     ; A = a b c   e f g
+    jmp ba00       side 0b11111     ; b =     c d e f g
+    jmp ba01       side 0b01110     ; C = a     d e f
+    jmp ba10       side 0b10111     ; d =   b c d e   g
+    jmp ba01       side 0b11110     ; E = a     d e f g
+    jmp ba01       side 0b11100     ; F = a       e f g
+ba00:
+    jmp show       side 0b00
+ba01:
+    jmp show       side 0b01
+ba10:
+    jmp show       side 0b10
+ba11:
+    nop            side 0b11
+
+; A lane sees a pin as it was 2 clock cycles ago. At clock divider 2, `in pins` therefore reads what the instruction
+; before the last one put on the scratch pins: first g f e d c, and then b a.
+show:
+    in pins, 5     side 0           ; g f e d c
+    in pins, 2     side 0           ; b a
+    in osr, 1      side 0           ; the point
+    wait 1 irq 0   side 0           ; until the next time slot begins
+    mov pins, isr  side 0           ; all eight wires change on one clock edge
+public fetch:                       ; lane 0 starts here
+    pull block     side 0           ; the next character. While there is none, the slots stay dark
+    irq clear 0    side 0           ; only a slot that begins from now on is a whole one
+    out pc, 4      side 0           ; to the character's row; the point is now the lowest bit of the OSR
+
+.program slot
+.wrap_target
+    irq set 0      [29]             ; 30 ticks: a slot begins, and lane 0 lights the next character
+    mov pins, null [1]              ; 2 ticks: dark
+.wrap
+
+; Not loaded: the host has lane 0 run these two once, as forced instructions, before it starts the lanes.
+.program outputs
+.pio_version 1                      ; for `mov pindirs`
+.side_set 5
+    set pindirs, 31    side 0       ; the scratch pins
+    mov pindirs, ~null side 0       ; dp. The pins of a-g are always outputs

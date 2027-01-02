@@ -1,0 +1,1 @@
+{"decoder": "ook", "wires": {"data": 8}, "clock_hz": 114688, "options": {"decodeas": "Manchester", "preamble": "1111"}}

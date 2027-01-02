@@ -1,0 +1,61 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; LPC listener: hears memory and I/O cycles, read and write, with wait states, and hands the host their fields.
+; One lane, 32 instructions. It drives no pin. DMA, bus master and firmware cycles are not for it.
+;
+; Pins: LAD[3:0] = 0-3, LFRAME# = 4, LCLK = 5. JMP_PIN is LAD[2].
+;
+; The host gets words of 16 bits, two for an I/O cycle and three for a memory cycle, with the fields in this order:
+;   a read:   CYCTYPE+DIR (4 bits)   ADDR (16 or 32)   SYNC (4)   DATA (8)
+;   a write:  CYCTYPE+DIR (4 bits)   ADDR (16 or 32)   DATA (8)   SYNC (4)
+; SYNC is the last one: 0 ready, A error. The wait states before it are left out.
+;
+; The lane looks at the wires after LCLK has fallen: what the devices changed for the next rising edge is there
+; by then. An LCLK period has to last 8 clock cycles or more.
+
+.program lpc_listen
+.pio_version 1                          ; for `.in 5`: the lane reads five pins, the others as 0
+.in 5 left auto 16                      ; LAD and LFRAME#
+.define LCLK 5
+
+.wrap_target
+idle:
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    mov y, pins
+    jmp y--, idle                       ; 0 if LFRAME# is low and START is 0000
+type:
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    mov x, pins
+    jmp !x, type                        ; the host may hold START for more than one clock
+    mov osr, x
+    in x, 4                             ; CYCTYPE+DIR
+    out x, 2                            ; DIR and a zero: 0 read, 2 write
+four:
+    set y, 3
+digit:                                  ; four digits of ADDR, the highest first
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    in pins, 4
+    jmp y--, digit
+    out y, 1                            ; CYCTYPE: memory has four more. The second time this is 0
+    jmp y--, four
+    jmp !x, turn                        ; in a read, DATA comes after SYNC
+data:
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    mov y, pins                         ; the low half comes first
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    in pins, 4
+    in y, 4
+    jmp !x, idle                        ; the end of a read
+turn:
+    wait 1 gpio LCLK
+    wait 0 gpio LCLK
+    jmp pin, turn                       ; LAD[2] is 1 in TAR (1111) and in both wait codes
+    in pins, 4                          ; SYNC: ready or error
+    jmp !x, data
+.wrap                                   ; the end of a write

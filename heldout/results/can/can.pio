@@ -1,0 +1,66 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; CAN 2.0 transmitter: data and remote frames in the standard and the extended format, on one lane.
+;
+; The bus is one wire with a pull-up. 0 (dominant) pulls it low, 1 (recessive) lets go of it, so a receiver
+; can answer on the same wire. The pin's level stays 0 and its direction carries the bits; PAD_OEINV inverts
+; the output enable, so direction 1 lets go.
+;
+; The host pushes the fields of one frame, first wire bit first, as two big-endian numbers in whole bytes:
+;   2 bytes       identifier (11 bits), RTR or SRR, IDE                                    3 zeros in front
+;   3 + n bytes   standard format: r0, DLC, n data bytes, CRC                              4 zeros in front
+;   5 + n bytes   extended format: identifier (18 bits), RTR, r1, r0, DLC, n data bytes, CRC
+; The program makes the rest: start of frame, stuff bits, CRC delimiter, an open ACK slot, ACK delimiter, end
+; of frame, intermission. A frame ends when the FIFO is empty. Then the lane pushes one word: 0 if a receiver
+; acknowledged the frame, else 1. With that word the host may push the next frame, which starts right after
+; the three bits of intermission if its first byte comes within 11 bit times.
+;
+; One bit is 20 ticks on every path; the numbers in the comments are the tick within the bit. So the bit rate
+; is clk / (20 * CLKDIV): at 40 MHz, divider 2 gives 1 Mbit/s and 4 gives 500 kbit/s.
+;
+; X counts the bits up to IDE. Y is how many more equal bits may follow before a stuff bit is due.
+; The level of the last bit is not stored: the program reads it from the bus.
+;
+; Pins: OUT, SET, IN and JMP_PIN are all the bus wire (one of uio[7:0]). Shift left both ways; autopull at 8,
+; autopush at 1. Start at `idle`.
+
+.program can_tx
+.pio_version 1                      ; for `mov pindirs`
+
+message_bit:
+    jmp pin, after_1                ; 19  the level of the bit that is ending
+    out pindirs, 1      [11]        ;  0  next bit, after a 0
+    jmp pin, new_run                ; 12  sample point: 0, then 1
+same:
+    jmp ide                         ; 13
+after_1:
+    out pindirs, 1      [11]        ;  0  next bit, after a 1
+    jmp pin, same                   ; 12  sample point: 1, then 1
+new_run:
+    set y, 4                        ; 13  four more equal bits may follow this one
+ide:
+    jmp x--, two_ticks              ; 14  is this bit IDE?
+    jmp pin, one_tick               ; 15  yes, and it is 1: extended format, no padding
+    out null, 4                     ; 16  standard format: drop the padding
+run:
+    jmp y--, more                   ; 17  five equal bits? If not, no stuff bit
+.wrap_target
+opposite:                           ;     stuff bit, or start of frame: the opposite of the level on the bus
+    set y, 3            [1]         ; 18  it is the first bit of a new run
+    mov pindirs, ~pins  [17]        ;  0
+more:
+    jmp !osre, message_bit          ; 18  the FIFO is empty after the last bit of the CRC
+    set x, 5                        ; 19  now 13 bits of 1, without stuff bits
+    set pindirs, 1      [31]        ;  0  CRC delimiter: let go of the bus
+    in pins, 1          [31]        ; 12  of the ACK slot: 0 if a receiver pulls the bus low
+fixed_form:
+    jmp x--, fixed_form [31]        ;     ACK delimiter, end of frame, intermission
+public idle:
+    out null, 3                     ; 16  of the last bit. Wait for a frame, drop its padding
+    set x, 12                       ; 17  IDE is the 13th bit
+.wrap
+two_ticks:
+    nop                             ; 15
+one_tick:
+    jmp run                         ; 16

@@ -1,0 +1,484 @@
+opcode	Insn: STS a4, i4
+data-prog	Data: 0xabe6ccaa
+data-prog	Data: 0xc308ad12
+opcode	Insn: REPEAT i3
+data-prog	Data: 0x000001
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0x5d
+data-dev	Data: 0xe8
+opcode	Insn: LD ptr m2
+data-dev	Data: 0xab4e
+opcode	Insn: STCS ctrl, i1
+data-prog	Data: 0x00
+opcode	Insn: LDCS reset, m1
+data-dev	Data: 0x00
+opcode	Insn: LDS a3, m1
+data-prog	Data: 0x890ec5
+data-dev	Data: 0xff
+opcode	Insn: STS a1, i1
+data-prog	Data: 0x0e
+data-prog	Data: 0x55
+opcode	Insn: LD ptr m1
+data-dev	Data: 0x40
+opcode	Insn: ST ptr i4
+data-prog	Data: 0x0a4169c1
+opcode	Insn: STCS status, i1
+data-prog	Data: 0x00
+opcode	Insn: STS a1, i3
+data-prog	Data: 0xa1
+data-prog	Data: 0xb0c09f
+opcode	Insn: LDS a1, m3
+data-prog	Data: 0x9a
+data-dev	Data: 0x75447c
+opcode	Insn: LD *(ptr) m1
+data-dev	Data: 0xd7
+opcode	Insn: LDS a4, m1
+data-prog	Data: 0x4bd76dda
+data-dev	Data: 0x31
+opcode	Insn: LD ptr m2
+data-dev	Data: 0x62e9
+opcode	Insn: LDS a1, m4
+data-prog	Data: 0xba
+data-dev	Data: 0x5abedcec
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x3729
+opcode	Insn: LDS a2, m4
+data-prog	Data: 0x815b
+data-dev	Data: 0xc2d27498
+opcode	Insn: LDS a2, m2
+data-prog	Data: 0x02aa
+data-dev	Data: 0x3f6c
+opcode	Insn: STS a1, i4
+data-prog	Data: 0xe9
+data-prog	Data: 0x8293f530
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x99fc
+opcode	Insn: ST ptr i3
+data-prog	Data: 0x1e79e8
+opcode	Insn: STS a3, i1
+data-prog	Data: 0x501872
+data-prog	Data: 0x40
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0xc7
+opcode	Insn: STS a2, i2
+data-prog	Data: 0x6c32
+data-prog	Data: 0x3954
+opcode	Insn: REPEAT i1
+data-prog	Data: 0x0b
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x7475f9
+data-dev	Data: 0x1eec17
+data-dev	Data: 0xd258d8
+data-dev	Data: 0xbd443b
+data-dev	Data: 0xb209a2
+data-dev	Data: 0xe443dd
+data-dev	Data: 0x6913f9
+data-dev	Data: 0x5b6585
+data-dev	Data: 0xac345e
+data-dev	Data: 0x0eb9af
+data-dev	Data: 0xfcab59
+data-dev	Data: 0x78fef3
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x6673
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0xf3
+opcode	Insn: STS a2, i1
+data-prog	Data: 0xc33c
+data-prog	Data: 0x9c
+opcode	Insn: ST ptr i3
+data-prog	Data: 0x19f358
+opcode	Insn: ST ptr i1
+data-prog	Data: 0xd5
+opcode	Insn: STS a3, i1
+data-prog	Data: 0x6d273e
+data-prog	Data: 0x4c
+opcode	Insn: LD ptr m4
+data-dev	Data: 0xa84177af
+opcode	Insn: LDCS reset, m1
+data-dev	Data: 0x00
+opcode	Insn: REPEAT i2
+data-prog	Data: 0x0002
+opcode	Insn: LD *(ptr) m2
+data-dev	Data: 0x18e3
+data-dev	Data: 0x6926
+data-dev	Data: 0xafe3
+opcode	Insn: STS a3, i3
+data-prog	Data: 0xdb07b2
+data-prog	Data: 0x1e8b7c
+opcode	Insn: STS a3, i3
+data-prog	Data: 0x8997aa
+data-prog	Data: 0x93d802
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0xb889
+opcode	Insn: LD ptr m2
+data-dev	Data: 0xd507
+opcode	Insn: STCS ctrl, i1
+data-prog	Data: 0x03
+opcode	Insn: LDCS status, m1
+data-dev	Data: 0x02
+opcode	Insn: LD *(ptr) m1
+data-dev	Data: 0xd8
+opcode	Insn: REPEAT i3
+data-prog	Data: 0x000001
+opcode	Insn: ST ptr i3
+data-prog	Data: 0x66f937
+data-prog	Data: 0x83d3c2
+opcode	Insn: LDS a1, m4
+data-prog	Data: 0xd9
+data-dev	Data: 0x49a3c341
+opcode	Insn: STS a3, i1
+data-prog	Data: 0xa57379
+data-prog	Data: 0xc2
+opcode	Insn: LDS a4, m1
+data-prog	Data: 0xdfed07b5
+data-dev	Data: 0x78
+opcode	Insn: STS a4, i2
+data-prog	Data: 0x351e2741
+data-prog	Data: 0x67b0
+opcode	Insn: LD ptr m2
+data-dev	Data: 0x2f9e
+opcode	Insn: STS a3, i4
+data-prog	Data: 0x60a538
+data-prog	Data: 0x33c33d5a
+opcode	Insn: ST *(ptr++) i4
+data-prog	Data: 0xae3cc2fc
+opcode	Insn: LDS a3, m2
+data-prog	Data: 0x2cd32e
+data-dev	Data: 0xf199
+opcode	Insn: LDS a3, m4
+data-prog	Data: 0xc78356
+data-dev	Data: 0x3797c108
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x48ed9d
+opcode	Insn: ST ptr i1
+data-prog	Data: 0xfc
+opcode	Insn: STS a4, i3
+data-prog	Data: 0x31984307
+data-prog	Data: 0xdcac27
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0xf9
+opcode	Insn: ST *(ptr++) i3
+data-prog	Data: 0x0b7682
+opcode	Insn: LDS a2, m3
+data-prog	Data: 0x43e8
+data-dev	Data: 0xcae541
+opcode	Insn: ST *(ptr++) i4
+data-prog	Data: 0x22601fbf
+opcode	Insn: REPEAT i1
+data-prog	Data: 0x07
+opcode	Insn: ST *(ptr) i4
+data-prog	Data: 0xa8a3d808
+data-prog	Data: 0xf7577caf
+data-prog	Data: 0xe88083df
+data-prog	Data: 0xfa10f3bc
+data-prog	Data: 0x8cad5897
+data-prog	Data: 0x8f2c8e0c
+data-prog	Data: 0xb1615543
+data-prog	Data: 0x5c6134c6
+opcode	Insn: LDCS status, m1
+data-dev	Data: 0x00
+opcode	Insn: REPEAT i4
+data-prog	Data: 0x0000000e
+opcode	Insn: ST ptr i4
+data-prog	Data: 0x0c29f6a6
+data-prog	Data: 0xc1665ffe
+data-prog	Data: 0x0fa1f810
+data-prog	Data: 0x92d3be47
+data-prog	Data: 0xaeeae0a9
+data-prog	Data: 0x951a1562
+data-prog	Data: 0xaf9984b6
+data-prog	Data: 0xcfa4fda8
+data-prog	Data: 0x8ca314ed
+data-prog	Data: 0x06af3e13
+data-prog	Data: 0x0df51260
+data-prog	Data: 0x57d72b2d
+data-prog	Data: 0x48a603ac
+data-prog	Data: 0xc7c81e4a
+data-prog	Data: 0x272f43ba
+opcode	Insn: ST ptr i2
+data-prog	Data: 0x0279
+opcode	Insn: LDCS ctrl, m1
+data-dev	Data: 0x03
+opcode	Insn: LDS a1, m4
+data-prog	Data: 0x86
+data-dev	Data: 0x9a604fa3
+opcode	Insn: LDS a3, m4
+data-prog	Data: 0xd57a13
+data-dev	Data: 0xb2d996bc
+opcode	Insn: STS a2, i3
+data-prog	Data: 0x72f1
+data-prog	Data: 0x85aea8
+opcode	Insn: STS a1, i4
+data-prog	Data: 0xd7
+data-prog	Data: 0xdc6fdd6c
+opcode	Insn: LDS a4, m3
+data-prog	Data: 0xd9ae2bfa
+data-dev	Data: 0x688f8c
+opcode	Insn: STS a1, i3
+data-prog	Data: 0x44
+data-prog	Data: 0xb25585
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x449e62
+opcode	Insn: ST ptr i1
+data-prog	Data: 0xe5
+opcode	Insn: STS a2, i3
+data-prog	Data: 0xd607
+data-prog	Data: 0x799c70
+opcode	Insn: LDS a4, m1
+data-prog	Data: 0xc89239e1
+data-dev	Data: 0xfd
+opcode	Insn: LDS a2, m4
+data-prog	Data: 0xcf7c
+data-dev	Data: 0x9c176dc1
+opcode	Insn: STS a2, i4
+data-prog	Data: 0x2004
+data-prog	Data: 0x38a5892b
+opcode	Insn: STCS ctrl, i1
+data-prog	Data: 0x07
+opcode	Insn: LD ptr m2
+data-dev	Data: 0x5f0b
+opcode	Insn: ST ptr i2
+data-prog	Data: 0x107f
+opcode	Insn: ST *(ptr++) i4
+data-prog	Data: 0x3f3a23c3
+opcode	Insn: LD *(ptr++) m4
+data-dev	Data: 0xc9c10312
+opcode	Insn: LD *(ptr++) m3
+data-dev	Data: 0x04904c
+opcode	Insn: ST *(ptr) i3
+data-prog	Data: 0x86bb05
+opcode	Insn: STS a2, i1
+data-prog	Data: 0x4502
+data-prog	Data: 0xef
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x8476
+opcode	Insn: LD *(ptr) m1
+data-dev	Data: 0x21
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x91a387
+opcode	Insn: LDS a1, m1
+data-prog	Data: 0x1e
+data-dev	Data: 0xf5
+opcode	Insn: ST ptr i3
+data-prog	Data: 0x9ff418
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x4623ea
+opcode	Insn: REPEAT i2
+data-prog	Data: 0x0003
+opcode	Insn: LD *(ptr) m4
+data-dev	Data: 0x73555b7d
+data-dev	Data: 0xfb62dd64
+data-dev	Data: 0x65ec206b
+data-dev	Data: 0x6920ec42
+opcode	Insn: LDS a3, m4
+data-prog	Data: 0xffb4e2
+data-dev	Data: 0xee604d69
+opcode	Insn: STS a2, i4
+data-prog	Data: 0x16c6
+data-prog	Data: 0xd87b1ae9
+opcode	Insn: ST ptr i2
+data-prog	Data: 0xdfb9
+opcode	Insn: LD *(ptr) m2
+data-dev	Data: 0x855c
+opcode	Insn: ST *(ptr++) i2
+data-prog	Data: 0xea72
+opcode	Insn: LDS a2, m2
+data-prog	Data: 0x28f9
+data-dev	Data: 0x3861
+opcode	Insn: LDS a3, m3
+data-prog	Data: 0xfc1dee
+data-dev	Data: 0x2fff58
+opcode	Insn: LDS a3, m3
+data-prog	Data: 0x2966aa
+data-dev	Data: 0x16cebc
+opcode	Insn: LD ptr m1
+data-dev	Data: 0x58
+opcode	Insn: LD ptr m2
+data-dev	Data: 0x4b06
+opcode	Insn: REPEAT i3
+data-prog	Data: 0x00000d
+opcode	Insn: LD *(ptr++) m4
+data-dev	Data: 0xa5449260
+data-dev	Data: 0x34fdde18
+data-dev	Data: 0x178e042f
+data-dev	Data: 0x17bafafa
+data-dev	Data: 0xb0769091
+data-dev	Data: 0x94a2b741
+data-dev	Data: 0xe38dda3d
+data-dev	Data: 0x5e304472
+data-dev	Data: 0x0f93ff78
+data-dev	Data: 0x36f6a4c1
+data-dev	Data: 0x8cc2d168
+data-dev	Data: 0x31a2e471
+data-dev	Data: 0xe7388bbc
+data-dev	Data: 0x3104498f
+opcode	Insn: LDS a1, m2
+data-prog	Data: 0x00
+data-dev	Data: 0xc63b
+opcode	Insn: ST ptr i2
+data-prog	Data: 0x2680
+opcode	Insn: STS a1, i4
+data-prog	Data: 0xd5
+data-prog	Data: 0xbc012d0c
+opcode	Insn: LDS a4, m3
+data-prog	Data: 0x902b8c90
+data-dev	Data: 0x953262
+opcode	Insn: LD *(ptr) m2
+data-dev	Data: 0x84fd
+opcode	Insn: LDS a4, m2
+data-prog	Data: 0x484d81ae
+data-dev	Data: 0x8752
+opcode	Insn: STS a1, i4
+data-prog	Data: 0x6f
+data-prog	Data: 0x66afcfc3
+opcode	Insn: LDCS ctrl, m1
+data-dev	Data: 0x07
+opcode	Insn: STS a1, i2
+data-prog	Data: 0x98
+data-prog	Data: 0x99b3
+opcode	Insn: STS a1, i2
+data-prog	Data: 0x92
+data-prog	Data: 0x5ea1
+opcode	Insn: STS a2, i4
+data-prog	Data: 0x45b3
+data-prog	Data: 0x3c4db58f
+opcode	Insn: STS a2, i2
+data-prog	Data: 0xa06e
+data-prog	Data: 0xb783
+opcode	Insn: LD ptr m3
+data-dev	Data: 0x6d2551
+opcode	Insn: LD ptr m1
+data-dev	Data: 0x9d
+opcode	Insn: ST *(ptr++) i3
+data-prog	Data: 0x26916a
+opcode	Insn: LDS a2, m2
+data-prog	Data: 0x1de7
+data-dev	Data: 0xbdf5
+opcode	Insn: LDS a1, m3
+data-prog	Data: 0x08
+data-dev	Data: 0x991bfe
+opcode	Insn: LDS a2, m2
+data-prog	Data: 0x7097
+data-dev	Data: 0x5a9b
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0x41
+opcode	Insn: LDCS ctrl, m1
+data-dev	Data: 0x07
+opcode	Insn: LD ptr m4
+data-dev	Data: 0x350fff64
+opcode	Insn: LDS a3, m2
+data-prog	Data: 0x17db3e
+data-dev	Data: 0xb291
+opcode	Insn: LDS a2, m1
+data-prog	Data: 0x28a2
+data-dev	Data: 0xc6
+opcode	Insn: ST *(ptr) i3
+data-prog	Data: 0x88c66b
+opcode	Insn: LD ptr m1
+data-dev	Data: 0x29
+opcode	Insn: REPEAT i4
+data-prog	Data: 0x00000000
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x661c
+opcode	Insn: STS a1, i2
+data-prog	Data: 0x93
+data-prog	Data: 0x10bc
+opcode	Insn: STS a1, i1
+data-prog	Data: 0xec
+data-prog	Data: 0x52
+opcode	Insn: ST ptr i3
+data-prog	Data: 0x7a89a4
+opcode	Insn: STS a2, i4
+data-prog	Data: 0xa96e
+data-prog	Data: 0x1ffb4db3
+opcode	Insn: LD *(ptr++) m3
+data-dev	Data: 0x1e26b0
+opcode	Insn: STS a1, i1
+data-prog	Data: 0xa2
+data-prog	Data: 0x5e
+opcode	Insn: STS a3, i1
+data-prog	Data: 0xafefb5
+data-prog	Data: 0xf6
+opcode	Insn: STS a1, i2
+data-prog	Data: 0x47
+data-prog	Data: 0xc020
+opcode	Insn: LDS a4, m2
+data-prog	Data: 0xb622e5cd
+data-dev	Data: 0x8ca4
+opcode	Insn: LDS a1, m3
+data-prog	Data: 0x9b
+data-dev	Data: 0x7cdc12
+opcode	Insn: LDS a4, m2
+data-prog	Data: 0x6ab8f950
+data-dev	Data: 0x30cd
+opcode	Insn: LD ptr m1
+data-dev	Data: 0x24
+opcode	Insn: ST *(ptr++) i3
+data-prog	Data: 0xd76643
+opcode	Insn: ST *(ptr++) i3
+data-prog	Data: 0xca33c1
+opcode	Insn: ST *(ptr++) i1
+data-prog	Data: 0xe2
+opcode	Insn: STS a2, i2
+data-prog	Data: 0xe9ef
+data-prog	Data: 0x0471
+opcode	Insn: STS a1, i4
+data-prog	Data: 0x23
+data-prog	Data: 0x871fd103
+opcode	Insn: LDCS status, m1
+data-dev	Data: 0x02
+opcode	Insn: LDS a3, m4
+data-prog	Data: 0xcf4de8
+data-dev	Data: 0xe4bddfc1
+opcode	Insn: LDS a4, m2
+data-prog	Data: 0x759a276f
+data-dev	Data: 0x45e3
+opcode	Insn: ST *(ptr) i1
+data-prog	Data: 0x68
+opcode	Insn: LDS a2, m4
+data-prog	Data: 0xaf48
+data-dev	Data: 0x8bcc728f
+opcode	Insn: LDS a1, m3
+data-prog	Data: 0x67
+data-dev	Data: 0x57c680
+opcode	Insn: ST *(ptr) i2
+data-prog	Data: 0x96e4
+opcode	Insn: STS a1, i1
+data-prog	Data: 0x30
+data-prog	Data: 0x74
+opcode	Insn: STS a1, i3
+data-prog	Data: 0x1e
+data-prog	Data: 0xa887d7
+opcode	Insn: LD *(ptr) m2
+data-dev	Data: 0x436c
+opcode	Insn: REPEAT i1
+data-prog	Data: 0x08
+opcode	Insn: LD *(ptr) m4
+data-dev	Data: 0x584c764d
+data-dev	Data: 0xeb56fe7e
+data-dev	Data: 0x954b8841
+data-dev	Data: 0xdabb1b40
+data-dev	Data: 0x10534856
+data-dev	Data: 0xb0bd5f26
+data-dev	Data: 0xb094c72f
+data-dev	Data: 0xff017fda
+data-dev	Data: 0x1f881a82
+opcode	Insn: LDS a1, m3
+data-prog	Data: 0x13
+data-dev	Data: 0xa43d9c
+opcode	Insn: REPEAT i4
+data-prog	Data: 0x00000004
+opcode	Insn: ST *(ptr) i1
+data-prog	Data: 0x5d
+data-prog	Data: 0x06
+data-prog	Data: 0xec
+data-prog	Data: 0x04
+data-prog	Data: 0xed
+opcode	Insn: LD *(ptr) m4
+data-dev	Data: 0x9f52aae9
+opcode	Insn: LD ptr m2
+data-dev	Data: 0xf26e
+opcode	Insn: LD *(ptr++) m1
+data-dev	Data: 0xa4
+opcode	Insn: KEY i8
+data-prog	Data: 0x1289ab45cdd888ff

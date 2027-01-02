@@ -1,0 +1,53 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: hears a PT2262 on one wire and hands the host one FIFO word for each code frame, in
+; the format of rc_encode.pio: the states of the pins A0 to A11, two bits each, A0 in bits 31:30.
+;
+; One tick is half an a (rc_encode.pio has the waveform). IN pin 0 and the JMP pin are both the wire.
+; A pulse is high for 4 a or for 12 a, so the program looks at the wire 8 a after the pulse began. Every
+; pulse is timed from its own start, so the sender's clock may be off by a good deal.
+;
+; A word goes to the host when it has come four times in a row. Y is the last word, and the OSR counts how
+; often it came: 8 bits each time, so it is empty at the fourth.
+
+.program pt2262_rx
+.in 1 left 32
+
+.wrap_target
+ad_bit:
+    wait 1 pin 0      [14]   ; a pulse begins: 7.5 a until the next line
+    jmp pin long             ; long: a "1"
+    set x, 15                ; short: a "0" or an "f" if a second pulse comes, else the sync bit
+low:
+    jmp pin second
+    jmp x-- low              ; 16 times 2 ticks: 16 a
+    in null, 8               ; the sync bit: the word is complete. A0 moves up to bits 31:30
+    mov x, isr
+    jmp x!=y new
+count:
+    out null, 8              ; the same word once more
+    jmp !osre forget         ; not four times yet
+    push iffull              ; a code frame; iffull: only if all 32 bits are there
+public start:
+    mov osr, null            ; count from 0
+forget:
+    mov isr, null
+    jmp ad_bit
+new:
+    mov y, x
+    mov osr, null
+    jmp count
+second:
+    nop               [12]   ; 7 a after the second pulse began
+    in pins, 1               ; long: "f", which is 2. Short: "0", which is 0
+    in null, 1
+    jmp end
+long:
+    wait 0 pin 0
+    wait 1 pin 0      [14]   ; its second pulse, which is long too
+    set x, 1
+    in x, 2
+end:
+    wait 0 pin 0             ; the pulse is over
+.wrap

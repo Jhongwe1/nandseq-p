@@ -1,0 +1,1 @@
+{"decoder": "seven_segment", "wires": {"dp": 7, "a": 8, "b": 9, "c": 10, "d": 11, "e": 12, "f": 13, "g": 14}, "options": {"polarity": "common-cathode"}, "clock_hz": 8000000}

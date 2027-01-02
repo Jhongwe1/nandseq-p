@@ -1,0 +1,56 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; SD card, SD mode, command line. The chip is the host: it makes the clock, frames each command, lets go
+; of the wire, and keeps clocking until the card has surely answered.
+;
+; For each command the program takes 6 bytes from the TX FIFO, most significant bit first:
+;
+;   000   index, 6 bits   argument, 32 bits   CRC7, 7 bits
+;
+; It drops the three zeros and sends 48 bits: start bit 0, transmission bit 1 (from the host), the three
+; fields, end bit 1.
+;
+; CLK is the side-set pin. CMD is the OUT, SET and JMP pin; it needs the pull-up that the SD bus has anyway.
+; A clock takes 4 ticks: CMD changes when CLK falls, and the card samples it 2 ticks later, when CLK rises.
+
+.program sdcard_sd
+.side_set 1
+.in 32 right
+.out 1 left auto 8
+.set 1
+
+    mov isr, ~null      side 0          ; Y = 255: 32 ones, moved right by 24
+    in null, 24         side 0
+    mov y, isr          side 0
+
+.wrap_target
+    set pindirs, 0      side 0          ; let go of CMD: the card answers on the same wire
+
+; Clock until CMD was 1 for 256 clocks in a row. 143 are enough whatever the card answers, so the host need
+; not say what comes: up to 64 clocks pass before an answer starts, the longest one (136 bits) can hold 134
+; ones in a row, and 8 clocks have to follow it. At power-up the card wants 74 clocks: this gives them too.
+again:
+    mov x, y            side 0
+quiet:
+    jmp pin high        side 1 [1]
+    jmp again           side 0          ; a 0: the card is answering
+high:
+    jmp x-- quiet       side 0 [1]
+
+    out null, 3         side 0          ; with no command from the host, the clock stops here
+    set pins, 0         side 0
+    set pindirs, 1      side 0 [1]      ; start bit
+    set x, 14           side 1 [1]
+    set pins, 1         side 0 [1]      ; transmission bit
+    nop                 side 1 [1]
+send:                                   ; 15 times 3 bits: index, argument, CRC7
+    out pins, 1         side 0 [1]
+    nop                 side 1 [1]
+    out pins, 1         side 0 [1]
+    nop                 side 1 [1]
+    out pins, 1         side 0 [1]
+    jmp x-- send        side 1 [1]
+    set pins, 1         side 0 [1]      ; end bit
+    nop                 side 1 [1]
+.wrap

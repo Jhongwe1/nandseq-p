@@ -1,0 +1,128 @@
+decoded-digit	 
+decoded-digit	4.
+decoded-digit	 
+decoded-digit	E
+decoded-digit	 
+decoded-digit	3.
+decoded-digit	 
+decoded-digit	C.
+decoded-digit	 
+decoded-digit	6
+decoded-digit	 
+decoded-digit	7
+decoded-digit	 
+decoded-digit	B
+decoded-digit	 
+decoded-digit	F.
+decoded-digit	 
+decoded-digit	B.
+decoded-digit	 
+decoded-digit	6.
+decoded-digit	 
+decoded-digit	2
+decoded-digit	 
+decoded-digit	F
+decoded-digit	 
+decoded-digit	D.
+decoded-digit	 
+decoded-digit	9
+decoded-digit	 
+decoded-digit	4.
+decoded-digit	 
+decoded-digit	8
+decoded-digit	 
+decoded-digit	8.
+decoded-digit	 
+decoded-digit	E
+decoded-digit	 
+decoded-digit	C
+decoded-digit	 
+decoded-digit	E
+decoded-digit	 
+decoded-digit	5
+decoded-digit	 
+decoded-digit	B
+decoded-digit	 
+decoded-digit	F.
+decoded-digit	 
+decoded-digit	1.
+decoded-digit	 
+decoded-digit	8
+decoded-digit	 
+decoded-digit	3
+decoded-digit	 
+decoded-digit	C.
+decoded-digit	 
+decoded-digit	6.
+decoded-digit	 
+decoded-digit	C.
+decoded-digit	 
+decoded-digit	6.
+decoded-digit	 
+decoded-digit	D
+decoded-digit	 
+decoded-digit	C
+decoded-digit	 
+decoded-digit	D
+decoded-digit	 
+decoded-digit	F
+decoded-digit	 
+decoded-digit	0
+decoded-digit	 
+decoded-digit	0
+decoded-digit	 
+decoded-digit	9.
+decoded-digit	 
+decoded-digit	0
+decoded-digit	 
+decoded-digit	9.
+decoded-digit	 
+decoded-digit	4
+decoded-digit	 
+decoded-digit	9
+decoded-digit	 
+decoded-digit	D.
+decoded-digit	 
+decoded-digit	4
+decoded-digit	 
+decoded-digit	5.
+decoded-digit	 
+decoded-digit	6
+decoded-digit	 
+decoded-digit	E.
+decoded-digit	 
+decoded-digit	2
+decoded-digit	 
+decoded-digit	5
+decoded-digit	 
+decoded-digit	D
+decoded-digit	 
+decoded-digit	3.
+decoded-digit	 
+decoded-digit	0.
+decoded-digit	 
+decoded-digit	3
+decoded-digit	 
+decoded-digit	7.
+decoded-digit	 
+decoded-digit	1.
+decoded-digit	 
+decoded-digit	B
+decoded-digit	 
+decoded-digit	E
+decoded-digit	 
+decoded-digit	C
+decoded-digit	 
+decoded-digit	B
+decoded-digit	 
+decoded-digit	C.
+decoded-digit	 
+decoded-digit	1
+decoded-digit	 
+decoded-digit	F
+decoded-digit	 
+decoded-digit	F.
+decoded-digit	 
+decoded-digit	D
+decoded-digit	 
+decoded-digit	1

@@ -1,0 +1,48 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction of dcf77.pio: hears DCF77's DATA line and hands the host the 57 bits of each telegram,
+; without M and S. One lane, PIO version 0, 20 instructions.
+;
+; A telegram comes as three words of 19 bits, the first bit lowest, in the upper end of the word: shift them
+; right by 13. Flag 0 is set in every gap. Three words between two gaps are a telegram; fewer mean that a
+; pulse was lost. The host checks the three parity bits.
+;
+; Pins: IN pin 0 and JMP pin = DATA, high during a pulse. Ticks: 640 a second, as in dcf77.pio.
+; The program looks at a pulse 0.15 s after it has begun: still high means 0.2 s, a 1. The next pulse may
+; come 0.9 to 1.1 s after this one; if it does not come, this is second 59.
+
+.program dcf77_listen
+.in 32 right auto 19
+.clock_div 62500
+
+hunt:                               ; start: wait for a gap, DATA low for 32 x 23 ticks = 1.15 s
+    set x, 31
+quiet:
+    jmp pin, hunt
+    jmp x--, quiet          [21]
+
+.wrap_target                        ; second 59
+    mov isr, null                   ; drop what a lost pulse has left behind
+    irq set 0
+    wait 1 pin 0                    ; second 0, M: not handed over
+    set y, 19               [31]
+    nop                     [31]
+    jmp rest                [28]
+pulse:
+    nop                     [31]
+    nop                     [31]
+    nop                     [26]
+    jmp y--, bit
+    jmp rest                        ; Y = 0 after 19 bits: this is S, not handed over
+bit:
+    in pins, 1                      ; 0.15 s after the pulse began
+rest:
+    set x, 14
+sleep:
+    jmp x--, sleep          [31]
+    set x, 31                       ; 0.9 s: look for the next pulse, every 4 ticks
+look:
+    jmp pin, pulse
+    jmp x--, look           [2]
+.wrap                               ; 1.1 s: there is none

@@ -1,0 +1,1 @@
+{"decoder": "dmx512", "wires": {"dmx": 8}, "options": {}, "clock_hz": 4000000}

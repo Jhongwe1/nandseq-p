@@ -1,0 +1,51 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Maple bus, the other direction: hears one frame after another on two input pins, on one lane. The host gets the
+; words that it would give maple_bus.pio to send the same frame:
+;   1 word   size, source AP, destination AP, command
+;   n words  the data, n = size
+;   1 byte   the checksum, in the low 8 bits of its FIFO word. The host compares it with the exclusive OR of the rest
+; Divider 1. Like maple_bus.pio it finds the end of the frame from the size.
+;
+; Pins: SDCKB is the first IN pin, SDCKA the next one.
+;
+; Start it while the bus is idle. It takes every start pattern for a normal one: the bus has others, with more than 4
+; pulses, for a frame with a CRC, for the light gun and for a reset.
+
+.program maple_listen
+.in 32 left auto 32
+.out 32 right
+
+.wrap_target
+    wait 1 pin 1
+    wait 0 pin 1                ; A falls: a start pattern, or the end pattern of the frame before. That one has only
+    set x, 3                    ;   one more edge of B, a rise, so the count below is right in both cases
+start:                          ; B falls 4 times
+    wait 1 pin 0
+    wait 0 pin 0
+    jmp x--, start
+    mov y, ~null                ; Y = -1: the size is not known yet
+    set x, 3                    ; it takes the first 4 pairs of bits
+
+pair:
+    wait 1 pin 1
+    wait 0 pin 1                ; A falls: read B, which is bit 7, 5, 3 or 1
+    in pins, 1
+    wait 1 pin 0
+    wait 0 pin 0                ; B falls: read A, which is bit 6, 4, 2 or 0
+    mov osr, pins
+    out null, 1
+    in osr, 1                   ; bit 32 of a word pushes it
+    jmp x--, pair               ; leaves X = -1, all ones
+    jmp x!=y, done              ; the second time, Y is the size: the frame is over
+
+    mov y, isr                  ; the first time, the ISR is the size. 32 * (size + 1) bits are left, so
+    in x, 4                     ;   X = 16 * size + 15: the size, and four ones behind it
+    mov x, isr
+    mov isr, null               ; the ISR as it was before: the size, 8 bits
+    in y, 8
+    jmp pair
+done:
+    push block                  ; the checksum
+.wrap

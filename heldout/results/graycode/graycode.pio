@@ -1,0 +1,59 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; A rotary encoder: 8 lines that show the position of a shaft, 0 to 255, in Gray code.
+; The host sends one bit for each step of the shaft: 1 is forward, 0 is backward. Two lanes do the rest:
+;
+;   shaft  takes the bits and sets the pace, one step every 64 ticks. Without a bit the shaft stands still
+;   disc   keeps the position and shows its Gray code on the lines
+;
+; In Gray code, line n is 1 where bit n of the position differs from bit n + 1 (line 7: where bit 7 is 1).
+; So from one position to the next, and from 255 to 0, exactly one line changes.
+;
+; Pins: lines d0-d7 are OUT pins 0-7 of `disc`. On a spare pin, `shaft` tells `disc` the direction (OUT pin
+; of one, JMP pin of the other); it is not part of the protocol. IRQ flag 0 says: one step.
+
+.program shaft
+.out 1 left auto 32
+.wrap_target
+    out pins, 1         [31] ; the direction of the next step. If the host has sent none, wait here
+    irq set 0           [31] ; the step
+.wrap
+
+
+.program disc
+.pio_version 1               ; for `mov pindirs`, which RP2040 does not have
+.origin 0                    ; `out pc, 1` jumps to address 0 or 1
+.define LINES 8
+.out LINES left
+.in 32 left
+
+; X is the position. To encode it, its bits leave the OSR from the top, and each one picks the address where
+; the lane goes on. After every 1, the bits still in the OSR are inverted; so each bit that leaves has already
+; been compared with the one above it, and is the level of its line. The lines gather in the ISR.
+; Every step takes the same time: the lines change 41 ticks after `wait` has seen the flag.
+
+    in null, 1          [1]  ; address 0, equal bits: this line is 0. On to .wrap_target
+.wrap
+    mov osr, ~osr            ; address 1, different bits: invert the rest,
+    in osr, 1                ; and this line is 1 (the 0 that `out` shifted in has become a 1)
+.wrap_target
+    jmp y-- line
+    mov pins, isr            ; all 8 lines on one clock edge
+public entry:
+    mov pindirs, ~null       ; the lines are outputs. Needed once; here it does no harm
+    wait 1 irq 0             ; the next step
+    jmp pin forward
+    jmp x-- encode      [3]  ; backward: position - 1. From 0 it does not jump, but gets there too
+encode:
+    mov osr, x
+    out null, (32 - LINES)   ; the position is a 32-bit number, and only its low 8 bits are on the disc
+    set y, (LINES - 1)
+line:
+    out pc, 1
+forward:
+    mov x, ~x                ; position + 1 is ~(~position - 1)
+    jmp x-- minus_one
+minus_one:
+    mov x, ~x
+    jmp encode

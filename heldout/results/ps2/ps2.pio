@@ -1,0 +1,61 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; PS/2, the device's side: how a keyboard or a mouse sends bytes to the PC. One lane, one tick = 5 us.
+;
+; The host writes one byte per frame (TXF_PUSH8). Everything else is made here: the start bit (0), the
+; byte with its lowest bit first, the odd parity bit, the stop bit (1), the clock, and the gap.
+;
+; Both lines are open drain. The pins' levels stay 0, as after reset, and only their directions change:
+; 1 pulls a line low, 0 lets it go, and the pull-up makes it high.
+;
+; The PC may stop us at any time: it holds CLK low. So CLK is checked before each pulse, and a frame that
+; was cut off is sent again from its start. With CLK high and DATA low the PC asks to send something
+; itself: this program does not receive, but it waits until the PC has given up.
+;
+; Pins: CLK = side-set pin = JMP pin = first IN pin. DATA = CLK + 1 = OUT pin = SET pin.
+; Shift right both ways, thresholds 32, no autopull, no autopush.
+;
+; Times, against figure 6 of IBM's "Keyboard and Auxiliary Device Controller" (October 1990):
+;   T1  DATA changes, then CLK falls     20 us   (5 to 25)
+;   T2  CLK rises, then DATA changes     20 us   (5 to T4 - 5)
+;   T3  CLK low                          40 us   (30 to 50)
+;   T4  CLK high                         40 us   (30 to 50)
+;   CLK high before a frame              more than 60 us   (T5: the PC may take up to 50 to stop us)
+
+.program ps2_device
+.pio_version 1                  ; for `wait jmppin` and for IN_COUNT
+.side_set 1 opt pindirs         ; CLK: side 1 pulls it low, side 0 lets it go
+.in 2 right                     ; `mov x, pins` reads CLK and DATA, and nothing else
+
+.wrap_target
+    pull block                  ; the byte; PUSH8 put a copy in each quarter of the word
+    out null, 24                ; take the top copy: the OSR will be empty after its 8 bits
+    in null, 1                  ; the frame grows in the ISR: first the start bit,
+    set y, 1                    ; (the parity bit, as long as there are no ones)
+data:
+    out x, 1                    ; then the byte,
+    jmp !x, store
+    mov y, ~y                   ; (each one turns the parity bit over)
+store:
+    in x, 1
+    jmp !osre, data
+    in y, 1                     ; then the parity bit. The stop bit is added below
+
+again:
+    set pindirs, 0              ; let DATA go, in case the PC cut us off
+    set y, 3
+    wait 1 jmppin         [7]   ; CLK is high: from here it takes 60 us to the test
+    mov osr, ~isr         [2]   ; the frame upside down: 1 = pull DATA low
+    out null, 22                ; its 10 bits are the top ones
+    mov x, pins
+    jmp x!=y, again             ; not both high: the PC has stopped us, or asks to send
+    set x, 10                   ; 11 bits. For the 11th the OSR is empty and gives 0: let go = stop bit 1
+bit:
+    out pindirs, 1        [2]   ; CLK is high: put the bit on DATA
+    jmp pin, pulse
+    jmp again                   ; we let CLK go, but it is low: the PC cuts us off
+pulse:
+    nop            side 1 [7]   ; CLK falls, and the PC reads DATA
+    jmp x--, bit   side 0 [3]   ; CLK rises
+.wrap

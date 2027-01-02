@@ -1,0 +1,34 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; TLC5620, the other direction: hears CLK, DATA and LOAD as the DAC does and hands each word to the host.
+;
+; The DAC shifts DATA in each time CLK falls, and takes the last 11 bits when LOAD falls. So does this program:
+; one RX entry for each word, with A1 in bit 10 and D0 in bit 0. It does not count the bits. If more than 11
+; came (the 8-bit serial words of the datasheet's Figures 3 and 4), the first ones are above bit 10; and if it
+; starts in the middle of a word, only that word is wrong. LDAC carries no data and is not heard.
+;
+; Pins: in 0 = DATA, and LOAD is the pin just before it, which is bit 31 of `pins`; jmp pin = CLK. Both shift
+; registers shift left. Start at `low`, with CLK low and LOAD high.
+;
+; One tick is one clock cycle, 25 ns. DATA is read one cycle after CLK is seen low; it stays valid for 50 ns. The
+; loop looks at CLK and LOAD every 4 cycles, and LOAD is low for 10 or more. CLK must stay low while LOAD is low,
+; as in all four figures.
+
+.program tlc5620_listen
+.pio_version 1                  ; for `wait jmppin`
+.in 32 left
+.out 0 left
+
+high:
+    wait 0 jmppin               ; CLK falls:
+    in pins, 1                  ; take DATA
+.wrap_target
+public low:                     ; CLK is low. Next it rises for one more bit, or LOAD falls and ends the word
+    jmp pin, high
+    mov osr, pins
+    out x, 1                    ; X = LOAD
+    jmp x--, low                ; still high
+    push block                  ; it fell: the word is complete
+    wait 1 pin 31               ; LOAD rises
+.wrap

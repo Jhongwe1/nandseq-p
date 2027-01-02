@@ -1,0 +1,3200 @@
+preamble	Preamble B
+aux	Aux 0x9d1721
+samples	Audio 0x84e8b9
+aux	Sample 0x9d1721
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x4fcc9
+samples	Audio 0x933f20
+aux	Sample 0x4fcc9
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x8cd320
+samples	Audio 0x4cb31
+aux	Sample 0x8cd320
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x31d725
+samples	Audio 0xa4eb8c
+aux	Sample 0x31d725
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x66f9b2
+samples	Audio 0x4d9f66
+aux	Sample 0x66f9b2
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7c4ea3
+samples	Audio 0xc5723e
+aux	Sample 0x7c4ea3
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x99c7db
+samples	Audio 0xdbe399
+aux	Sample 0x99c7db
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7ef939
+samples	Audio 0x9c9f7e
+aux	Sample 0x7ef939
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x2d5f51
+samples	Audio 0x8afab4
+aux	Sample 0x2d5f51
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x72e839
+samples	Audio 0x9c174e
+aux	Sample 0x72e839
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf9ffc4
+samples	Audio 0x23ff9f
+aux	Sample 0xf9ffc4
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xfdbb4d
+samples	Audio 0xb2ddbf
+aux	Sample 0xfdbb4d
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x1f1f90
+samples	Audio 0x9f8f8
+aux	Sample 0x1f1f90
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xcdc372
+samples	Audio 0x4ec3b3
+aux	Sample 0xcdc372
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x2f8d39
+samples	Audio 0x9cb1f4
+aux	Sample 0x2f8d39
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xcd6a3
+samples	Audio 0xc56b30
+aux	Sample 0xcd6a3
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x739c2a
+samples	Audio 0x5439ce
+aux	Sample 0x739c2a
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc4191a
+samples	Audio 0x589823
+aux	Sample 0xc4191a
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x981a67
+samples	Audio 0xe65819
+aux	Sample 0x981a67
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xcf94b5
+samples	Audio 0xad29f3
+aux	Sample 0xcf94b5
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x5247b5
+samples	Audio 0xade24a
+aux	Sample 0x5247b5
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xea65e
+samples	Audio 0x7a6570
+aux	Sample 0xea65e
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x4abb2d
+samples	Audio 0xb4dd52
+aux	Sample 0x4abb2d
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x475242
+samples	Audio 0x424ae2
+aux	Sample 0x475242
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xe03eef
+samples	Audio 0xf77c07
+aux	Sample 0xe03eef
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7ae184
+samples	Audio 0x21875e
+aux	Sample 0x7ae184
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xe7aebc
+samples	Audio 0x3d75e7
+aux	Sample 0xe7aebc
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xbd374c
+samples	Audio 0x32ecbd
+aux	Sample 0xbd374c
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x743b01
+samples	Audio 0x80dc2e
+aux	Sample 0x743b01
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x430eb3
+samples	Audio 0xcd70c2
+aux	Sample 0x430eb3
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x9822dd
+samples	Audio 0xbb4419
+aux	Sample 0x9822dd
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb504e2
+samples	Audio 0x4720ad
+aux	Sample 0xb504e2
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x9190ae
+samples	Audio 0x750989
+aux	Sample 0x9190ae
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x17c805
+samples	Audio 0xa013e8
+aux	Sample 0x17c805
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x468730
+samples	Audio 0xce162
+aux	Sample 0x468730
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xe7cd99
+samples	Audio 0x99b3e7
+aux	Sample 0xe7cd99
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xcbed04
+samples	Audio 0x20b7d3
+aux	Sample 0xcbed04
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x60d479
+samples	Audio 0x9e2b06
+aux	Sample 0x60d479
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x69ea8e
+samples	Audio 0x715796
+aux	Sample 0x69ea8e
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x2889f2
+samples	Audio 0x4f9114
+aux	Sample 0x2889f2
+validity	V
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x7bd94d
+samples	Audio 0xb29bde
+aux	Sample 0x7bd94d
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x10509c
+samples	Audio 0x390a08
+aux	Sample 0x10509c
+validity	V
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xc1505c
+samples	Audio 0x3a0a83
+aux	Sample 0xc1505c
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x49d431
+samples	Audio 0x8c2b92
+aux	Sample 0x49d431
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x890719
+samples	Audio 0x98e091
+aux	Sample 0x890719
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x8e31e5
+samples	Audio 0xa78c71
+aux	Sample 0x8e31e5
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x7d3642
+samples	Audio 0x426cbe
+aux	Sample 0x7d3642
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xde968d
+samples	Audio 0xb1697b
+aux	Sample 0xde968d
+validity	E
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x223d36
+samples	Audio 0x6cbc44
+aux	Sample 0x223d36
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x73ec38
+samples	Audio 0x1c37ce
+aux	Sample 0x73ec38
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x31f776
+samples	Audio 0x6eef8c
+aux	Sample 0x31f776
+validity	E
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x2b39f5
+samples	Audio 0xaf9cd4
+aux	Sample 0x2b39f5
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xb84f55
+samples	Audio 0xaaf21d
+aux	Sample 0xb84f55
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb9887c
+samples	Audio 0x3e119d
+aux	Sample 0xb9887c
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x39eb58
+samples	Audio 0x1ad79c
+aux	Sample 0x39eb58
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xcfc032
+samples	Audio 0x4c03f3
+aux	Sample 0xcfc032
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xe015ef
+samples	Audio 0xf7a807
+aux	Sample 0xe015ef
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa8adbc
+samples	Audio 0x3db515
+aux	Sample 0xa8adbc
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x797edc
+samples	Audio 0x3b7e9e
+aux	Sample 0x797edc
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xec978d
+samples	Audio 0xb1e937
+aux	Sample 0xec978d
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf8beff
+samples	Audio 0xff7d1f
+aux	Sample 0xf8beff
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x71549b
+samples	Audio 0xd92a8e
+aux	Sample 0x71549b
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x17145b
+samples	Audio 0xda28e8
+aux	Sample 0x17145b
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xf9b533
+samples	Audio 0xccad9f
+aux	Sample 0xf9b533
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xb01852
+samples	Audio 0x4a180d
+aux	Sample 0xb01852
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb618a3
+samples	Audio 0xc5186d
+aux	Sample 0xb618a3
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x738c1b
+samples	Audio 0xd831ce
+aux	Sample 0x738c1b
+validity	E
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x237692
+samples	Audio 0x496ec4
+aux	Sample 0x237692
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x4b0b3c
+samples	Audio 0x3cd0d2
+aux	Sample 0x4b0b3c
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xd6744e
+samples	Audio 0x722e6b
+aux	Sample 0xd6744e
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xd3d3e9
+samples	Audio 0x97cbcb
+aux	Sample 0xd3d3e9
+validity	E
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x119229
+samples	Audio 0x944988
+aux	Sample 0x119229
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x9907d2
+samples	Audio 0x4be099
+aux	Sample 0x9907d2
+validity	E
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x2bea2a
+samples	Audio 0x5457d4
+aux	Sample 0x2bea2a
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa1fe61
+samples	Audio 0x867f85
+aux	Sample 0xa1fe61
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x9b6e9d
+samples	Audio 0xb976d9
+aux	Sample 0x9b6e9d
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xf045bc
+samples	Audio 0x3da20f
+aux	Sample 0xf045bc
+validity	V
+subcode	S: 1
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa5b333
+samples	Audio 0xcccda5
+aux	Sample 0xa5b333
+validity	V
+subcode	S: 0
+chan_stat	C: 1
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x42e40d
+samples	Audio 0xb02742
+aux	Sample 0x42e40d
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x9a52f5
+samples	Audio 0xaf4a59
+aux	Sample 0x9a52f5
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x297b37
+samples	Audio 0xecde94
+aux	Sample 0x297b37
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xc5a6f7
+samples	Audio 0xef65a3
+aux	Sample 0xc5a6f7
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xc03a6c
+samples	Audio 0x365c03
+aux	Sample 0xc03a6c
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x6a431e
+samples	Audio 0x78c256
+aux	Sample 0x6a431e
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xaceb5f
+samples	Audio 0xfad735
+aux	Sample 0xaceb5f
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7250e3
+samples	Audio 0xc70a4e
+aux	Sample 0x7250e3
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa3fe8c
+samples	Audio 0x317fc5
+aux	Sample 0xa3fe8c
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb2bb92
+samples	Audio 0x49dd4d
+aux	Sample 0xb2bb92
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x9b1ab3
+samples	Audio 0xcd58d9
+aux	Sample 0x9b1ab3
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x4b0eff
+samples	Audio 0xff70d2
+aux	Sample 0x4b0eff
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa90c19
+samples	Audio 0x983095
+aux	Sample 0xa90c19
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x2c7fd4
+samples	Audio 0x2bfe34
+aux	Sample 0x2c7fd4
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x5c6c03
+samples	Audio 0xc0363a
+aux	Sample 0x5c6c03
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x40ce40
+samples	Audio 0x27302
+aux	Sample 0x40ce40
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf6c472
+samples	Audio 0x4e236f
+aux	Sample 0xf6c472
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xff3a3e
+samples	Audio 0x7c5cff
+aux	Sample 0xff3a3e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xcca6e9
+samples	Audio 0x976533
+aux	Sample 0xcca6e9
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x67f956
+samples	Audio 0x6a9fe6
+aux	Sample 0x67f956
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x233319
+samples	Audio 0x98ccc4
+aux	Sample 0x233319
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x2a08f6
+samples	Audio 0x6f1054
+aux	Sample 0x2a08f6
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x2e329f
+samples	Audio 0xf94c74
+aux	Sample 0x2e329f
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x4f1f98
+samples	Audio 0x19f8f2
+aux	Sample 0x4f1f98
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x8fd4a0
+samples	Audio 0x52bf1
+aux	Sample 0x8fd4a0
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7ea75a
+samples	Audio 0x5ae57e
+aux	Sample 0x7ea75a
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x9434aa
+samples	Audio 0x552c29
+aux	Sample 0x9434aa
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x7d37c6
+samples	Audio 0x63ecbe
+aux	Sample 0x7d37c6
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x3028ce
+samples	Audio 0x73140c
+aux	Sample 0x3028ce
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xfe9554
+samples	Audio 0x2aa97f
+aux	Sample 0xfe9554
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x96e4e4
+samples	Audio 0x272769
+aux	Sample 0x96e4e4
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x228d0f
+samples	Audio 0xf0b144
+aux	Sample 0x228d0f
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x468397
+samples	Audio 0xe9c162
+aux	Sample 0x468397
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x962504
+samples	Audio 0x20a469
+aux	Sample 0x962504
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xbc36f4
+samples	Audio 0x2f6c3d
+aux	Sample 0xbc36f4
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x760bc9
+samples	Audio 0x93d06e
+aux	Sample 0x760bc9
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xd32efe
+samples	Audio 0x7f74cb
+aux	Sample 0xd32efe
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x9955a2
+samples	Audio 0x45aa99
+aux	Sample 0x9955a2
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xb98729
+samples	Audio 0x94e19d
+aux	Sample 0xb98729
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x3f734c
+samples	Audio 0x32cefc
+aux	Sample 0x3f734c
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x39bfbe
+samples	Audio 0x7dfd9c
+aux	Sample 0x39bfbe
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc730a6
+samples	Audio 0x650ce3
+aux	Sample 0xc730a6
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x5e8b92
+samples	Audio 0x49d17a
+aux	Sample 0x5e8b92
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xfa9ba4
+samples	Audio 0x25d95f
+aux	Sample 0xfa9ba4
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x1492a1
+samples	Audio 0x854928
+aux	Sample 0x1492a1
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xfd4c1e
+samples	Audio 0x7832bf
+aux	Sample 0xfd4c1e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x5b74a6
+samples	Audio 0x652eda
+aux	Sample 0x5b74a6
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x6673bd
+samples	Audio 0xbdce66
+aux	Sample 0x6673bd
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x55bae5
+samples	Audio 0xa75daa
+aux	Sample 0x55bae5
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x6cffaa
+samples	Audio 0x55ff36
+aux	Sample 0x6cffaa
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x9b7741
+samples	Audio 0x82eed9
+aux	Sample 0x9b7741
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x3bd4f6
+samples	Audio 0x6f2bdc
+aux	Sample 0x3bd4f6
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x6d5c0f
+samples	Audio 0xf03ab6
+aux	Sample 0x6d5c0f
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa4bc8e
+samples	Audio 0x713d25
+aux	Sample 0xa4bc8e
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x2af27a
+samples	Audio 0x5e4f54
+aux	Sample 0x2af27a
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb32093
+samples	Audio 0xc904cd
+aux	Sample 0xb32093
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xfb9a0a
+samples	Audio 0x5059df
+aux	Sample 0xfb9a0a
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xd764a8
+samples	Audio 0x1526eb
+aux	Sample 0xd764a8
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x276779
+samples	Audio 0x9ee6e4
+aux	Sample 0x276779
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf04569
+samples	Audio 0x96a20f
+aux	Sample 0xf04569
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x85a673
+samples	Audio 0xce65a1
+aux	Sample 0x85a673
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x9e349a
+samples	Audio 0x592c79
+aux	Sample 0x9e349a
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xc1c4b7
+samples	Audio 0xed2383
+aux	Sample 0xc1c4b7
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x2f0412
+samples	Audio 0x4820f4
+aux	Sample 0x2f0412
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xdfcaea
+samples	Audio 0x5753fb
+aux	Sample 0xdfcaea
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xfe90af
+samples	Audio 0xf5097f
+aux	Sample 0xfe90af
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x4324da
+samples	Audio 0x5b24c2
+aux	Sample 0x4324da
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xd5c4f8
+samples	Audio 0x1f23ab
+aux	Sample 0xd5c4f8
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xd395df
+samples	Audio 0xfba9cb
+aux	Sample 0xd395df
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x79b3d1
+samples	Audio 0x8bcd9e
+aux	Sample 0x79b3d1
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa95f43
+samples	Audio 0xc2fa95
+aux	Sample 0xa95f43
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x2a92ca
+samples	Audio 0x534954
+aux	Sample 0x2a92ca
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xc28d53
+samples	Audio 0xcab143
+aux	Sample 0xc28d53
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xbc9899
+samples	Audio 0x99193d
+aux	Sample 0xbc9899
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x89dfd2
+samples	Audio 0x4bfb91
+aux	Sample 0x89dfd2
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x3c08a8
+samples	Audio 0x15103c
+aux	Sample 0x3c08a8
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xd90f72
+samples	Audio 0x4ef09b
+aux	Sample 0xd90f72
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xe7a1fb
+samples	Audio 0xdf85e7
+aux	Sample 0xe7a1fb
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xb94d44
+samples	Audio 0x22b29d
+aux	Sample 0xb94d44
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb63933
+samples	Audio 0xcc9c6d
+aux	Sample 0xb63933
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x6e4cf4
+samples	Audio 0x2f3276
+aux	Sample 0x6e4cf4
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xcfa46
+samples	Audio 0x625f30
+aux	Sample 0xcfa46
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x362556
+samples	Audio 0x6aa46c
+aux	Sample 0x362556
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x2d5551
+samples	Audio 0x8aaab4
+aux	Sample 0x2d5551
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xdf53cc
+samples	Audio 0x33cafb
+aux	Sample 0xdf53cc
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x3c9e82
+samples	Audio 0x41793c
+aux	Sample 0x3c9e82
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x851a4e
+samples	Audio 0x7258a1
+aux	Sample 0x851a4e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x3c7039
+samples	Audio 0x9c0e3c
+aux	Sample 0x3c7039
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xbc84d5
+samples	Audio 0xab213d
+aux	Sample 0xbc84d5
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc99756
+samples	Audio 0x6ae993
+aux	Sample 0xc99756
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x9d0c51
+samples	Audio 0x8a30b9
+aux	Sample 0x9d0c51
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb36f68
+samples	Audio 0x16f6cd
+aux	Sample 0xb36f68
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x27da41
+samples	Audio 0x825be4
+aux	Sample 0x27da41
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb7848e
+samples	Audio 0x7121ed
+aux	Sample 0xb7848e
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xce50fe
+samples	Audio 0x7f0a73
+aux	Sample 0xce50fe
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x5e5034
+samples	Audio 0x2c0a7a
+aux	Sample 0x5e5034
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xac2231
+samples	Audio 0x8c4435
+aux	Sample 0xac2231
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xac03a2
+samples	Audio 0x45c035
+aux	Sample 0xac03a2
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xd57ded
+samples	Audio 0xb7beab
+aux	Sample 0xd57ded
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x1dd157
+samples	Audio 0xea8bb8
+aux	Sample 0x1dd157
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xfd5e66
+samples	Audio 0x667abf
+aux	Sample 0xfd5e66
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa9906a
+samples	Audio 0x560995
+aux	Sample 0xa9906a
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xe25d1
+samples	Audio 0x8ba470
+aux	Sample 0xe25d1
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xe704a
+samples	Audio 0x520e70
+aux	Sample 0xe704a
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x5b58c1
+samples	Audio 0x831ada
+aux	Sample 0x5b58c1
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x18f8fe
+samples	Audio 0x7f1f18
+aux	Sample 0x18f8fe
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x30ebcf
+samples	Audio 0xf3d70c
+aux	Sample 0x30ebcf
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb7202f
+samples	Audio 0xf404ed
+aux	Sample 0xb7202f
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa4fff1
+samples	Audio 0x8fff25
+aux	Sample 0xa4fff1
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x7e1911
+samples	Audio 0x88987e
+aux	Sample 0x7e1911
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xfde9c
+samples	Audio 0x397bf0
+aux	Sample 0xfde9c
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x39b726
+samples	Audio 0x64ed9c
+aux	Sample 0x39b726
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x482ba7
+samples	Audio 0xe5d412
+aux	Sample 0x482ba7
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x459750
+samples	Audio 0xae9a2
+aux	Sample 0x459750
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xe467f2
+samples	Audio 0x4fe627
+aux	Sample 0xe467f2
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xdacb06
+samples	Audio 0x60d35b
+aux	Sample 0xdacb06
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xb334cd
+samples	Audio 0xb32ccd
+aux	Sample 0xb334cd
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x4253a8
+samples	Audio 0x15ca42
+aux	Sample 0x4253a8
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xffc999
+samples	Audio 0x9993ff
+aux	Sample 0xffc999
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xbdaf66
+samples	Audio 0x66f5bd
+aux	Sample 0xbdaf66
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xb40518
+samples	Audio 0x18a02d
+aux	Sample 0xb40518
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x351ac1
+samples	Audio 0x8358ac
+aux	Sample 0x351ac1
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x626189
+samples	Audio 0x918646
+aux	Sample 0x626189
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb0121b
+samples	Audio 0xd8480d
+aux	Sample 0xb0121b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xdb12ce
+samples	Audio 0x7348db
+aux	Sample 0xdb12ce
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xaff9f0
+samples	Audio 0xf9ff5
+aux	Sample 0xaff9f0
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa35b9a
+samples	Audio 0x59dac5
+aux	Sample 0xa35b9a
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x5d5c59
+samples	Audio 0x9a3aba
+aux	Sample 0x5d5c59
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xbb4a4f
+samples	Audio 0xf252dd
+aux	Sample 0xbb4a4f
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf5280c
+samples	Audio 0x3014af
+aux	Sample 0xf5280c
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x935ea9
+samples	Audio 0x957ac9
+aux	Sample 0x935ea9
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xe1dcca
+samples	Audio 0x533b87
+aux	Sample 0xe1dcca
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xb09d2b
+samples	Audio 0xd4b90d
+aux	Sample 0xb09d2b
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xf1e017
+samples	Audio 0xe8078f
+aux	Sample 0xf1e017
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x5bce59
+samples	Audio 0x9a73da
+aux	Sample 0x5bce59
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x525cf1
+samples	Audio 0x8f3a4a
+aux	Sample 0x525cf1
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x6df4c7
+samples	Audio 0xe32fb6
+aux	Sample 0x6df4c7
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xe78858
+samples	Audio 0x1a11e7
+aux	Sample 0xe78858
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf6d9b
+samples	Audio 0xd9b6f0
+aux	Sample 0xf6d9b
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xcab3d8
+samples	Audio 0x1bcd53
+aux	Sample 0xcab3d8
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x5e9562
+samples	Audio 0x46a97a
+aux	Sample 0x5e9562
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x74b279
+samples	Audio 0x9e4d2e
+aux	Sample 0x74b279
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x3c925d
+samples	Audio 0xba493c
+aux	Sample 0x3c925d
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x52df7b
+samples	Audio 0xdefb4a
+aux	Sample 0x52df7b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xd12276
+samples	Audio 0x6e448b
+aux	Sample 0xd12276
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xadf773
+samples	Audio 0xceefb5
+aux	Sample 0xadf773
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xd63d99
+samples	Audio 0x99bc6b
+aux	Sample 0xd63d99
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x230126
+samples	Audio 0x6480c4
+aux	Sample 0x230126
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x9a0583
+samples	Audio 0xc1a059
+aux	Sample 0x9a0583
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xae2c30
+samples	Audio 0xc3475
+aux	Sample 0xae2c30
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xcd565f
+samples	Audio 0xfa6ab3
+aux	Sample 0xcd565f
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x60436
+samples	Audio 0x6c2060
+aux	Sample 0x60436
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xf533a7
+samples	Audio 0xe5ccaf
+aux	Sample 0xf533a7
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xdb31ec
+samples	Audio 0x378cdb
+aux	Sample 0xdb31ec
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x2cdd7
+samples	Audio 0xebb340
+aux	Sample 0x2cdd7
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x70f753
+samples	Audio 0xcaef0e
+aux	Sample 0x70f753
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xcf87f9
+samples	Audio 0x9fe1f3
+aux	Sample 0xcf87f9
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xdebc77
+samples	Audio 0xee3d7b
+aux	Sample 0xdebc77
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x39069f
+samples	Audio 0xf9609c
+aux	Sample 0x39069f
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc6785e
+samples	Audio 0x7a1e63
+aux	Sample 0xc6785e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x3d1166
+samples	Audio 0x6688bc
+aux	Sample 0x3d1166
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x8300c8
+samples	Audio 0x1300c1
+aux	Sample 0x8300c8
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x1efd09
+samples	Audio 0x90bf78
+aux	Sample 0x1efd09
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x722745
+samples	Audio 0xa2e44e
+aux	Sample 0x722745
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x15927d
+samples	Audio 0xbe49a8
+aux	Sample 0x15927d
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xd4d30a
+samples	Audio 0x50cb2b
+aux	Sample 0xd4d30a
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x77cb85
+samples	Audio 0xa1d3ee
+aux	Sample 0x77cb85
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x8f807d
+samples	Audio 0xbe01f1
+aux	Sample 0x8f807d
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xec0d67
+samples	Audio 0xe6b037
+aux	Sample 0xec0d67
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb24ea4
+samples	Audio 0x25724d
+aux	Sample 0xb24ea4
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xb9a921
+samples	Audio 0x84959d
+aux	Sample 0xb9a921
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x88e059
+samples	Audio 0x9a0711
+aux	Sample 0x88e059
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x32a56
+samples	Audio 0x6a54c0
+aux	Sample 0x32a56
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc5e368
+samples	Audio 0x16c7a3
+aux	Sample 0xc5e368
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x8fd23d
+samples	Audio 0xbc4bf1
+aux	Sample 0x8fd23d
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc9d04e
+samples	Audio 0x720b93
+aux	Sample 0xc9d04e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xcea2c3
+samples	Audio 0xc34573
+aux	Sample 0xcea2c3
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x496ba1
+samples	Audio 0x85d692
+aux	Sample 0x496ba1
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x66cbbf
+samples	Audio 0xfdd366
+aux	Sample 0x66cbbf
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x365327
+samples	Audio 0xe4ca6c
+aux	Sample 0x365327
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf9d6ce
+samples	Audio 0x736b9f
+aux	Sample 0xf9d6ce
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x810735
+samples	Audio 0xace081
+aux	Sample 0x810735
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa57c69
+samples	Audio 0x963ea5
+aux	Sample 0xa57c69
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xf02371
+samples	Audio 0x8ec40f
+aux	Sample 0xf02371
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x8c6318
+samples	Audio 0x18c631
+aux	Sample 0x8c6318
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x5f56d9
+samples	Audio 0x9b6afa
+aux	Sample 0x5f56d9
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x2a9e4d
+samples	Audio 0xb27954
+aux	Sample 0x2a9e4d
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x45aabb
+samples	Audio 0xdd55a2
+aux	Sample 0x45aabb
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x51a9f1
+samples	Audio 0x8f958a
+aux	Sample 0x51a9f1
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xfa696b
+samples	Audio 0xd6965f
+aux	Sample 0xfa696b
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x5070bd
+samples	Audio 0xbd0e0a
+aux	Sample 0x5070bd
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf3d480
+samples	Audio 0x12bcf
+aux	Sample 0xf3d480
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x7231b2
+samples	Audio 0x4d8c4e
+aux	Sample 0x7231b2
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x616d82
+samples	Audio 0x41b686
+aux	Sample 0x616d82
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x739816
+samples	Audio 0x6819ce
+aux	Sample 0x739816
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x48d201
+samples	Audio 0x804b12
+aux	Sample 0x48d201
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x656015
+samples	Audio 0xa806a6
+aux	Sample 0x656015
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x7ddfdd
+samples	Audio 0xbbfbbe
+aux	Sample 0x7ddfdd
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x6f1c1d
+samples	Audio 0xb838f6
+aux	Sample 0x6f1c1d
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x986a42
+samples	Audio 0x425619
+aux	Sample 0x986a42
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xce24ff
+samples	Audio 0xff2473
+aux	Sample 0xce24ff
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xbdd3c3
+samples	Audio 0xc3cbbd
+aux	Sample 0xbdd3c3
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xabaf5e
+samples	Audio 0x7af5d5
+aux	Sample 0xabaf5e
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc47be9
+samples	Audio 0x97de23
+aux	Sample 0xc47be9
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x183157
+samples	Audio 0xea8c18
+aux	Sample 0x183157
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf4100e
+samples	Audio 0x70082f
+aux	Sample 0xf4100e
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xce43a9
+samples	Audio 0x95c273
+aux	Sample 0xce43a9
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x8fd384
+samples	Audio 0x21cbf1
+aux	Sample 0x8fd384
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x765f11
+samples	Audio 0x88fa6e
+aux	Sample 0x765f11
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xc5a7c0
+samples	Audio 0x3e5a3
+aux	Sample 0xc5a7c0
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x2e0de9
+samples	Audio 0x97b074
+aux	Sample 0x2e0de9
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x3dd82a
+samples	Audio 0x541bbc
+aux	Sample 0x3dd82a
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x56e086
+samples	Audio 0x61076a
+aux	Sample 0x56e086
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x5d09ba
+samples	Audio 0x5d90ba
+aux	Sample 0x5d09ba
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xc9ee49
+samples	Audio 0x927793
+aux	Sample 0xc9ee49
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x685f04
+samples	Audio 0x20fa16
+aux	Sample 0x685f04
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x8992db
+samples	Audio 0xdb4991
+aux	Sample 0x8992db
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x4ed98a
+samples	Audio 0x519b72
+aux	Sample 0x4ed98a
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xea28f6
+samples	Audio 0x6f1457
+aux	Sample 0xea28f6
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf75a0b
+samples	Audio 0xd05aef
+aux	Sample 0xf75a0b
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xc63a4d
+samples	Audio 0xb25c63
+aux	Sample 0xc63a4d
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb566d1
+samples	Audio 0x8b66ad
+aux	Sample 0xb566d1
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa15464
+samples	Audio 0x262a85
+aux	Sample 0xa15464
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x3ec93f
+samples	Audio 0xfc937c
+aux	Sample 0x3ec93f
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x99451f
+samples	Audio 0xf8a299
+aux	Sample 0x99451f
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xdc1aed
+samples	Audio 0xb7583b
+aux	Sample 0xdc1aed
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xe608b1
+samples	Audio 0x8d1067
+aux	Sample 0xe608b1
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xd711c6
+samples	Audio 0x6388eb
+aux	Sample 0xd711c6
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x420c0c
+samples	Audio 0x303042
+aux	Sample 0x420c0c
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x530f10
+samples	Audio 0x8f0ca
+aux	Sample 0x530f10
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x76d117
+samples	Audio 0xe88b6e
+aux	Sample 0x76d117
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x97a300
+samples	Audio 0xc5e9
+aux	Sample 0x97a300
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa61282
+samples	Audio 0x414865
+aux	Sample 0xa61282
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x234e79
+samples	Audio 0x9e72c4
+aux	Sample 0x234e79
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x936956
+samples	Audio 0x6a96c9
+aux	Sample 0x936956
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb86f82
+samples	Audio 0x41f61d
+aux	Sample 0xb86f82
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x1010cb
+samples	Audio 0xd30808
+aux	Sample 0x1010cb
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xe3271c
+samples	Audio 0x38e4c7
+aux	Sample 0xe3271c
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x31f7a2
+samples	Audio 0x45ef8c
+aux	Sample 0x31f7a2
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xfd607c
+samples	Audio 0x3e06bf
+aux	Sample 0xfd607c
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x54501e
+samples	Audio 0x780a2a
+aux	Sample 0x54501e
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xd08ce6
+samples	Audio 0x67310b
+aux	Sample 0xd08ce6
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa4b70
+samples	Audio 0xed250
+aux	Sample 0xa4b70
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x6bb6ce
+samples	Audio 0x736dd6
+aux	Sample 0x6bb6ce
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x69a9dc
+samples	Audio 0x3b9596
+aux	Sample 0x69a9dc
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xd433d6
+samples	Audio 0x6bcc2b
+aux	Sample 0xd433d6
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xc1989f
+samples	Audio 0xf91983
+aux	Sample 0xc1989f
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x4c15e5
+samples	Audio 0xa7a832
+aux	Sample 0x4c15e5
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x56c303
+samples	Audio 0xc0c36a
+aux	Sample 0x56c303
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x1ce123
+samples	Audio 0xc48738
+aux	Sample 0x1ce123
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x499d30
+samples	Audio 0xcb992
+aux	Sample 0x499d30
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x4ced2
+samples	Audio 0x4b7320
+aux	Sample 0x4ced2
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x7dba5c
+samples	Audio 0x3a5dbe
+aux	Sample 0x7dba5c
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xd9b28d
+samples	Audio 0xb14d9b
+aux	Sample 0xd9b28d
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xe942c
+samples	Audio 0x342970
+aux	Sample 0xe942c
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xdad601
+samples	Audio 0x806b5b
+aux	Sample 0xdad601
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xc6e3d0
+samples	Audio 0xbc763
+aux	Sample 0xc6e3d0
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xab1119
+samples	Audio 0x9888d5
+aux	Sample 0xab1119
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xe2b2f1
+samples	Audio 0x8f4d47
+aux	Sample 0xe2b2f1
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x3d236e
+samples	Audio 0x76c4bc
+aux	Sample 0x3d236e
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa3cd2d
+samples	Audio 0xb4b3c5
+aux	Sample 0xa3cd2d
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xdb5de7
+samples	Audio 0xe7badb
+aux	Sample 0xdb5de7
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x136a21
+samples	Audio 0x8456c8
+aux	Sample 0x136a21
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x742fca
+samples	Audio 0x53f42e
+aux	Sample 0x742fca
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x47dfda
+samples	Audio 0x5bfbe2
+aux	Sample 0x47dfda
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x27a485
+samples	Audio 0xa125e4
+aux	Sample 0x27a485
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x20ea0b
+samples	Audio 0xd05704
+aux	Sample 0x20ea0b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x5957ec
+samples	Audio 0x37ea9a
+aux	Sample 0x5957ec
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x96c70e
+samples	Audio 0x70e369
+aux	Sample 0x96c70e
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xc2f8e6
+samples	Audio 0x671f43
+aux	Sample 0xc2f8e6
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x60a65b
+samples	Audio 0xda6506
+aux	Sample 0x60a65b
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x1e79f4
+samples	Audio 0x2f9e78
+aux	Sample 0x1e79f4
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x3c1240
+samples	Audio 0x2483c
+aux	Sample 0x3c1240
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x70df09
+samples	Audio 0x90fb0e
+aux	Sample 0x70df09
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x6a2621
+samples	Audio 0x846456
+aux	Sample 0x6a2621
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xe86e71
+samples	Audio 0x8e7617
+aux	Sample 0xe86e71
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xff440
+samples	Audio 0x22ff0
+aux	Sample 0xff440
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xafe9ac
+samples	Audio 0x3597f5
+aux	Sample 0xafe9ac
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf02060
+samples	Audio 0x6040f
+aux	Sample 0xf02060
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x50a65b
+samples	Audio 0xda650a
+aux	Sample 0x50a65b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x6f2a6b
+samples	Audio 0xd654f6
+aux	Sample 0x6f2a6b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x84d63b
+samples	Audio 0xdc6b21
+aux	Sample 0x84d63b
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x9606c2
+samples	Audio 0x436069
+aux	Sample 0x9606c2
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x3a104e
+samples	Audio 0x72085c
+aux	Sample 0x3a104e
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xfa1e88
+samples	Audio 0x11785f
+aux	Sample 0xfa1e88
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x94c831
+samples	Audio 0x8c1329
+aux	Sample 0x94c831
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x3d8559
+samples	Audio 0x9aa1bc
+aux	Sample 0x3d8559
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x3b077a
+samples	Audio 0x5ee0dc
+aux	Sample 0x3b077a
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x94671e
+samples	Audio 0x78e629
+aux	Sample 0x94671e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x495311
+samples	Audio 0x88ca92
+aux	Sample 0x495311
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xf8afbc
+samples	Audio 0x3df51f
+aux	Sample 0xf8afbc
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xae2a01
+samples	Audio 0x805475
+aux	Sample 0xae2a01
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x5a3b9b
+samples	Audio 0xd9dc5a
+aux	Sample 0x5a3b9b
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xbae6e
+samples	Audio 0x7675d0
+aux	Sample 0xbae6e
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x153e74
+samples	Audio 0x2e7ca8
+aux	Sample 0x153e74
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa1b62
+samples	Audio 0x46d850
+aux	Sample 0xa1b62
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x366a63
+samples	Audio 0xc6566c
+aux	Sample 0x366a63
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x62824f
+samples	Audio 0xf24146
+aux	Sample 0x62824f
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x89bc6c
+samples	Audio 0x363d91
+aux	Sample 0x89bc6c
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xb4838e
+samples	Audio 0x71c12d
+aux	Sample 0xb4838e
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa199ae
+samples	Audio 0x759985
+aux	Sample 0xa199ae
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf82c97
+samples	Audio 0xe9341f
+aux	Sample 0xf82c97
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x8de43d
+samples	Audio 0xbc27b1
+aux	Sample 0x8de43d
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xdedce9
+samples	Audio 0x973b7b
+aux	Sample 0xdedce9
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0x995ef9
+samples	Audio 0x9f7a99
+aux	Sample 0x995ef9
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x499962
+samples	Audio 0x469992
+aux	Sample 0x499962
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble B
+aux	Aux 0xf3e7e3
+samples	Audio 0xc7e7cf
+aux	Sample 0xf3e7e3
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0xfddf82
+samples	Audio 0x41fbbf
+aux	Sample 0xfddf82
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x99dce
+samples	Audio 0x73b990
+aux	Sample 0x99dce
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x8b5cc4
+samples	Audio 0x233ad1
+aux	Sample 0x8b5cc4
+validity	V
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x60a9f5
+samples	Audio 0xaf9506
+aux	Sample 0x60a9f5
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xa5bf03
+samples	Audio 0xc0fda5
+aux	Sample 0xa5bf03
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0x2769c1
+samples	Audio 0x8396e4
+aux	Sample 0x2769c1
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble W
+aux	Aux 0x51bd00
+samples	Audio 0xbd8a
+aux	Sample 0x51bd00
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xaa0d68
+samples	Audio 0x16b055
+aux	Sample 0xaa0d68
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf81d
+samples	Audio 0xb81f00
+aux	Sample 0xf81d
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xadbd9c
+samples	Audio 0x39bdb5
+aux	Sample 0xadbd9c
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xf74ad4
+samples	Audio 0x2b52ef
+aux	Sample 0xf74ad4
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 1
+preamble	Preamble M
+aux	Aux 0xa0c513
+samples	Audio 0xc8a305
+aux	Sample 0xa0c513
+validity	E
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0xb01c12
+samples	Audio 0x48380d
+aux	Sample 0xb01c12
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble M
+aux	Aux 0xa91c2a
+samples	Audio 0x543895
+aux	Sample 0xa91c2a
+validity	E
+subcode	S: 1
+chan_stat	C: 0
+parity	P: 0
+preamble	Preamble W
+aux	Aux 0x749d7f
+samples	Audio 0xfeb92e
+aux	Sample 0x749d7f
+validity	V
+subcode	S: 0
+chan_stat	C: 0
+parity	P: 0

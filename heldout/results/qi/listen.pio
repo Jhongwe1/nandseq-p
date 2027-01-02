@@ -1,0 +1,69 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other side of qi.pio: the charger, which hears the packets of a Power Receiver on an input pin.
+;
+; Two lanes, 31 instructions together. They run in step, with 50 ticks a bit. An edge comes half a bit (25 ticks)
+; or a whole bit (50) after the one before it, so an edge that is not there after 37 ticks means a ZERO.
+;
+; For every byte with the right parity and a stop bit, qi_rx pushes a word with the byte in bits 29:22. Bits 31
+; and 30 are its stop and parity bits, 21:0 are 0. When a packet is over, or broken off because of an error,
+; it pushes 0xFFFFFFFF. The host is left with what a charger's software does: compare the number of
+; bytes with the header, and the checksum with the bytes.
+
+; Every edge of the wire, up or down, sets IRQ flag 0.
+.program qi_edge
+.wrap_target
+    wait 1 pin 0
+    irq set 0
+    wait 0 pin 0
+    irq set 0
+.wrap
+
+; NANDseq-P only: the WAIT timeout (docs/isa.md section 9.2) has to be on for this lane, NSCTRL bit n. Then
+; a `wait` takes X ticks at most, and leaves 0 in X if nothing came.
+;
+;   X      the time that is left for an edge
+;   Y      before a packet: edges that its preamble still needs. In a byte: the level of the wire in its start bit
+;   OSR    counts the bits of a byte after the start bit. All ones, so it is also the source of a 1
+;   ISR    the byte
+.program qi_rx
+.in 1 right manual
+.out 0 right manual 10              ; 8 data bits, parity, stop bit
+
+.wrap_target
+over:
+    mov isr, !null
+    push noblock
+public restart:
+    set y, 9                        ; a preamble is 4 ONEs or more, so 9 edges with the first one of the start bit
+hunt:
+    set x, 31           [2]
+    wait 1 irq 0
+    jmp !x long
+    jmp !y hunt
+    jmp y-- hunt                    ; always jumps
+long:                               ; no edge for 3/4 of a bit: a start bit, or silence
+    jmp y-- restart                 ; silence, because no preamble came before it
+    mov y, pins
+    mov osr, !null
+bit:
+    set x, 31
+    wait 1 irq 0                    ; the edge at the start of a bit
+    jmp !x over                     ; there is none: that was the last byte
+    set x, 31           [3]
+    wait 1 irq 0                    ; the edge in the middle of a ONE
+    out null, 1                     ; counts the bit
+    jmp !x no_edge
+    in osr, 1
+    jmp !osre bit
+
+    mov x, pins                     ; after the stop bit. A byte with the right parity has an even number of
+    jmp x!=y over                   ; ZEROs after its start bit, so the wire is at the same level again
+    push noblock
+    set y, 0                        ; the next start bit needs no preamble
+    jmp hunt
+no_edge:
+    in null, 1
+    jmp !osre bit
+.wrap                               ; a stop bit that is a ZERO: give the packet up

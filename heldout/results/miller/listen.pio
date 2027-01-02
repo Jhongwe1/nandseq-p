@@ -1,0 +1,54 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: a card that hears the frames of miller.pio. It hands the host the data bits of a frame
+; as one word, the first bit on the wire lowest, without the start, the parity bits and the end. A frame with
+; a wrong parity bit is dropped, and IRQ flag 0 set. Plain PIO, one lane, no NANDseq-P extension.
+;
+; A card takes its clock from the reader's carrier, so it can find all bits of a frame by counting from the
+; frame's start, as a UART does: the line is low (a pause) in the middle of a bit if the bit is a 1, and high
+; if it is a 0.
+;
+; Settings: shift right, no autopush, PULL_THRESH = data bits in a frame (8, 16, 24 or 32). IN pin 0 and JMP
+; pin: the line. A bit is 32 ticks, and the pause of a 1 is its ticks 16 to 23.
+;
+; X = all ones after an odd number of 1s, else 0. Y = data bits left in this byte. OSR = ones, where the 1s for
+; the ISR come from; its shift count counts the data bits of the frame.
+
+.program miller_rx
+
+.wrap_target
+idle:                               ; a frame can start when the line was high for 3 bits: inside a frame it
+    set x, 31                       ; never is that long
+quiet:
+    jmp pin high
+    jmp idle
+high:
+    jmp x-- quiet     [1]
+    wait 0 pin 0      [31]          ; the pause that starts a frame
+    mov osr, !null    [16]          ; the next look is in the middle of the first data bit's pause
+byte:
+    set x, 0
+    set y, 7
+bit:
+    jmp pin hear0
+    mov x, !x                       ; a 1
+    in osr, 1
+    jmp heard
+hear0:
+    in null, 1        [2]
+heard:
+    jmp y-- bit       [27]
+
+    jmp pin parity0                 ; the parity bit: a 1 is right after an even number of 1s
+    jmp !x good
+bad:
+    irq set 0
+    jmp idle
+parity0:                            ; a 0 is right after an odd number
+    jmp !x bad
+good:
+    out null, 8
+    jmp !osre byte    [26]
+    push
+.wrap

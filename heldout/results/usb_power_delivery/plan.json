@@ -1,0 +1,1 @@
+{"decoder": "usb_power_delivery", "wires": {"cc1": 0}, "options": {}, "clock_hz": 38400000}

@@ -1,0 +1,320 @@
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 198
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 21
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 45
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 144
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 61
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 253
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x1
+value	DAC value: 181
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 87
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 169
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 193
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 216
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 133
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 91
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 70
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 194
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 10
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 23
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 20
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 182
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 137
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 115
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 126
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 182
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 133
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x1
+value	DAC value: 119
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 148
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 143
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 83
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 29
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x1
+value	DAC value: 133
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 7
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 244
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 64
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 55
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 192
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 41
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 113
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 210
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 102
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 42
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x2
+value	DAC value: 189
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 160
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 204
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 134
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 204
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x1
+value	DAC value: 39
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 94
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 114
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 133
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 181
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 56
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACC
+gain	Gain: x1
+value	DAC value: 58
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 222
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 190
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x1
+value	DAC value: 170
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 205
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 59
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x2
+value	DAC value: 234
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 150
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 245
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACB
+gain	Gain: x1
+value	DAC value: 198
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x2
+value	DAC value: 71
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACA
+gain	Gain: x2
+value	DAC value: 210
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC
+dac-select	DAC select: DACD
+gain	Gain: x1
+value	DAC value: 185
+data-latch	Falling edge on LOAD
+ldac-fall	Falling edge on LDAC

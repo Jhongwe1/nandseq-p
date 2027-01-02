@@ -1,0 +1,67 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; NFC from a reader to a card at 106 kbit/s: frames (ISO/IEC 14443-3 6.2.3) in modified Miller code
+; (ECMA-340, 1st edition, 9.2.1.3). Plain PIO, one lane, no NANDseq-P extension.
+;
+; The code has one kind of mark, a short pause in the reader's field. Where it is, is the data:
+;   1              a pause in the middle of the bit
+;   0 after a 0    a pause at the start of the bit
+;   0 after a 1    no pause
+;   frame start    as a 0 after a 0
+;   frame end      a 0, then a bit without a pause
+;
+; The host pushes one word per frame: its data bits, the first one on the wire lowest. The program adds the
+; start, an odd parity bit after every 8 data bits, the end, and the gap to the next frame.
+;
+; Settings: shift right, no autopull, PULL_THRESH = data bits in a frame (1 to 32). Side-set pin: the line,
+; 1 = field on, 0 = pause. A bit is 16 ticks and a pause 4: with a tick of 8 periods of the 13.56 MHz
+; carrier, 9.44 us and 2.36 us (allowed: 2.0 to 3.0).
+;
+; X = the bit to send next. Y = data bits left in this byte. ISR = all ones after an odd number of 1s, else 0.
+
+.program miller
+.side_set 1
+
+.wrap_target
+    pull block        side 1        ; wait for a frame, with the field on
+    set y, 8          side 1
+    mov isr, null     side 1
+pause0:                             ; the start of a frame, and every 0 after a 0
+    nop               side 0 [3]
+rest0:                              ; the other 12 ticks of a 0. Meanwhile, fetch the next bit
+    jmp y-- data0     side 1
+    mov x, !isr       side 1        ; 8 data bits are out, so it is the parity bit
+    mov isr, x        side 1        ; sending it makes ISR 0 again
+    set y, 8          side 1
+test0:
+    jmp !x pause0     side 1 [7]
+send1:                              ; a 1: nothing for half a bit
+    mov isr, !isr     side 1 [7]
+    jmp y-- data1     side 0        ; then the pause. Meanwhile, fetch the next bit, as above
+    mov x, !isr       side 0
+    mov isr, x        side 0
+    set y, 8          side 0
+test1:
+    jmp x-- send1     side 1 [3]    ; the last 4 ticks of the 1
+    jmp rest0         side 1 [3]    ; a 0 after a 1 starts without a pause
+
+data0:
+    jmp !osre out0    side 1
+    nop               side 1 [9]    ; no data left. The end is a 0 after a 0, with a pause
+    jmp done          side 0 [3]
+out0:
+    out x, 1          side 1
+    jmp test0         side 1
+data1:
+    jmp !osre out1    side 0
+    jmp done          side 0 [1]    ; no data left. The end is a 0 after a 1, without a pause
+out1:
+    out x, 1          side 0
+    jmp test1         side 0
+
+done:                               ; 18 bits with the field on: the rest of the end, and the gap. A card
+    set x, 16         side 1 [15]   ; may start to answer 1236 periods (9.7 bits) after the last pause
+gap:
+    jmp x-- gap       side 1 [15]
+.wrap

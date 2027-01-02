@@ -1,0 +1,45 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Hears a Z80 bus, and gives the host one RX word for every transfer on it:
+;   bit  0      1 if a refresh came next: then the transfer was an opcode fetch
+;   bits 3:1    /MREQ /WR /RD during the transfer. With /MREQ high it was I/O
+;   bits 5:4    A1 A0
+;   bits 21:14  D7-D0
+;
+; The chip has 13 free inputs and the recording 15 wires, so /M1 and /IORQ are not connected: the word says the
+; same without them. Pins: D0-D7 = 0-7 (uio), /RD /WR /MREQ A0 A1 = 19-23 (ui_in[3..7]). IN_BASE is 19.
+;
+; A transfer lasts as long as /RD or /WR is low. Its word goes out when the next thing happens on the bus,
+; because only then is it clear whether that is a refresh.
+
+.program z80_listen
+.out 32 right
+.in 32 left 3                       ; `push iffull` does nothing unless a transfer is held: that is 2 bits and 1
+    set y, 3
+.wrap_target
+idle:
+    mov osr, pins                   ; all the wires at one instant
+    out x, 2                        ; /RD and /WR
+    jmp x!=y, transfer
+    out x, 1                        ; /MREQ
+    jmp x--, idle
+alone:                              ; only /MREQ is low: a refresh, or a write that has not got to /WR yet
+    mov osr, pins
+    out x, 2
+    jmp x!=y, transfer
+    out x, 1
+    jmp !x, alone
+    in y, 1                         ; /MREQ rose again: a refresh, so the transfer before it was a fetch
+    push iffull block
+    jmp idle
+transfer:
+    in null, 1                      ; no refresh came after the transfer before this one
+    push iffull block
+hold:                               ; keep the last look at the wires in which /RD or /WR was still low
+    mov isr, osr
+    in x, 2
+    mov osr, pins
+    out x, 2
+    jmp x!=y, hold
+.wrap

@@ -1,0 +1,50 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; A PT2262 remote control encoder (also sold as HX2262 and SC5262). Written from the PT2262 datasheet,
+; Princeton Technology Corp., V3.8, September 2008, pages 4 to 6.
+;
+; One tick is 1 a, the datasheet's alpha: one period of the PT2262's oscillator.
+;
+; The host pushes one FIFO word for each code frame: the states of the twelve pins A0 to A11, two bits
+; each, A0 in bits 31:30. 0 is "0", 1 is "1", 2 is "f" (floating). Bits 7:0 are not used.
+;
+; The chip does the rest:
+;   AD bit     32 a, two pulses of 16 a. A short one is 4 a high and 12 a low, a long one 12 a high and
+;              4 a low. "0" is short, short; "1" is long, long; "f" is short, long
+;   sync bit   128 a: 4 a high, 124 a low. It follows the twelve AD bits and ends the code word
+;   code frame the same code word four times, with no gap. If the next FIFO word is there by then, its
+;              frame follows with no gap either, as when the PT2262's /TE pin stays low
+; With nothing to send, DOUT is low.
+
+.program pt2262
+.set 1                       ; SET pin 0 and OUT pin 0 are both DOUT
+.out 1 left 24               ; 24 bits are 12 pins: then the OSR counts as empty
+
+.wrap_target
+    pull                     ;  1 a low    wait here, DOUT low, for the next code word
+    mov isr, osr             ;  1 a low    keep a copy of it
+    set y, 3                 ;  1 a low    it comes three more times after this one
+    jmp ad_bit               ;  1 a low
+again:
+    mov osr, isr       [3]   ;  4 a low    the same code word again, in as many ticks as the four lines above
+ad_bit:
+    set pins, 1        [2]   ;  3 a high   first pulse
+    out x, 2                 ;  1 a high   the state of the next pin
+    mov pins, x        [7]   ;  8 a        its bit 0: high for "1", low for "0" and "f"
+    set pins, 0        [3]   ;  4 a low
+    set pins, 1        [2]   ;  3 a high   second pulse
+    jmp !x short             ;  1 a high
+    jmp low            [7]   ;  8 a high   "1" and "f"
+short:
+    set pins, 0        [7]   ;  8 a low    "0"
+low:
+    set pins, 0        [2]   ;  3 a low
+    jmp !osre ad_bit         ;  1 a low    until all twelve pins are sent
+    set pins, 1        [3]   ;  4 a high   sync bit
+    set pins, 0       [21]   ; 22 a low
+    set x, 2                 ;  1 a low
+gap:
+    jmp x-- gap       [31]   ; 96 a low    3 times 32
+    jmp y-- again            ;  1 a low    and 4 a until the next pulse: 22 + 1 + 96 + 1 + 4 = 124
+.wrap

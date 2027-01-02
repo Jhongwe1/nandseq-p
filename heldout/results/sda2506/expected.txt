@@ -1,0 +1,605 @@
+cmdbit	0
+data	data: 60
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+data	addr: 34
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Write to 34: 60
+cmdbit	0
+data	data: 78
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	addr: 59
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Write to 59: 78
+cmdbit	1
+data	data: C9
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+data	addr: 0F
+data	addr: 0F
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 0F
+cmd	Write to 0F: C9
+cmdbit	1
+data	addr: 13
+data	read: 13
+cmd	read
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+data	CB: 00
+databit	1
+data	07
+databit	1
+databit	1
+databit	0
+databit	0
+databit	0
+databit	0
+databit	0
+cmdbit	0
+data	addr: 32
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Erase: 32
+cmdbit	0
+data	addr: 42
+data	read: 42
+cmd	read
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	1
+data	DB
+databit	1
+databit	0
+databit	1
+databit	1
+databit	0
+databit	1
+databit	1
+cmdbit	0
+data	data: AC
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	addr: 16
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Write to 16: AC
+cmdbit	0
+data	data: 6A
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	addr: 43
+data	addr: 43
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 43
+cmd	Write to 43: 6A
+cmdbit	1
+data	data: 89
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	addr: 62
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Write to 62: 89
+cmdbit	1
+data	data: 75
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+data	addr: 0E
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Write to 0E: 75
+cmdbit	0
+data	data: D2
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+data	addr: 3A
+data	addr: 3A
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 3A
+cmd	Write to 3A: D2
+cmdbit	1
+data	addr: 69
+data	read: 69
+cmd	read
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	1
+data	55
+databit	0
+databit	1
+databit	0
+databit	1
+databit	0
+databit	1
+databit	0
+cmdbit	1
+data	addr: 07
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Erase: 07
+cmdbit	0
+data	addr: 72
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Erase: 72
+cmdbit	1
+data	data: AB
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	addr: 15
+data	addr: 15
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 15
+cmd	Write to 15: AB
+cmdbit	1
+data	data: 89
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	addr: 11
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Write to 11: 89
+cmdbit	1
+data	addr: 55
+data	read: 55
+cmd	read
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	0
+data	4C
+databit	0
+databit	1
+databit	1
+databit	0
+databit	0
+databit	1
+databit	0
+cmdbit	1
+data	data: B9
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	addr: 61
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Write to 61: B9
+cmdbit	0
+data	addr: 1C
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Erase: 1C
+cmdbit	1
+data	data: 31
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	addr: 0B
+data	addr: 0B
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 0B
+cmd	Write to 0B: 31
+cmdbit	0
+data	data: 94
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	addr: 24
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Write to 24: 94
+cmdbit	0
+data	data: C6
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	1
+data	addr: 25
+data	addr: 25
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+data	CB: 01
+cmd	Erase: 25
+cmd	Write to 25: C6
+cmdbit	0
+data	addr: 64
+data	read: 64
+cmd	read
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	0
+data	16
+databit	1
+databit	1
+databit	0
+databit	1
+databit	0
+databit	0
+databit	0
+cmdbit	0
+data	data: 06
+cmdbit	1
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+data	addr: 40
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Write to 40: 06
+cmdbit	0
+data	addr: 02
+data	read: 02
+cmd	read
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+data	CB: 00
+databit	1
+data	61
+databit	0
+databit	0
+databit	0
+databit	0
+databit	1
+databit	1
+databit	0
+cmdbit	0
+data	addr: 52
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	1
+data	CB: 01
+cmd	Erase: 52
+cmdbit	0
+data	addr: 14
+data	read: 14
+cmd	read
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+data	CB: 00
+databit	0
+data	9C
+databit	0
+databit	1
+databit	1
+databit	1
+databit	0
+databit	0
+databit	1
+cmdbit	0
+data	addr: 04
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Erase: 04
+cmdbit	0
+data	addr: 52
+data	read: 52
+cmd	read
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	1
+data	FF
+databit	1
+databit	1
+databit	1
+databit	1
+databit	1
+databit	1
+databit	1
+cmdbit	1
+data	addr: 09
+data	read: 09
+cmd	read
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+data	CB: 00
+databit	1
+data	67
+databit	1
+databit	1
+databit	0
+databit	0
+databit	1
+databit	1
+databit	0
+cmdbit	1
+data	addr: 41
+data	read: 41
+cmd	read
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+data	CB: 00
+databit	0
+data	22
+databit	1
+databit	0
+databit	0
+databit	0
+databit	1
+databit	0
+databit	0
+cmdbit	0
+data	addr: 22
+cmdbit	1
+cmdbit	0
+cmdbit	0
+cmdbit	0
+cmdbit	1
+cmdbit	0
+cmdbit	1
+data	CB: 01
+cmd	Erase: 22

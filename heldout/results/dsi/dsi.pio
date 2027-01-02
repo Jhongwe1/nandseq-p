@@ -1,0 +1,30 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DSI (Digital Serial Interface, Tridonic): a control unit tells the dimmable ballasts on its bus how bright
+; to be. One frame is one 8-bit dimming value. Specification: Tridonic, DSI V2.0 of 20.07.2001, sections 3.1
+; and 4.1-4.2. Its unit of time is the transmission bit, 833.3 us, called a half-bit here because a data bit
+; takes two of them:
+;
+;         start  D7    D6    D5    D4    D3    D2    D1    D0    stop         settling time
+;   line  1      b !b  b !b  b !b  b !b  b !b  b !b  b !b  b !b  0 0 0 0      0 for 5 ms or more; idle is 0
+;
+; The host writes one byte per frame (TXF_PUSH8) and nothing else. This program makes the start bit, the
+; Manchester code, the stop bits and the settling time.
+;
+; One lane tick is a quarter of a half-bit: 4800 ticks a second, so CLKDIV = clock / 4800.
+; OUT pin 0 and SET pin 0 are both the line. OUT shifts left (D7 first), PULL_THRESH = 8, no autopull.
+
+.program dsi_tx
+.wrap_target
+    pull block              ; the line idles low here until the host has a dimming value
+    set pins, 1     [2]     ; start bit: high, not coded. The OUT below is its 4th tick
+next_bit:
+    out x, 1                ; also the 4th tick of the half-bit before
+    mov pins, x     [3]     ; first half-bit: the data bit
+    mov pins, !x    [1]     ; second half-bit: its inverse
+    jmp !osre, next_bit     ; its 3rd tick: again until 8 bits are out
+    nop                     ; D0 needs a 4th tick here
+    set pins, 0     [15]    ; four stop bits: low, not coded
+    nop             [27]    ; settling time: 28 ticks and the PULL, 6.04 ms
+.wrap

@@ -1,0 +1,66 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Siemens SDA 2506-5, an EEPROM of 128 bytes on three wires: a clock, a data line D that both sides use, and a
+; chip enable CE#. This program is the controller. It does all four operations of the datasheet (06.94, "Data
+; Transfer and Chip Control"): read, erase, write, and erase followed by write. One lane; a tick is 2.5 us.
+;
+; For each operation the host pushes 2 or 3 bytes (TXF_PUSH8), and they leave the chip lowest bit first:
+;   operation    0 read or erase, 1 write, 2 erase and write
+;   D0-D7        the new byte; only with 1 and 2
+;   A0-A6, CB    the address, and in bit 7 the control bit: 0 read, 1 change the memory
+; A read hands back one word, with the byte that was read in bits 31:24.
+;
+; The rest is the program's: how many bits the control word has, the clock, CE#, when to let go of D, what D
+; must be when CE# falls (1 erases, 0 writes), the start pulse, and the wait while the EEPROM works.
+;
+; Pins: side-set 0 = clock, side-set 1 = CE#. OUT, SET, IN and JMP pin = D, open drain with a pull-up: its
+; level stays 0, and PAD_OEINV inverts its output enable, so a direction of 1 lets go of it and 0 pulls it low.
+; Shift right both ways, autopull at 8 bits, no autopush.
+;
+; Times in ticks, and in brackets what the datasheet asks for:
+;   clock high 2 (1 to 24), low 4 or more (2)
+;   D set 4 before the clock falls and held 2 after it (1 and 1)
+;   D still for 2 before CE# moves and 2 after it (1 and 1)
+;   clock low for 4 before CE# moves and 3 after it (2 and 2)
+;   D read 4 after the clock fell (the EEPROM needs 1)
+;   CE# low for 5121 after the start pulse, 12.8 ms (10 to 20 ms)
+
+.program sda2506
+.side_set 2                         ; clock, CE#
+
+.wrap_target
+idle:
+    set pindirs, 1      side 2      ; let go of D
+    out y, 8            side 2      ; wait here for the next operation, with CE# high and the clock low
+    set x, 15           side 2      ; for 1 and 2 the control word has 16 bits, D0-D7 A0-A6 CB,
+    jmp y--, send       side 2      ;   and now Y is 0 to write, 1 to erase and write
+    set x, 7            side 2      ; for 0 it has 8 bits, A0-A6 CB, and now Y is -1
+send:
+    out pindirs, 1      side 2 [1]
+    nop                 side 3 [1]
+    jmp x--, send       side 2 [1]  ; the EEPROM takes D when the clock falls
+    jmp pin, change     side 2      ; D still shows the last bit, CB
+
+    set pindirs, 1      side 2 [1]  ; CB = 0, a read: D is the EEPROM's now
+    set x, 7            side 0      ; CE# falls
+    mov isr, null       side 0 [1]
+take:
+    nop                 side 1 [1]
+    nop                 side 0 [3]  ; the clock falls: the EEPROM puts out the next bit, D0 first
+    in pins, 1          side 0
+    jmp x--, take       side 0
+    push block          side 0
+    jmp idle            side 0
+
+change:
+    jmp y--, go         side 2      ; D is still 1, as CB: erase. If Y was 1 it is 0 now: the write comes next
+    set pindirs, 0      side 2 [1]  ; Y was 0: write
+go:
+    mov isr, null       side 0 [2]  ; CE# falls
+    in x, 10            side 1 [1]  ; the start pulse. X is all ones, as after every loop
+    mov x, ::isr        side 0      ; the EEPROM works from here until CE# rises. X = 1023
+work:
+    jmp x--, work       side 0 [4]
+    jmp !y, change      side 2 [1]  ; CE# rises
+.wrap

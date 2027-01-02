@@ -1,0 +1,36 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; The other direction: hears the four wires of an ST7735's 4-line serial interface, and hands the host each
+; message as one word, byte * 2 + D/CX. One lane, without this chip's own extensions.
+;
+; It takes what the display would take (datasheet V2.1, sections 9.3.1 and 9.4): SDA at every rise of SCL while
+; CSX is low, and D/CX at the eighth. Any number of bytes may come while CSX stays low. When CSX rises in the
+; middle of a byte, the bits so far are dropped.
+;
+; Pins: in 0 = SCL, 1 = SDA, 2 = D/CX; jmp pin = CSX. Shift left in and right out, no autopush, no autopull.
+; It looks at SCL every 4 to 11 ticks, so SCL needs a period of 15 ticks or more, and 5 or more at each level.
+
+.program st7735_listen
+
+.wrap_target
+start:
+    mov isr, null            ; a new byte: no bits yet
+    set x, 7
+low:                         ; until SCL is low
+    jmp pin, start           ; CSX is high: what SCL does means nothing
+    mov osr, pins
+    out y, 1                 ; SCL
+    jmp !y, high
+    jmp low
+high:                        ; until SCL is high
+    jmp pin, start
+    mov osr, pins            ; SCL, SDA and D/CX in one look
+    out y, 1
+    jmp !y, high
+    in osr, 1                ; SCL has risen: SDA is the next bit, the highest first
+    jmp x--, low
+    out null, 1              ; it was the eighth, so D/CX counts too
+    in osr, 1
+    push block
+.wrap

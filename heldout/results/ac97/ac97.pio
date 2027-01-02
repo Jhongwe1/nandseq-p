@@ -1,0 +1,96 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; AC'97 (the AC-link, revision 2.3): the chip is the controller. It drives BIT_CLK, SYNC, SDATA_OUT and
+; RESET#, and listens on SDATA_IN for the codec's "ready". Four programs, one per lane, 31 instructions.
+;
+; A frame has 256 bits: slot 0, which is the 16-bit tag, then slots 1-12 of 20 bits each. The host sends
+; only the fields of a message, packed, first bit first. Each message starts with a new FIFO word.
+;     15 bits  the tag, without its reserved bit
+;      8 bits  R/W and register index      only if the tag announces a command
+;     16 bits  register data               only if that command is a write
+;     20 bits  the sample of a slot        only for those of slots 3-12 that the tag calls valid
+; The rest comes from here: the clock, SYNC, every stuffed 0, and empty frames while the host is silent.
+;
+; How it works: lane `wire` sends one bit per BIT_CLK. While pin GATE is 1 it is the host's next bit, else
+; a stuffed 0. Lanes `frame` and `command` move GATE. They don't ask the host what is in the frame: they
+; read the tag and the R/W bit back from SDATA_OUT, as the codec does.
+;
+; Lane pins: 8 RESET#, 9 GATE (between lanes; not for the codec), 10 SYNC, 11 SDATA_OUT, 12 BIT_CLK,
+; 20 SDATA_IN.
+;
+; "bit 12.5" in a comment: when this instruction runs. Bits count from 0, the first of a frame, to 255. A
+; bit starts with a rising edge of BIT_CLK, and .5 is the falling edge in its middle. Lanes see a pin two
+; clock cycles late, so an instruction at bit 13 (.0) still reads bit 12.
+;
+; The start: all lanes start on one clock edge, the first three at their label `start`. First BIT_CLK
+; runs, 7 cycles later RESET# rises, and SYNC comes one frame after that.
+
+.define SYNC 10
+
+; BIT_CLK and SDATA_OUT. 16 ticks per bit.
+; Side-set: BIT_CLK. OUT: SDATA_OUT. JMP_PIN: GATE. Shift left, autopull at 32.
+; Before the start the host sets X = 255: the bits in a frame - 1, and as a FIFO word an empty tag.
+.program wire
+.side_set 1
+bit:
+    jmp pin, send      side 0 [1]   ; is the next bit the host's?
+    mov pins, null     side 1       ; no: a stuffed 0
+start:                              ; (here BIT_CLK's edges fall on ticks of the other lanes)
+    jmp low            side 1 [6]
+.wrap_target
+    pull noblock       side 0       ; a new frame: drop the rest of the last word, take the next message, or X
+    mov y, x           side 0
+send:
+    out pins, 1        side 1 [7]
+low:
+    jmp y--, bit       side 0 [5]   ; 256 times, then a new frame
+.wrap
+
+; SYNC, and GATE for the tag and for slots 3-12. 2 ticks per bit, 512 per frame.
+; SET: GATE and SYNC. OUT: GATE. IN: SDATA_OUT. Shift right.
+.program frame
+.wrap_target
+    set pins, 0b11                  ; bit 255    SYNC rises one bit before the frame; the tag is the host's
+start:
+    set x, 8           [7]          ; bit 255.5
+tag:
+    in pins, 1                      ; bit 3.5 to 11.5: are slots 3-11 valid?
+    jmp x--, tag
+    mov pins, null                  ; bit 12.5   the tag's reserved bit is a stuffed 0
+    in pins, 23                     ; bit 13     is slot 12 valid? Now ISR bit 0 is slot 3 and bit 9 slot 12
+    mov pins, ~null    [2]          ; bit 13.5   the codec ID is the host's
+    set pins, 0b01     [31]         ; bit 15     SYNC falls; `command` takes over GATE
+    mov osr, isr       [31]         ; bit 31
+    set y, 9           [15]         ; bit 47
+slot:
+    out pins, 1        [31]         ; bit 55, 75 ... 235: the next slot is the host's if it is valid
+    jmp y--, slot      [7]
+.wrap
+
+; GATE for slots 1 and 2: a command for the codec. RESET# rises with the first SET. 2 ticks per bit.
+; SET: RESET# and GATE. OUT: GATE. IN and JMP_PIN: SDATA_OUT.
+.program command
+cmd:
+    wait 0 gpio SYNC   [1]          ; bit 15.5   there is a command: GATE stays 1
+rw:
+start:                              ; (the first time there is no frame yet: this only raises RESET#)
+    jmp pin, done      [12]         ; bit 16.5   R/W is 1: a read, so slot 2 has no data
+    set pins, 0b01     [23]         ; bit 23     12 stuffed 0s in slot 1
+    set pins, 0b11     [31]         ; bit 35     slot 2: 16 bits are the host's
+.wrap_target
+done:
+    set pins, 0b01                  ; bit 51, or 23 after a read, or 16.5 without a command
+    wait 1 gpio SYNC   [3]          ; bit 255.5
+    jmp pin, cmd       [25]         ; bit 1.5    slot 1 is valid: a command for the primary codec
+    jmp pin, cmd       [1]          ; bit 14.5   codec ID 2 or 3: a command for a secondary codec
+    mov pins, pins                  ; bit 15.5   codec ID 1: also one. ID 0: no command, GATE = 0
+    jmp pin, rw                     ; bit 16
+.wrap
+
+; The codec's tag: one word per frame, with bit 255 of the frame before and bits 0-14 of this one. Bit 14
+; of the word is "codec ready". When the host stops reading, this lane waits and the others go on.
+; IN: SDATA_IN. Shift left, autopush at 16. 2 ticks per bit.
+.program ready
+    wait 1 gpio SYNC
+    in pins, 1

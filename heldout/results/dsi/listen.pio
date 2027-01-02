@@ -1,0 +1,44 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; DSI, the other end of the wire: the receiver of a ballast. A good frame puts one word into the RX FIFO, its
+; dimming value. A bad one puts nothing there, as the specification asks (section 4.3.1). dsi.pio shows a frame.
+;
+; One lane tick is a tenth of a half-bit: 12000 ticks a second, so CLKDIV = clock / 12000. IN pin 0 and the
+; JMP pin are both the line. IN shifts left. NANDseq-P only: the WAIT timeout is on for this lane (docs/isa.md
+; 9.2), so a WAIT takes X ticks at most, and X = 0 after it means that its edge did not come.
+;
+; Every data bit has an edge in its middle. The program counts from that edge to the next bit, so the sender's
+; bit time may be 10 % off, as the specification allows. The numbers in the comments are ticks since the last
+; such edge, or since the start bit began.
+
+.program dsi_rx
+quiet:                          ; starts here, and comes here after a fault
+    mov isr, null               ; drop what came so far
+    set x, 31
+    wait 1 pin 0                ; the line must stay low for 3.1 half-bits. In the data it is low for 2 at most
+    jmp x--, quiet              ; it went high: start again
+.wrap_target
+idle:
+    mov x, ~null                ; the next frame may take its time: this budget lasts for days
+    wait 1 pin 0     [4]        ; the start bit begins
+    jmp pin, started            ; 5: and is still there in its middle
+    jmp idle                    ; no, that was a glitch
+started:
+    set y, 7         [7]        ; 6: eight data bits
+next_bit:
+    set x, 8                    ; 14
+    in pins, 1                  ; 15: the middle of the first half-bit, which is the data bit
+    jmp pin, is_one             ; 16
+    wait 1 pin 0                ; 17: a 0 goes high at 20. It may be late by 4; after that X is 0
+    jmp edge
+is_one:
+    wait 0 pin 0     [1]        ; 17: a 1 goes low at 20
+edge:
+    jmp !x, quiet               ; 2: there was no edge, so this is no Manchester code
+    jmp y--, next_bit [10]      ; 3
+    set x, 31                   ; 14: after the last data bit
+    wait 1 pin 0                ; 15: the line must stay low up to 45, the middle of the fourth stop bit
+    jmp x--, quiet              ; it went high: a bad stop bit
+    push noblock                ; a good frame. If the host is late, RXSTALL tells it that one is lost
+.wrap

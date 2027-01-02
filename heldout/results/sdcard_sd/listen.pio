@@ -1,0 +1,60 @@
+; Copyright (c) 2027 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Listens to the command line of an SD card and hands the host every command that it hears.
+;
+; For each command the RX FIFO gets two words, which together are a 64-bit number:
+;
+;   19 zeros   index, 6 bits   argument, 32 bits   CRC7, 7 bits
+;
+; The card's answers are skipped. They have 48 bits, or 136 if the index is 111111. One answer, R3 to ACMD41, has
+; that index but only 48 bits: for 88 clocks after it, this program hears nothing.
+;
+; IN pin 0 and the JMP pin are CMD; IN pin 1 is CLK. CMD is read when CLK has risen.
+
+.program listen
+.in 2 left auto 32
+
+.wrap_target
+idle:
+    wait 0 pin 1
+    wait 1 pin 1
+    jmp pin idle                ; a 0 is the start bit
+    wait 0 pin 1
+    wait 1 pin 1
+    jmp pin command             ; transmission bit: 1 from the host, 0 from the card
+
+; An answer. Shift its index into 32 ones: if they stay ones, the index is 111111.
+    mov isr, ~null
+    set x, 5
+index:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- index
+    mov x, ~isr                 ; 0 for 111111
+    mov isr, null
+    set y, 4                    ; 5 times 8 bits are left
+    jmp x-- skip
+    set y, 15                   ; 16 times 8
+skip:
+    set x, 7
+clock:
+    wait 0 pin 1
+    wait 1 pin 1
+    jmp x-- clock
+    jmp y-- skip
+    jmp idle
+
+command:
+    in null, 19
+    set y, 2                    ; 3 times 15 bits: index, argument, CRC7
+part:
+    set x, 14
+bit:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1                  ; the 13th and the 45th bit complete a word, which goes to the RX FIFO
+    jmp x-- bit
+    jmp y-- part
+.wrap

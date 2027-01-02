@@ -1,0 +1,81 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; S/PDIF transmitter (IEC 60958, consumer digital audio), on one lane.
+;
+; The host sends one word per subframe, lowest bit first on the wire, and nothing else:
+;
+;   bits 0-23  the audio sample (bits 0-3 are the "auxiliary" bits)
+;   bit 24 validity, bit 25 user data, bit 26 channel status; bits 27-31 are not used
+;
+; This program adds the rest: the preambles and where each belongs, the line code and the parity bit.
+;
+; Line code (biphase mark). A bit lasts 2 UI. The line changes at the start of every bit, and once more in
+; its middle if the bit is 1. One UI is 3 ticks here, so a subframe of 64 UI takes 192 ticks.
+;
+; Preambles (4 bits long, and they break that rule on purpose), one character per UI:
+;   B 11101000  subframe 1 of the first of 192 frames     line: 3 UI high, 1 low, 1 high, 3 low
+;   W 11100100  subframe 2 of every frame                       3 UI high, 2 low, 1 high, 2 low
+;   M 11100010  subframe 1 of the other 191 frames              3 UI high, 3 low, 1 high, 1 low
+;
+; Parity. The number of ones in a subframe must be even. Each of its 28 bits changes the line once, and each
+; 1 once more, so with even parity the line ends where it began: at 0. The program turns this around: it
+; ends the parity bit at 0, whatever the level is, and that makes the parity even.
+;
+; Pins: OUT, IN and SET pin 0 = the S/PDIF line. SET pin 1 = JMP pin = the word clock: high in subframe 1,
+; low in subframe 2. The program needs it to know which subframe comes next. Any pins that the lane drives.
+; Registers: X = the bit, or setup. Y = frames until the next B. ISR = 191, the M preambles in a block.
+; Sampling frequency: clk / (384 * CLKDIV), for example 48 kHz = 36.864 MHz / (384 * 2).
+; Start it after a reset or a RESTART (Y and ISR must be 0), with the first words already in the FIFO.
+
+.program spdif
+.out 1 right 27                 ; no autopull: `!osre` is then true until 27 bits are out
+.in 32 left
+.set 2
+
+; Once. A receiver must measure the bit rate before it can read anything, so the lane first sends one
+; subframe by itself: a W with zeros, as if it ended the block before. The word clock rises one tick
+; before the line does, so that it can trigger a logic analyzer.
+    set x, 23                   ; 10111b
+    in x, 5
+    in x, 3                     ; ISR = 10111 111b = 191
+    set pins, 2                 ; tick -1   word clock 1: a W comes next
+    set pins, 3                 ; tick 0    the line rises
+    mov osr, null       [6]     ;      1    27 zeros
+    jmp high                    ;      8
+
+subframe:
+    mov pins, !null             ; tick 0    the line rises: it was 0. This also ends the parity bit
+    pull block          [7]     ;      1    the one place where the lane waits for the host
+high:
+    mov pins, null              ;      9    3 UI are over
+    jmp pin, w                  ;     10
+    jmp y--, m                  ;     11
+;b:
+    set pins, 3         [2]     ;     12
+    set pins, 2                 ;     15
+    mov y, isr          [6]     ;     16
+    jmp bit                     ;     23
+w:
+    set pins, 0         [3]     ;     11
+    set pins, 1         [2]     ;     15
+    set pins, 0         [4]     ;     18
+    jmp bit                     ;     23
+m:
+    set pins, 2         [5]     ;     12
+    set pins, 3         [2]     ;     18
+    set pins, 2         [2]     ;     21
+
+bit:
+    mov pins, !pins             ; tick 0    of 6: change
+    out x, 1                    ;      1
+    jmp x--, mark               ;      2
+    jmp !osre, bit      [2]     ;      3    a 0 does not change again
+.wrap_target
+    mov pins, !pins     [2]     ; tick 0    the parity bit
+    mov pins, null      [1]     ;      3    ends at 0
+    jmp subframe                ;      5
+mark:
+    mov pins, !pins             ;      3    a 1 changes again
+    jmp !osre, bit      [1]     ;      4
+.wrap                           ; the last bit was a 1: on to the parity bit, in no time

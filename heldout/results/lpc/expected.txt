@@ -1,0 +1,288 @@
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0xb50fcd2f
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x85
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x82e5453d
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x06
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0xbf7c9b73
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xe8
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x5099
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x4d
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x949f428c
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xc3
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x2d56b73a
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x03
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0xd1debc33
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x0f
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x33fe
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x29
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x1759663b
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xc2
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0xfa3f
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x67
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x59b7539c
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xbd
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0xaadc
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xa9
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x260a5abf
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x4a
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x2b19
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x54
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x350d9cee
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x13
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x8146f917
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x9d
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0xfe8d
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xbc
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x8236
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x51
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0xbc1f
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xd6
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x2ab40b9b
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xc0
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x2cd8
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xde
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x3d2afb35
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xf9
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0x263737bc
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x9b
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0xe9077aba
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x33
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: Memory read
+addr	Address: 0xdfff6429
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x7c
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x6556
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0xc9
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x814b
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x9c
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x6459
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0xbb
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0xa604
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x2a
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x93bd
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x9d
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x797a
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 0000
+data	DATA: 0x2a
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111
+start	Start of cycle for a target
+cycle-type	Cycle type: I/O read
+addr	Address: 0x21b0
+tar1	TAR, cycle 0: 1111
+tar1	TAR, cycle 1: 1111
+sync	SYNC, cycle 0: 1010
+data	DATA: 0x8a
+tar2	TAR, cycle 0: 1111
+tar2	TAR, cycle 1: 1111

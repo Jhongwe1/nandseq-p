@@ -1,0 +1,90 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Qi wireless charging: the data packets that a Power Receiver (a phone) sends to the Power Transmitter (the
+; charger) by switching a load on and off. Qi Specification 1.3, Communications Physical Layer, chapter 2.
+;
+;   bit      500 us. Every bit starts with an edge; a ONE has a second edge in its middle.
+;   byte     11 bits: start bit ZERO, 8 data bits from the lowest on, odd parity, stop bit ONE.
+;   packet   11 ONEs (the preamble), header, message, checksum. Then the load goes off, for 7 ms or more.
+;
+; The host pushes the bytes of its packets, one byte to a FIFO word, and nothing else: no lengths, no marks
+; between packets. PUSH8 puts four copies of the byte into the word. The lane finds the end of a packet
+; from its header, as a charger does (table 5).
+;
+; Only edges carry data, so a packet may begin with the load off or on. This program begins it so that it
+; ends with the load on: the load going off then is an edge at the end of the last bit. A packet with an
+; even number of bytes therefore begins with the load on, from half a bit before its preamble. The
+; specification draws all packets from "off"; an even one then has no edge at its end, and sigrok's decoder
+; does not finish its last byte (see notes.md).
+;
+; One lane, 31 instructions, 1 pin (OUT and IN base). 50 ticks a bit, so a tick is 10 us.
+;
+;   Y      counts the bytes of the packet down, one at every start bit. In the last byte it is equal to ISR
+;   ISR    -10 or -2. Both are even, so "not Y" has the lowest bit 1 in the last byte, 0 in the byte before,
+;          and so on back to the preamble. That is the level at which each byte has to end; 1 is "load on"
+;   X      the bits that `ones` still has to send, less one
+;   OSR    the byte being sent
+
+.program qi_tx
+.origin 0                           ; `out pc, 1` below jumps to address 0 or 1
+.out 1 right manual 8               ; a byte is out after 8 bits
+.in 1 right manual
+.define HALF 25                     ; ticks in half a bit
+
+; The middle of a data bit. The bit itself was the jump to here.
+mid_zero:                           ; address 0: a ZERO has no edge here
+    jmp next_bit        [HALF - 2]
+mid_one:                            ; address 1: a ONE has
+    mov pins, !pins     [HALF - 2]
+next_bit:
+    jmp !osre bit
+
+; X + 1 bits that go to the level "not Y" in their middle. For the preamble and the stop bit, which begin at
+; that level, this is a ONE. The parity bit needs no counting: with odd parity the 11 bits of a byte have an
+; odd number of ZEROs, so a byte always ends at the other level than it began, and going there makes the
+; parity bit a ONE or a ZERO, whichever is right.
+ones:
+    mov pins, !pins     [HALF - 1]
+.wrap_target
+half:                               ; a packet begins here: load on, if it has to begin with the load on
+    mov pins, !y        [HALF - 2]
+    jmp x-- ones
+
+    mov pins, !pins     [31]        ; the start bit of the next byte; after the last byte, load off
+    mov x, isr
+    jmp x!=y more
+    set x, 18
+gap:
+    jmp x-- gap         [31]        ; 19 * 32 ticks. With all around it, 7.0 to 7.1 ms from the middle of the
+                                    ; last stop bit to the next preamble
+; The header h, and from it the number of bytes in the packet, header and checksum included: Y - ISR.
+;   h >= 0x80   h[6:3] + 10         ; table 5, for all headers that the specification defines (see notes.md)
+;   h < 0x80    h[6:4] + 2, but with 1 for h[6:4] = 0
+public idle:
+    pull block
+    out null, 3
+    out isr, 4                      ; h[6:3]
+    out y, 1                        ; h[7]
+    set x, 9
+    jmp y-- sized
+    in null, 1                      ; h[6:4]
+    set x, 1
+    mov y, isr
+    jmp y-- sized
+    mov isr, x                      ; 1 for 0
+sized:
+    mov y, isr
+    mov isr, !x                     ; -10 or -2
+    mov osr, osr                    ; the second copy of the header, and a new count of its bits
+    set x, 11                       ; half a bit, then 11 ONEs
+.wrap
+
+more:
+    jmp y-- get                     ; one byte less
+get:
+    pull ifempty block              ; the header is there already
+    set x, 1            [2 * HALF - 37]     ; the start bit is as long as the others
+bit:
+    mov pins, !pins     [HALF - 2]
+    out pc, 1

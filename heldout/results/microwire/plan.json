@@ -1,0 +1,1 @@
+{"decoder": "microwire", "wires": {"cs": 9, "sk": 8, "si": 10, "so": 0}, "options": {}, "clock_hz": 40000000}

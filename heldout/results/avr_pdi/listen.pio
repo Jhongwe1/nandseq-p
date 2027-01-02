@@ -1,0 +1,24 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Listens to PDI, the two wires between a programmer and an XMEGA, and drives nothing. It takes PDI_DATA at each
+; rising edge of PDI_CLK: while no frame is on the way, a low level is a start bit, and 11 more bits follow.
+;
+; RX FIFO: one frame a word, no matter who sent it: bits 28:21 the byte, 29 parity, 31:30 the two stop bits.
+; Pins: PDI_DATA is the IN and JMP pin, PDI_CLK the next one.
+
+.program listen
+.in 2 right auto 11
+
+.wrap_target
+idle:
+    wait 0 pin 1
+    wait 1 pin 1
+    jmp pin, idle
+    set x, 10
+bit:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x--, bit
+.wrap

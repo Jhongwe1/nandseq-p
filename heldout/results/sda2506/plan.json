@@ -1,0 +1,1 @@
+{"decoder": "sda2506", "wires": {"clk": 8, "d": 0, "ce": 9}, "options": {}, "clock_hz": 400000}
