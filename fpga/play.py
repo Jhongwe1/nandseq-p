@@ -8,6 +8,10 @@ A question is a line: its name, how long the script may run in ms, and the 1,024
 if it is the same the script starts. At the end TRACE is read two times. A character that gets lost on the wire makes an answer too short or BUF another one.
 Then the question is asked again, from the reset on, at most 20 times. How often is in the answer: its name, the tries, TRACE.
 
+Nobody reads back the reset and GO, so there are other signs. The chip's clock TS counts from the reset on: if it is not near 0 then, there was none. TRACE is 0 after a
+reset and 1 when a script starts: if it still is at the end, no script has run. And GO has to come soon after the reset, as test/one_answer.py has tried no later start of
+the clock. If one of them is not as it should be, the question is asked again, too. What the TRACE of a script is, plays no part in it. test/wire.py tries all that.
+
 Behind the words there may be a letter of text_host.v, who gets the chip's pins (O if there is none), and then an address in BUF and a number: so many words from there
 are in the answer, too."""
 import argparse
@@ -16,9 +20,11 @@ import time
 
 from port import FAST, SLOW, Port
 
-# Frames of docs/info.md: how many words BUF has, BUF from word 0 on (write, read), GO, is the script still at work, TRACE
-SIZE, WRITE, READ, GO, BUSY, TRACE = "07b000000000", "090000", "0a000000", "03b100010000", "07b100000000", "07be00000000"
+# Frames of docs/info.md: how many words BUF has, BUF from word 0 on (write, read), GO, is the script still at work, TRACE, the clock TS
+SIZE, WRITE, READ, GO, BUSY, TRACE, TS = "07b000000000", "090000", "0a000000", "03b100010000", "07b100000000", "07be00000000", "078300000000"
 RUN = 0x00010000                            # the bit of SCRIPT_CTRL that says so
+NO_SCRIPT = "00000000", "00000001"          # TRACE after a reset, and if a script has not run for one clock cycle
+SLACK = 3_900_000                           # clock cycles, 0.1 s: so much longer than the wire needs the computer may take from the reset to GO
 
 
 class Lost(Exception):
@@ -30,7 +36,7 @@ def ask(port, line):
         answer = port.exchange(line + "\n", 1, port.patience * (0.3 + len(line) * 30 / port.baud)).strip()
     except TimeoutError:
         raise Lost from None
-    if len(answer) != len(line):
+    if len(answer) != len(line) or not set(answer) <= set("0123456789abcdef"):
         raise Lost
     return answer
 
@@ -68,12 +74,17 @@ def find(port, faster):
 
 
 def question(port, image, ms, who="O", address=0, count=0):
-    port.exchange("OR" + who, 0)             # first nobody has the pins. So a flash inside the FPGA is a new one each time
+    begin = time.monotonic()
+    port.exchange("OR" + who + "\n", 0)      # first nobody has the pins. So a flash inside the FPGA is a new one each time
     time.sleep(0.001 * port.patience)
+    if not 0 < last(ask(port, TS)) < 4_000_000:                 # without a reset it would have counted all of the last question, too
+        raise Lost
     ask(port, WRITE + image)
     if ask(port, READ + "0" * len(image))[len(READ):] != image:
         raise Lost
     ask(port, GO)
+    if time.monotonic() - begin > port.patience * (port.slack + 20 * len(image) / port.baud):        # ten bits for a character, and the image goes there and comes back
+        raise Lost
     end = time.monotonic() + port.patience * (ms / 1000 + 0.05)
     while last(ask(port, BUSY)) & RUN:
         if time.monotonic() > end:
@@ -81,7 +92,7 @@ def question(port, image, ms, who="O", address=0, count=0):
         time.sleep(ms / 20000)
     look = [TRACE] + [f"0a{int(address):04x}00" + "0" * 8 * int(count)] * bool(int(count))
     one, two = ([ask(port, line) for line in look] for _ in range(2))
-    if one != two:
+    if one != two or one[0][-8:] in NO_SCRIPT:
         raise Lost
     return " ".join([one[0][-8:], *(words[len(READ):] for words in one[1:])])
 
@@ -99,6 +110,7 @@ def ready(a):
     """The port, as the options want it"""
     port = Port(a.port)
     port.patience = a.patience * max(1, 40 / a.mhz)         # the times in the questions are for 40 MHz
+    port.slack = SLACK / (a.mhz * 1e6)
     port.slow, port.fast = (SLOW, FAST) if a.mhz == 40 else (round(a.mhz * 1e6 / cycles) for cycles in (347, 40))      # text_host.v: clock cycles for a bit
     return port
 

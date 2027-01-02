@@ -10,6 +10,7 @@
 import argparse
 import concurrent.futures
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,11 +32,13 @@ def plant(k, folder):
 
 
 def ask(folder, k):
-    """What the chip with mistake k answers, as experiments.py wants it: {question: TRACE}. None if the compiler refuses it"""
+    """What the chip with mistake k answers, as experiments.py wants it: {question: TRACE}. None if the compiler refuses the Verilog with the mistake in it"""
     with tempfile.TemporaryDirectory() as build:
         made = subprocess.run(["make", "-s", "-C", str(ROOT / "fpga"), "BOARD=acorn", f"WRONG={k}", f"BUILD={build}", f"{build}/ask/ask"], capture_output=True, text=True)
         if made.returncode:
-            return None
+            if re.search(r"%Error[^:]*: \S*/src/\w+\.v:\d+:", made.stdout + made.stderr):
+                return None
+            sys.exit(f"mistake {k}: nothing is wrong with the Verilog, and it was not built. Is there too little memory for so many at a time?\n" + (made.stdout + made.stderr)[-1500:])
         said = subprocess.run([f"{build}/ask/ask", str(folder / "questions.txt")], capture_output=True, text=True, check=True).stdout
     return {name: trace for name, _, trace, *_ in map(str.split, said.splitlines())}
 
@@ -76,7 +79,8 @@ def main():
     if a.what == "plant":
         return plant(int(a.more[0]), Path(a.more[1]))
     folder, which = Path(a.more[0]), [int(k) for k in a.more[1:]] or range(len(MUTANTS))
-    right = {name: trace for name, trace, *planted in map(str.split, open(folder / "expected.txt")) if not planted}
+    expected = [line.split() for line in open(folder / "expected.txt")]
+    right, clock = {name: trace for name, trace, *mark in expected if not mark}, {name for name, *more in expected if "clock" in more}
     with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 1) // 2)) as pool:
         for k, said in zip(which, pool.map(lambda k: ask(folder, k), which)):
             what = "the compiler refuses it"
@@ -84,7 +88,7 @@ def main():
                 seen = [name for name in right if said[name] != right[name]]
                 what = f"{len(seen)} of {len(right)} questions see it" + (f", {sum(t == 'busy' for t in said.values())} do not end" if "busy" in said.values() else "")
                 (folder / f"wrong-{k}").mkdir(exist_ok=True)
-                (folder / f"wrong-{k}" / "expected.txt").write_text("".join(f"{name} {trace}\n" for name, trace in said.items()))
+                (folder / f"wrong-{k}" / "expected.txt").write_text("".join(f"{name} {trace}{' clock' if name in clock else ''}\n" for name, trace in said.items()))
             print(f"{k}: {what}: {MUTANTS[k][1]}{': ' + ' '.join(seen) if said and len(seen) < 10 else ''}", flush=True)
 
 

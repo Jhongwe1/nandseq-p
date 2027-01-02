@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT / "fpga"))
 import board as tool  # noqa: E402
 from nandseq import host, isa  # noqa: E402
 
+GO = host.write_regs(isa.REG_SCRIPT_CTRL, isa.SCRIPT_GO).hex() + "\n"
+
 
 class Port:
     path = "the simulation"
@@ -22,6 +24,10 @@ class Port:
 
     @resume
     async def exchange(self, text, lines, seconds=5):
+        if text == GO:                                                  # a character takes 80 clock cycles here, and 400 on a board. CS# is low until the end of the line, and a program can see that
+            await self.usb.send(text[:-1])
+            await Timer(320 * 25, unit="ns")
+            text = "\n"
         await self.usb.send(text)
         for _ in range(20_000):
             if self.usb.text.count("\n", self.read) >= lines:
@@ -65,7 +71,12 @@ async def test_random_experiments(dut):
     """Random images on the board and on the model: the same TRACE. And one that is wrong on purpose is found"""
     usb = await power_on(dut)
     kept = [e for e in (tool.experiment(seed, LANES) for seed in range(24)) if e]
-    said = []
+    more, wanted, said = [(999, kept[0][1], kept[0][2] ^ 1)], [999], []
+    if LANES == 4:                                                      # the programs of other chips are other ones
+        seed151, seed68 = tool.experiment(151), tool.experiment(68)
+        assert seed151[2] == 0x2241ED59, "the answer of the first borrowed board (acorn.md)"
+        more += [seed151, (998, seed151[1], 0xC0F64672), (68, seed68[1], seed68[2] ^ 1)]        # 998: if CS# went high at once. 68 reads the clock, so nobody can say that it is wrong
+        wanted += [998]
 
     def on_the_pc():
         board = Quick(Port(usb), dut)
@@ -75,7 +86,8 @@ async def test_random_experiments(dut):
         assert dut.eight_on.value == 1 and dut.other_oe_n.value == 0, "asking who is there has taken the supply away"
         assert board.begin() == LANES and dut.eight_on.value == 0
         board.faster()
-        return tool.compare(board, [*kept, (999, kept[0][1], kept[0][2] ^ 1)], said.append)
+        return tool.compare(board, [*kept, *more], said.append, LANES)
     n, wrong = await bridge(on_the_pc)()
-    dut._log.info(f"{n - 1} random experiments; not the TRACE of the model: seeds {wrong}, and 999 is wrong on purpose")
-    assert wrong == [999] and len(kept) > 10, said
+    dut._log.info(f"{n} random experiments; not the TRACE of the model: seeds {wrong}, and these are wrong on purpose")
+    assert wrong == wanted and len(kept) > 10, said
+    assert sum("reads the clock" in line for line in said) == (LANES == 4), said

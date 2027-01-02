@@ -21,6 +21,7 @@ serial port ─► text_host.v ─► SPI port ┐
 | [boards/](boards/) | the clock, the pins, how the bitstreams are made, and their SHA-256 |
 | [zero.py](zero.py) | question zero: is the bitstream what it should be? |
 | [experiments.py](experiments.py), [play.py](play.py), [port.py](port.py) | questions for a board, the program next to the board, and the verdict |
+| [results/](results/) | what each board has said, and what is right |
 | [board.py](board.py) | random experiments on a board that is on your own desk |
 | [sta.py](sta.py) | the longest path, from the delays that nextpnr writes |
-| [test/](test/) | all of it in simulation, planted mistakes (would a board with a wrong chip be found out?), and a look into the finished bitstream |
+| [test/](test/) | all of it in simulation, planted mistakes (would a board with a wrong chip be found out?), a proof that the questions have only one right answer, and a look into the finished bitstream |

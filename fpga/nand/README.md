@@ -63,6 +63,10 @@ Written before the first board has run it.
   and as a whole board, asked through its serial port, it has given the right answers to zero.py and to `201-cuts`. The file was read back, too.
 - **The questions and the answers** are the two files with the SHA-256 `d08576ecb8ca9dddcfb1b084790c48a9308bc42003a788977c48bed77e96f247` and
   `721f152ae70d63d041da72932ccfd2072cc6ed33ad68632f404b5c8f6b776084`. The computer next to the board gets the first one only.
+- **No host and no start of the clock can change an answer.** A program in the chip can see the pins of the host and the chip's clock TS, and on a board both are another one each time. So
+  [one_answer.py](../test/one_answer.py) `--nand 201-cuts` simulates the chip and this flash with both unknown, and also what an earlier question has left in the memory. At the end each bit of TRACE is
+  known all the same, and it is the right one: for `201-cuts` after 2,282,455 clock cycles, for `2000-cuts` after 22,929,196, and for the flash's question zero after 78,457,591. `million-cuts` is too long for
+  this. But it is the program of `2000-cuts`, and only six of its words are other ones, 168 to 170, 336, 337 and 339: more rounds, and other pages.
 - **Question zero comes first**, as in acorn.md and with the same rule: if it fails, the bitstream is wrong, and nothing else is asked. Here it has two parts. [zero.py](../zero.py) is for the chip. The
   other one is for the flash, [zero.txt](zero.txt): the chip writes eight blocks, all that the flash has room for, and reads them again only then, 32 times with other words, 8,192 pages. After that
   each bit of the 66 block RAMs with the pages has been 0 and 1. The power stays on. No bit may be wrong, and TRACE has to be `36c8a0fb`: [answers-zero.txt](answers-zero.txt), from the chip's RTL in

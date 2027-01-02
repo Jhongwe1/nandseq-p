@@ -9,7 +9,8 @@
                                               others stop too soon or too late. The model would take an hour for each, so the TRACE is that of the chip's RTL in simulation (test/ask_the_rtl.cpp)
   experiments.py judge DIR answers.txt ...    exits with 0 if every answer is the expected one, and if just those 20 are not
 
-TRACE has every output pin of the chip on every clock cycle of the experiment in it (docs/isa.md 14.8). The images are the random ones of the chip's lockstep test."""
+TRACE has every output pin of the chip on every clock cycle of the experiment in it (docs/isa.md 14.8). The images are the random ones of the chip's lockstep test. test/one_answer.py says whether
+each of them has only one right answer."""
 import argparse
 import hashlib
 import multiprocessing
@@ -24,6 +25,7 @@ from board import LIMIT, WORDS, Chip, some
 from nandseq import script  # noqa: E402 - board.py knows where it is
 
 PLANTED = 20
+CLOCK = {"seed68", "seed575", "seed1155"}   # their program reads the chip's clock TS, and for some starts of it another TRACE is the right one. They are asked, but they do not count
 SECONDS = 4                                 # for a long one
 
 
@@ -52,7 +54,7 @@ def make(folder, n):
     with open(folder / "questions.txt", "w") as q, open(folder / "expected.txt", "w") as e:
         for k, (seed, words, trace) in enumerate(good):
             print(f"seed{seed}", LIMIT / 40_000, "".join(f"{w:08x}" for w in spoiled.get(k, words)), file=q)
-            print(f"seed{seed}", f"{trace:08x}", "planted" if k in planted else "", file=e)
+            print(f"seed{seed}", f"{trace:08x}", "planted" if k in planted else "clock" if f"seed{seed}" in CLOCK else "", file=e)
     hashes(folder, "questions.txt", "expected.txt")
 
 
@@ -100,13 +102,13 @@ def judge(folder, files):
     for path in files:
         got = {name: (int(tries), trace) for name, tries, trace, *_ in map(str.split, open(path))}
         expected = folder / ("long-expected.txt" if next(iter(got), "").startswith("long") else "expected.txt")
-        want = {name: (trace, bool(planted)) for name, trace, *planted in map(str.split, open(expected))}
-        other = {name for name in want if name in got and got[name][1] != want[name][0]}
-        planted = {name for name in want if want[name][1]}
+        want = {name: (trace, *mark) for name, trace, *mark in map(str.split, open(expected))}
+        planted, clock = ({name for name in want if mark in want[name]} for mark in ("planted", "clock"))
+        other = {name for name in want if name in got and got[name][1] != want[name][0]} - clock
         missing = len(want) - len(got.keys() & want.keys())
         ok = not missing and other == planted and not any(t in ("busy", "lost") for _, t in got.values())
         fine &= ok
-        print(f"{path}: {len(got)} answers, {len(got.keys() - planted - other)} with the TRACE of the model; planted mistakes found: {len(planted & other)} of {len(planted)}; "
+        print(f"{path}: {len(got)} answers, {len(got.keys() - planted - clock - other)} with the right TRACE; planted mistakes found: {len(planted & other)} of {len(planted)}; "
               f"other differences: {len(other - planted)} {sorted(other - planted)[:10] or ''}; missing: {missing}; asked again: {sum(t - 1 for t, _ in got.values())}"
               f"  {'PASS' if ok else 'FAIL'}")
     sys.exit(not fine)

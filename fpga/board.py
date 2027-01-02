@@ -6,7 +6,7 @@
   board.py id                 finds the board, and asks the chip who it is. It disturbs nothing that is going on
   board.py random [N]         N random experiments, 1,000 if nothing is said: each runs on the chip and on the Python model, and TRACE has to be the
                               same. TRACE has every output pin on every clock cycle of the experiment in it. The sockets lose their supply, and
-                              nothing has to be connected
+                              nothing has to be connected. A few programs read the chip's clock, and have more than one right answer. They do not count
   board.py O|N|S|I|L          who gets the chip's pins and a supply: nobody, the NAND, the SPI flash, the EEPROM, or the SPI flash of another
                               controller. It stays like that until the next letter, or until the board loses its power
 
@@ -96,6 +96,21 @@ class Board:
 
 # ------------------------------------------------------------------ random experiments
 LIMIT = 20_000                              # clock cycles
+LATE = 338                                  # clock cycles from GO to CS# high. A script starts with the last bit of GO, and text_host.v takes CS# high when the end of the line is there, one character later
+
+
+def answer(words, lanes=isa.LANES, ts=0):
+    """The TRACE that a board has to give, at 1,000,000 baud. A program can see that CS# is still low when it starts"""
+    chip, levels = Chip(lanes=lanes), itertools.chain([(0, 0)] * LATE, itertools.repeat((4, 0)))
+    chip.core.ts = ts
+    chip.load(words)
+    chip.run(pins=lambda chip: next(levels), limit=3 * LIMIT)
+    return chip.dp.trace
+
+
+def some_answers(words, lanes, n=200):
+    """The TRACEs that come out if the clock TS of the chip starts somewhere else each time, as on a board"""
+    return {answer(words, lanes, random.Random(k).randrange(6_000_000, 10_000_000)) for k in range(n)}
 
 
 def wires(r, hold):
@@ -118,8 +133,8 @@ def frames(r):
 
 
 def experiment(seed, lanes=isa.LANES):
-    """The image of a seed and the TRACE that it has to have: (seed, words, trace). None if it takes too long, or if it is not the same every time: the
-    program of a lane can read the clock (TS) and the pins of the host's SPI port, and on a board both depend on the PC."""
+    """The image of a seed and the TRACE that a board has to give: (seed, words, trace). None if it takes too long, or if TRACE is not the same for six hosts: the
+    program of a lane can read the clock (TS) and the pins of the host's SPI port, and on a board both depend on the PC. Six are not all: see test/one_answer.py"""
     words = randimage.random_image(random.Random(seed), WORDS, lanes)
     r, traces = random.Random(~seed), set()
     for ts, levels in ((0, itertools.repeat((4, 0))), (r.getrandbits(31) | 1 << 31, frames(r)), (r.getrandbits(31), frames(r)), (r.getrandbits(23), wires(r, (4, 4))),
@@ -134,15 +149,17 @@ def experiment(seed, lanes=isa.LANES):
         traces.add(chip.dp.trace)
         if len(traces) > 1:
             return None
-    return seed, words, traces.pop()
+    return seed, words, answer(words, lanes)
 
 
-def compare(board, experiments, say=print):
-    """Runs them. Returns how many there were, and the seeds whose TRACE was another one"""
+def compare(board, experiments, say=print, lanes=isa.LANES):
+    """Runs them. Returns how many there were, and the seeds whose TRACE was another one, if they have only one right answer"""
     n, wrong = 0, []
     for seed, words, want in experiments:
         got, n = board.trace(words), n + 1
-        if got != want:
+        if got != want and len(some_answers(words, lanes)) > 1:
+            say(f"seed {seed}: its program reads the clock, and it has more than one right answer. So it does not count")
+        elif got != want:
             wrong.append(seed)
             say(f"seed {seed}: TRACE is {got:08x} on the board, and {want:08x} on the model")
         if n % 100 == 0:
@@ -187,7 +204,7 @@ def main():
         lanes = board.begin()
         board.faster()
         with multiprocessing.Pool() as pool:
-            n, wrong = compare(board, some(a.n, lanes, pool))
+            n, wrong = compare(board, some(a.n, lanes, pool), lanes=lanes)
         print(f"{n} random experiments, {n - len(wrong)} with the same TRACE as on the model" + (f". Not these seeds: {wrong[:20]}" if wrong else ""))
         board.say("R")
         sys.exit(bool(wrong))

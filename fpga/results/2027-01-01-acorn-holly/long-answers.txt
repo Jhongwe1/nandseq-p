@@ -1,0 +1,17 @@
+long9 1 bd20bf7c
+long17 1 012ad08b
+long19 1 48df9d2b
+long23 1 b69feb75
+long41 1 90177c5b
+long61 1 879c5402
+long76 1 e545741e
+long80 1 b7159656
+long96 1 f4bfbef2
+long130 1 6ba751d7
+long142 1 cad0d880
+long147 2 e0051536
+long171 1 92597b0e
+long172 1 d6cb679d
+long179 1 e66d32a8
+long188 1 3547f433
+long200 1 aa5c1ca8
