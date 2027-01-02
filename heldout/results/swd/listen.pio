@@ -1,0 +1,55 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Listens to Serial Wire Debug without driving a wire, and hands the host every transfer.
+;
+; SWDIO is read in the middle of SWCLK's low phase, 20 clock cycles after the fall at 500 kHz: the debugger has
+; changed it by then, and the target does so only after the next rise.
+;
+; After OK the host gets 45 bits in two words, the last 13 at the top of the second: APnDP, RnW, A[2], A[3],
+; Parity, Stop, Park, turnaround, ACK[0..2]; then for a read RDATA, parity, turnaround, for a write turnaround,
+; WDATA, parity. After WAIT or FAULT it gets 12 bits at the top of one word: the same up to ACK, and a turnaround.
+; IN pin 0 and JMP pin: SWDIO. IN pin 1: SWCLK.
+.program swd_listen
+.in 32 right auto 32
+reset:
+    mov isr, null                           ; no request: a line reset, or the switch from JTAG to SWD
+    wait 0 pin 0
+.wrap_target
+idle:
+    wait 1 pin 1
+    wait 0 pin 1                    [19]
+    jmp pin, start
+    jmp idle
+start:
+    set x, 5
+request:
+    wait 1 pin 1
+    wait 0 pin 1                    [19]
+    in pins, 1                              ; APnDP, RnW, A[2], A[3], Parity, Stop
+    jmp x--, request
+    jmp pin, reset                          ; the Stop of a request is 0
+    set x, 2
+answer:
+    wait 1 pin 1
+    wait 0 pin 1                    [19]
+    in pins, 1                              ; Park, turnaround, ACK[0]
+    jmp x--, answer
+    jmp pin, ok
+    set x, 2                                ; WAIT, FAULT: ACK[1], ACK[2], turnaround (high: not a Start)
+    jmp last
+ok:
+    set x, 3                                ; the first 4 of 36
+data:
+    wait 1 pin 1
+    wait 0 pin 1                    [19]
+    in pins, 1
+    jmp x--, data
+    set x, 31
+last:
+    wait 1 pin 1
+    wait 0 pin 1                    [19]
+    in pins, 1
+    jmp x--, last
+    push
+.wrap

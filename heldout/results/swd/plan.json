@@ -1,0 +1,1 @@
+{"decoder": "swd", "wires": {"swclk": 8, "swdio": 0}, "options": {}, "clock_hz": 40000000}

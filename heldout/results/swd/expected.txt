@@ -1,0 +1,165 @@
+reset	LINERESET
+enable	JTAG->SWD
+reset	LINERESET
+read	IDCODE
+ack	OK
+data	0xd4e01a49
+write	W ABORT
+ack	OK
+data	0x0000001f
+read	RDBUFF
+ack	WAIT
+read	RESEND
+ack	FAULT
+read	R AP4
+ack	FAULT
+read	R AP8
+ack	OK
+data	0xb30212ee
+read	R AP4
+ack	WAIT
+read	R AP4
+ack	OK
+data	0x7d4f0f71
+read	R CTRL/STAT
+ack	OK
+data	0x08f45f82
+write	W APc
+ack	WAIT
+write	W CTRL/STAT
+ack	FAULT
+write	W SELECT
+ack	FAULT
+write	W ABORT
+ack	OK
+data	0x00000005
+write	W AP0
+ack	FAULT
+write	W APc
+ack	OK
+data	0x41a177e5
+read	R AP4
+ack	WAIT
+read	R AP4
+ack	WAIT
+read	RESEND
+ack	OK
+data	0x6aaea0e9
+write	W ABORT
+ack	OK
+data	0x00000018
+read	IDCODE
+ack	OK
+data	0xee301d43
+write	W ABORT
+ack	OK
+data	0x00000009
+write	W AP8
+ack	FAULT
+read	R AP0
+ack	WAIT
+read	R AP0
+ack	OK
+data	0x4a6d47c4
+read	R CTRL/STAT
+ack	OK
+data	0x502e7852
+read	RDBUFF
+ack	OK
+data	0x3004a419
+read	RESEND
+ack	WAIT
+write	W AP8
+ack	OK
+data	0x5c65cee1
+write	W AP4
+ack	FAULT
+read	R AP0
+ack	FAULT
+write	W SELECT
+ack	FAULT
+read	RDBUFF
+ack	OK
+data	0x6e0c9572
+write	W APc
+ack	WAIT
+read	R AP8
+ack	WAIT
+read	R APc
+ack	OK
+data	0x41a266c2
+read	R AP0
+ack	WAIT
+write	W ABORT
+ack	OK
+data	0x00000003
+write	W AP8
+ack	FAULT
+read	R CTRL/STAT
+ack	OK
+data	0x046d5682
+write	W APc
+ack	OK
+data	0x52dacca9
+write	W AP0
+ack	WAIT
+write	W ABORT
+ack	OK
+data	0x00000007
+read	IDCODE
+ack	OK
+data	0xb4801435
+read	IDCODE
+ack	OK
+data	0x79701727
+write	W SELECT
+ack	OK
+data	0x46000080
+write	W CTRL/STAT
+ack	FAULT
+write	W CTRL/STAT
+ack	FAULT
+read	RDBUFF
+ack	WAIT
+write	W AP0
+ack	WAIT
+write	W SELECT
+ack	WAIT
+write	W APc
+ack	OK
+data	0x3895f48a
+write	W APc
+ack	OK
+data	0x6a4b0296
+read	IDCODE
+ack	OK
+data	0x95d01e59
+write	W ABORT
+ack	OK
+data	0x00000006
+write	W ABORT
+ack	OK
+data	0x00000019
+write	W CTRL/STAT
+ack	FAULT
+write	W AP4
+ack	WAIT
+read	IDCODE
+ack	OK
+data	0x2330165b
+read	RESEND
+ack	WAIT
+write	W SELECT
+ack	OK
+data	0xb70000d0
+read	RESEND
+ack	FAULT
+write	W AP4
+ack	WAIT
+write	W ABORT
+ack	OK
+data	0x0000000e
+write	W AP0
+ack	WAIT
+write	W AP0
+ack	WAIT

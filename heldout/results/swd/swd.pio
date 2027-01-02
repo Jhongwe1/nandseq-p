@@ -1,0 +1,95 @@
+; Copyright (c) 2026 Chung-Wei Lan
+; SPDX-License-Identifier: Apache-2.0
+;
+; Serial Wire Debug (SWD), the debugger's side: Arm Debug Interface v5.2 (IHI 0031E), chapter B4.
+; A bit lasts 8 ticks: SWCLK is low for 4, then high for 4. The debugger changes SWDIO when SWCLK falls
+; (in a write one tick later, from WDATA on), the target when it rises.
+; SWDIO is lane pin 0, SWCLK lane pin 8. Both lanes must start in step.
+
+; SWCLK, on a lane of its own. It never stops.
+; IN and OUT: SWCLK.
+.program swclk
+.pio_version 1
+.in 1
+.out 1
+.set 0
+    mov pins, ~pins                 [3]
+
+
+; Once, before anything else: 50 or more bits high, the 16 bits that switch a debug port from JTAG to SWD,
+; 50 or more bits high (the line reset), then low. An empty word to the host says that it is done.
+; SET: SWDIO.
+.program swd_connect
+.set 1
+    set x, 13
+    set y, 12
+    set pins, 1
+    set pindirs, 1
+    wait 1 gpio 8
+    wait 0 gpio 8                   [6]     ; the next instruction starts when SWCLK falls
+high:
+    jmp x--, high                   [31]    ; 14 * 4 bits high
+    set pins, 0                     [7]     ; 0
+    set pins, 1                     [31]    ; 1111
+    set pins, 0                     [15]    ; 00
+    set pins, 1                     [31]    ; 1111
+    set pins, 0                     [15]    ; 00
+    set pins, 1                     [31]    ; 111, and the first bit of the line reset
+reset:
+    jmp y--, reset                  [31]    ; 13 * 4 more
+    set pins, 0
+    push
+end:
+    jmp end
+
+
+; One transfer after the other: request, acknowledge (ACK), data.
+; The host sends one byte, lowest bit first: APnDP, RnW, A[2], A[3], their parity and, for a write, the
+; parity of WDATA. For a write WDATA follows; it must be there when the ACK starts, 9 bits later.
+; The host gets what was on the wire from ACK on. After OK that is 36 bits in two words: ACK, RDATA and
+; its parity, the last 4 bits at the top of the second word. After WAIT or FAULT it is one word, with
+; ACK in its top 3 bits.
+; IN, OUT, SET, side-set and JMP pin: SWDIO.
+.program swd
+.pio_version 1
+.side_set 1 opt pindirs                     ; side 1 drives SWDIO, side 0 lets go of it
+.in 1 right auto 32
+.out 1 right
+.set 1
+.wrap_target
+    set pins, 0             side 1          ; idle
+    pull block
+    wait 1 gpio 8
+    wait 0 gpio 8                   [6]     ; the next instruction starts when SWCLK falls
+    set pins, 1                     [7]     ; Start
+    out pins, 1                     [6]     ; APnDP
+    out y, 1
+    mov pins, y                     [7]     ; RnW
+    out pins, 1                     [7]     ; A[2]
+    out pins, 1                     [7]     ; A[3]
+    out pins, 1                     [6]     ; Parity
+    out x, 1                                ; the parity of WDATA, for later
+    set pins, 0                     [7]     ; Stop
+    set pins, 1                     [7]     ; Park
+    mov osr, null           side 0  [6]     ; turnaround; the shift counter is 0 again
+    jmp y--, ack                            ; a read: now Y is 0
+    pull block                              ; a write: WDATA; now Y is all ones
+ack:
+    in pins, 1                              ; ACK[0]: only OK has a 1 here
+    jmp pin, ok                     [6]
+    in pins, 1                      [7]     ; ACK[1]
+    in pins, 1                      [7]     ; ACK[2]
+    jmp done                        [6]     ; turnaround
+ok:
+    in pins, 1                      [7]     ; ACK[1]
+    in pins, 1                      [7]     ; ACK[2]
+    in pins, 1                      [6]     ; a write: turnaround; a read: RDATA[0]
+    mov pindirs, y                          ; a write drives SWDIO again
+data:
+    out pins, 1                             ; WDATA[0..31]
+    in pins, 1                      [5]     ; RDATA[1..31] and its parity
+    jmp !osre, data
+    mov pins, x                     [6]     ; a write: parity; a read: turnaround
+done:
+    push
+.wrap

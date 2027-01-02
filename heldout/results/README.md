@@ -1,9 +1,9 @@
 # Held-out protocols: the results
 
-**43 of 44 protocols pass, none has failed, and one is still running.** Other people made the list: these are the protocols that
-[sigrok](https://sigrok.org), a free logic analyzer, reads from wires, [but for 16](../README.md#the-draw). The chip had never spoken one of them, and its
-design was finished before the first one began. For each, a new AI session wrote a program, and sigrok had to read back from the chip's pins what was sent.
-Eight were drawn in public. They are the result that was registered, and they come first. [The other 36](#the-other-36) follow.
+**All 44 protocols pass.** Other people made the list: these are the protocols that [sigrok](https://sigrok.org), a free logic analyzer, reads from wires,
+[but for 16](../README.md#the-draw). The chip had never spoken one of them, and its design was finished before the first one began. For each, a new AI
+session wrote a program, and sigrok had to read back from the chip's pins what was sent. Eight were drawn in public. They are the result that was
+registered, and they come first. [The other 36](#the-other-36) follow.
 
 **All eight protocols that the public random number drew pass.** sigrok's decoders, which other people wrote for logic analyzers, read back from the
 chip's pins what was sent. By the arithmetic that was [registered before the draw](../README.md#what-a-result-will-mean), 8 of 8 means, with 95 %
@@ -109,11 +109,11 @@ that reads a signal does not say that it meets the standard.
 
 ## The other 36
 
-**35 of the other 36 pass too. None has failed, and `swd` is still running.** After the eight the rest of the pool followed, in the order of the same draw:
-the same frozen RTL, tools and documents, the same page of instructions, ten attempts, and a new AI session for each. [The rules](../README.md#the-rules)
-said before the draw that every one that is started is listed here, passed or failed, and that none of them changes the result of the eight.
+**The other 36 pass too.** After the eight the rest of the pool followed, in the order of the same draw: the same frozen RTL, tools and documents, the same
+page of instructions, ten attempts, and a new AI session for each. [The rules](../README.md#the-rules) said before the draw that every one that is started
+is listed here, passed or failed, and that none of them changes the result of the eight.
 
-This is not a sample any more. It is the whole pool, so there is no interval to compute: 43 of 44 work with a new program, on a chip whose design was
+This is not a sample any more. It is the whole pool, so there is no interval to compute: all 44 work with a new program, on a chip whose design was
 finished before. The pool is sigrok's list, not mine. sigrok has 60 decoders that read wires, and 16 of them were taken out before the draw, [each with its
 reason](../README.md#the-draw): most are measuring tools, or the chip spoke them already. About protocols that sigrok does not know, this says nothing.
 
@@ -121,9 +121,9 @@ reason](../README.md#the-draw): most are measuring tools, or the chip spoke them
 
 | Count | The eight | The other 36 |
 |---|---|---|
-| The judge says PASS | 8 | **35** |
-| Strict: sigrok can report all that was sent | 6 | **33** |
-| Strictest: and nothing legal was left out, and the content of the expected text never had to be corrected | 5 | **15** |
+| The judge says PASS | 8 | **36** |
+| Strict: sigrok can report all that was sent | 6 | **34** |
+| Strictest: and nothing legal was left out because of sigrok, and the content of the expected text never had to be corrected | 5 | **16** |
 
 - Not in the strict count: `em4305`, `stepper_motor`; `z80`, `graycode`.
 - Not in the strictest either, because something legal is missing: `jtag`; `qi`, `lpc`, `dmx512`, `can`, `ps2`, `sdcard_sd`, `ook`, `st7735`.
@@ -134,8 +134,9 @@ The strict count is the one that gives the eight "7 or 6" at the top of this pag
 `jtag` falls out, because its test left out scans that pause and go on. If only small and capital letters had to be corrected, a protocol stays in: `aud`,
 `ieee488`, `usb_power_delivery` and `ac97`. The reasons for all the others are [below](#what-this-table-does-not-show).
 
-In none of the 35 did the host do the chip's work ("pass with host coding"). In three the real bus is more than the chip can do: `z80` lacks 14 of its 29
-wires, and `lpc` and `ac97` ran slower than the real thing.
+In none of the 36 did the host do the chip's work ("pass with host coding"). In `swd` it loaded a second program while the pins were recorded, and [the
+rules don't say if it may](#the-host-loads-a-second-program-swd). In three the real bus is more than the chip can do: `z80` lacks 14 of its 29 wires, and
+`lpc` and `ac97` ran slower than the real thing.
 
 | Protocol | Try | Speed |
 |---|---|---|
@@ -157,7 +158,7 @@ wires, and `lpc` and `ac97` ran slower than the real thing.
 | [`dsi`](dsi/notes.md)<br>lamps in buildings, older than DALI | 1 | 1,200&nbsp;baud |
 | [`t55xx`](t55xx/notes.md)<br>RFID cards: the reader | 5 | 125&nbsp;kHz |
 | [`em4100`](em4100/notes.md)<br>RFID cards: the card | 2 | 1.95&nbsp;kbit/s |
-| `swd`<br>the debug port of ARM chips | | *still running* |
+| [`swd`](swd/notes.md)<br>the debug port of ARM chips | 1 | 500&nbsp;kHz |
 | [`tdm_audio`](tdm_audio/notes.md)<br>eight channels of sound on one wire | 1 | 1.02&nbsp;MHz |
 | [`mcs48`](mcs48/notes.md)<br>the 8048 reads its program: the processor | 1 | 10&nbsp;MHz, up to 11&nbsp;MHz |
 | [`spdif`](spdif/notes.md)<br>digital sound between hi-fi devices | 4 | 3.07&nbsp;Mbit/s |
@@ -202,6 +203,7 @@ In the order of the draw. *Try*: the attempt that passed, of ten. *Speed*: the b
 | [`dsi`](dsi/notes.md) | 17 | [9](dsi/dsi.pio) | 120 kHz | 32 frames of 8 bits | yes |
 | [`t55xx`](t55xx/notes.md) | 53 | [19](t55xx/t55xx.pio), 2 lanes | 250 kHz | 24 commands of 8 to 72 bits | yes |
 | [`em4100`](em4100/notes.md) | 33 | [30](em4100/em4100.pio), 2 lanes | 1 MHz | 17 frames of 64 bits | yes |
+| [`swd`](swd/notes.md) | 105 + 131 + 201 | [49](swd/swd.pio) in two loads, 2 lanes | 40 MHz | 65 transfers of 8 to 40 bits | yes |
 | [`tdm_audio`](tdm_audio/notes.md) | 24 | [12](tdm_audio/tdm_audio.pio) | 24.576 MHz | 16 frames of 128 bits | at 1/2 speed |
 | [`mcs48`](mcs48/notes.md) | 26 | [12](mcs48/mcs48.pio) | 40 MHz | 32 fetches of 16 bits | at 1/4 speed |
 | [`spdif`](spdif/notes.md) | 42 | [32](spdif/spdif.pio) | 36.864 MHz | 400 subframes of 32 bits | yes |
@@ -220,14 +222,15 @@ In the order of the draw. *Try*: the attempt that passed, of ten. *Speed*: the b
 | [`miller`](miller/notes.md) | 24 | [27](miller/miller.pio) | 13.56 MHz | 32 frames of 32 bits | yes |
 | [`ac97`](ac97/notes.md) | 127 + 102 | [31](ac97/ac97.pio), 4 lanes | 39.3216 MHz | 24 frames of 64 to 192 bits | at 1/2 speed |
 
-*Minutes*: two numbers are two sessions, and [the first broke off](#four-sessions-that-broke-off). *Instructions*: "+ 2" are two more in the same file that
-the host has a lane run once, before the start. They take no room in the chip's memory. Five tests give a lane one to three such instructions of their own,
-to set a pin or a register. *Clock*: the chip's, not that of the bus. *The host sends*: while the pins were recorded it sent nothing else, except for `z80`
-one more transfer. *Heard back*: as with the eight, and it does not count.
+*Minutes*: two or three numbers are as many sessions, and [all but the last broke off](#four-sessions-that-broke-off). *Instructions*: "+ 2" are two more
+in the same file that the host has a lane run once, before the start. They take no room in the chip's memory. Five tests give a lane one to three such
+instructions of their own, to set a pin or a register. The chip holds 32 at a time, so the 49 of `swd` [come in two
+loads](#the-host-loads-a-second-program-swd). *Clock*: the chip's, not that of the bus. *The host sends*: while the pins were recorded it sent nothing
+else, except for `z80` one more transfer, and for `swd` the second program. *Heard back*: as with the eight, and it does not count.
 
 </details>
 
-On the RTL of the later chip (`v2.0-rc1`) these 35 give the same recordings of all pins as well, byte for byte.
+On the RTL of the later chip (`v2.0-rc1`) these 36 give the same recordings of all pins as well, byte for byte.
 
 ## What this table does not show
 
@@ -281,6 +284,22 @@ wrong.
 In two more only small and capital letters in hex numbers were wrong: `ac97` and `usb_power_delivery`. They stay in every count. The chip's wires in `ac97`
 are the same in both attempts.
 
+### The host loads a second program: `swd`
+
+The chip holds 32 instructions at a time, and this protocol takes 49. First a debugger has to wake the port up: 50 or more high bits, 16 bits that switch
+it from JTAG to SWD, and 50 or more high bits again. That program has 17 instructions. When it is done, the host stops its lane, writes the 31 instructions
+for the transfers over it, and starts the lane again, all while the pins are recorded. The clock is one instruction on another lane, and it never stops.
+Only one of its periods is longer, 84 clock cycles of the chip and not 80, where the host starts both lanes in step again. So besides the messages the host
+wrote 736 bits: the 31 instructions, and the registers that set up, stop and start the lanes.
+
+By rule 5 this is a plain PASS: the host changes the program, and it does not encode anything for the chip. But [the rules](../README.md#the-rules) don't
+say if a host may load a program while the pins are recorded, and the session asks that in its notes. If you think that it may not, take `swd` out of all
+three counts.
+
+Some of what is legal was not sent here either, but not because of sigrok. The session chose that before its only attempt, and did not try if sigrok reads
+it. Reserved bits are always 0, and so are three fields that would change the messages after them: ORUNDETECT, TRNMODE and DPBANKSEL. With ORUNDETECT the
+port wants data after WAIT and FAULT too, and the program can't send that.
+
 ### Speed
 
 Most of them run at the speed of the real thing.
@@ -292,8 +311,11 @@ Most of them run at the speed of the real thing.
 - **Eleven are allowed to be faster**, those with an "up to" in the table. `can` ran at 1 Mbit/s on the Python model only, `microwire` at 1 MHz and
   `sdcard_sd` at 10 MHz without sigrok. 400 kHz is for an SD card that has no address yet. `swim` has a faster format, and the program does not send it.
   The rest was not tried faster.
-- `tdm_audio` has no one standard. It sends 8,000 frames a second, and sound often has 48,000, because the host of the test is too slow for more. `am230x`
-  is asked again after 1 ms, and the data sheet wants 2 s.
+- `tdm_audio` has no one standard. It sends 8,000 frames a second, and sound often has 48,000, because the host of the test is too slow for more. The
+  specification of `swd` gives no highest clock, and [Arm's firmware for debug
+  probes](https://github.com/ARM-software/CMSIS_5/blob/5.9.0/CMSIS/DAP/Firmware/Config/DAP_config.h#L85) starts at 1 MHz. Here it is 500 kHz, and the host
+  of the test can't do much more: what is written must be in the chip 9 bits after a transfer begins, and by the notes that works at 625 kHz and not at
+  714. `am230x` is asked again after 1 ms, and the data sheet wants 2 s.
 - **A slow chip clock is for the simulation**, as with the eight. 16 have one. The wires are as fast as they should be, and at 40 MHz a divider changes and
   the program stays. Twelve of the 16 sessions tried that, with a few messages, and some only on the Python model. Five more have a clock that is a
   multiple of the bus's, such as 13.56 MHz for `miller`.
@@ -303,7 +325,7 @@ Most of them run at the speed of the real thing.
 
 ### Knowledge from training
 
-14 of the 35 sessions write that they remembered something about sigrok's decoder, or may have. `microwire`, `sdcard_sd` and `spdif` used it: which lines
+14 of the 36 sessions write that they remembered something about sigrok's decoder, or may have. `microwire`, `sdcard_sd` and `spdif` used it: which lines
 the decoder gives, three rules for its texts, how it measures the bit rate. `ir_rc5` and `am230x` say that two guesses each may come from there. The others
 are `can`, `dcf77`, `dmx512`, `i2s`, `lpc`, `mdio`, `ps2`, `seven_segment` and `t55xx`. `i2s` also knew that Raspberry Pi has published a PIO program for
 I2S, with loops like the ones here. No session opened a decoder's source, or a PIO program for its protocol; a search through their logs found neither. But
@@ -314,12 +336,12 @@ when a decoder crashed, the judge printed the error with one line of its source:
 That was chosen for sigrok in four. None of the counts above looks at it. In `em4100` it begins in the middle of the first bit, or sigrok is half a bit
 off. The other 16 frames are whole. In `spdif` it begins right before the first edge, or sigrok says nothing at all. `dmx512` begins with a short rest of
 the line, because a long one looks like a BREAK. In `usb_power_delivery` the wire moves once more after the last message, or sigrok does not report that
-one. Count these against a protocol as well, and the strictest count is 13, not 15: `em4100` and `usb_power_delivery` fall out, and the other two are out
+one. Count these against a protocol as well, and the strictest count is 14, not 16: `em4100` and `usb_power_delivery` fall out, and the other two are out
 already.
 
 ## Why attempts failed
 
-12 protocols passed at attempt 1. In the other 23 there are 37 attempts that failed:
+13 protocols passed at attempt 1. In the other 23 there are 37 attempts that failed:
 
 | | Attempts | In |
 |---|---|---|
@@ -331,13 +353,17 @@ already.
 
 ## Four sessions that broke off
 
-`can` and `ac97` needed a second session, and `swd` is in its third. An answer of the model may have 128,000 tokens at most, and each time one answer was
-longer. So the session ended, after 89 minutes in `can`, 127 in `ac97`, and 105 and 131 in `swd`. Each was before its first attempt, and its folder was
-still empty. The next one began as the registered script does it after that: the same text, and the folder as it was left.
+`can` and `ac97` needed a second session, and `swd` a third. An answer of the model may have 128,000 tokens at most, and each time one answer was longer.
+So the session ended, after 89 minutes in `can`, 127 in `ac97`, and 105 and 131 in `swd`. Each was before its first attempt, and its folder was still
+empty. The next one began as the registered script does it after that: the same text, and the folder as it was left. For `swd` four text files with parts
+of the specification also lay in the temporary folder. The third session writes that it saw their names and did not open them.
+
+The third session of `swd` was paused for 7 hours and 38 minutes, because the computer had to be closed. The minutes in the table leave that out.
 
 ## What the documents should have said, again
 
-Nothing was changed after the eight, so the same gaps cost time again. 29 of the 35 notes ask for more in [formats.txt](../formats.txt): small or capital
-letters, which bits a text covers, or one whole message in order. 25 warn that `isa.execctrl(jmp_pin=...)` moves the end of the loop, 20 that some words
-can't be labels, and six ask what to do when sigrok can't read a legal message. Two things are new. The judge should not print a line of the decoder's
-source when it crashes. And every test needs a time limit, because a simulation that hangs is an attempt as well.
+Nothing was changed after the eight, so the same gaps cost time again. 30 of the 36 notes ask for more in [formats.txt](../formats.txt): small or capital
+letters, which bits a text covers, or one whole message in order. 26 warn that `isa.execctrl(jmp_pin=...)` moves the end of the loop, 20 that some words
+can't be labels, and six ask what to do when sigrok can't read a legal message. Three things are new. The judge should not print a line of the decoder's
+source when it crashes. Every test needs a time limit, because a simulation that hangs is an attempt as well. And the rules should say if the host may load
+a second program while the pins are recorded.

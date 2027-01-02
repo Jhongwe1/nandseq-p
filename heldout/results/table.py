@@ -6,19 +6,20 @@ counts more strictly, and why attempts failed. Python 3.9 or newer, standard lib
 
   python3 heldout/results/table.py              print the tables
   python3 heldout/results/table.py --check      does README.md have exactly these tables?
-  python3 heldout/results/table.py --groups 10  the protocols that have a result, in 10 groups that take about the
-                                                same time to judge, as a JSON list, for the CI
+  python3 heldout/results/table.py --groups 10  the protocols in 10 groups that take about the same time to judge, as a
+                                                JSON list, for the CI
 
 Verdict and attempt come from the last line of attempts.jsonl, the clock from plan.json, the number of instructions
 from the .pio file, assembled, and the minutes from sessions.csv: when session.sh began and ended each session. Where
 that file has more than one session for a protocol, all but the last broke off before the first attempt. Each program of
-a .pio file runs on a lane of its own.
+a .pio file runs on a lane of its own, but for those in ONCE and FIRST.
 
 What the host sends for a message is counted, not copied: `sizes` below reads the messages from expected.txt, which is
 what sigrok read from the pins, and says how many bits the host has to send for each. Together that must be the number
 of bits that the host did send, as harness.py has logged it. The speed on the wires is measured in samples.sr. By hand
-are only the words in WHAT and REST, the highest speed that the standard or the data sheet allows, and the names in
-STRICT, LEFT_OUT, CORRECTED and FAILED. FAILED must have as many attempts for each protocol as attempts.jsonl.
+are only the words in WHAT and REST, the highest speed that the standard or the data sheet allows, the pause in PAUSED,
+and the names in STRICT, LEFT_OUT, CORRECTED and FAILED. FAILED must have as many attempts for each protocol as
+attempts.jsonl.
 """
 import csv
 import datetime
@@ -71,7 +72,7 @@ REST = {
     "dsi": ("lamps in buildings, older than DALI", "frames", "yes", "dsi pulse 1 baud", ""),
     "t55xx": ("RFID cards: the reader", "commands", "yes", "data rise 1 Hz", ""),
     "em4100": ("RFID cards: the card", "frames", "yes", "data pulse 0.5 bit/s", ""),
-    "swd": ("the debug port of ARM chips", "", "", "", ""),
+    "swd": ("the debug port of ARM chips", "transfers", "yes", "swclk rise 1 Hz", ""),
     "tdm_audio": ("eight channels of sound on one wire", "frames", "at 1/2 speed", "clock rise 1 Hz", ""),
     "mcs48": ("the 8048 reads its program: the processor", "fetches", "at 1/4 speed", "ale rise 15 Hz", "11 MHz"),
     "spdif": ("digital sound between hi-fi devices", "subframes", "yes", "data pulse 0.5 bit/s", ""),
@@ -214,6 +215,7 @@ REST_SIZES = {
     "dsi": lambda said: [8] * (len(texts(said, "raw")) // 2),
     "t55xx": lambda said: [whole(len(texts(p, "bit_value")), 8) for p in parts(said, "start_gap")],
     "em4100": lambda said: [64] * len(texts(said, "header")),
+    "swd": lambda said: [{"read": 8, "write": 40}[c] for c, _ in said if c in ("read", "write")],
     "tdm_audio": lambda said: [128] * len(texts(said, "ch0")),
     "mcs48": lambda said: [16] * len(texts(said, "romdata")),
     "spdif": lambda said: [32] * len(texts(said, "preamble")),
@@ -232,19 +234,31 @@ REST_SIZES = {
 }
 # programs that the host has a lane run once, before the start: they take no room in the memory
 ONCE = {"lpc": ["lpc_reset"], "seven_segment": ["outputs"], "usb_power_delivery": ["pd_table", "pd_marks"]}
+# programs that run first, until the host loads the next one over them: together they don't fit into the memory
+FIRST = {"swd": ["swd_connect"]}
 TWICE = {"swim": ["swim_send"]}                     # programs that two lanes run
 # what the host sent besides the messages, in bits
 BESIDES = {"z80": 48}                               # one more fetch, which sigrok does not report, and zeros that fill up the FIFO words
+# what the host wrote to registers and to the program memory while the pins were recorded, in bits. ieee488: it starts the program. swd: it
+# starts both lanes, stops one, loads 31 instructions over the 17 there, with four registers and a jump to the first, and starts both again
+OTHER = {"ieee488": 32, "swd": 31 * 16 + 4 * 32 + 16 + 3 * 32}
+# the computer had to be closed in the middle of the last session: from, to (UTC)
+PAUSED = {"swd": ("2027-01-01 22:16:00", "2027-01-02 05:54:03")}
 
 
 def minutes(name, attempts):
-    """How long each session took. Every attempt must lie in the last one."""
+    """How long each session took, without a pause. Every attempt must lie in the last one."""
     with open(HERE / "sessions.csv", newline="") as f:
         times = [[*map(datetime.datetime.fromisoformat, r[1:])] for r in csv.reader(f) if r[0] == name]
     assert times and (name in REST or len(times) == 1), f"{name}: {len(times)} sessions"
     for a in attempts:
         assert times[-1][0] <= datetime.datetime.fromisoformat(a.get("ended") or a["started"]) <= times[-1][1], f"{name}: an attempt outside its session"
-    return " + ".join(str(round((ends - begins).total_seconds() / 60)) for begins, ends in times)
+    took = [ends - begins for begins, ends in times]
+    if name in PAUSED:
+        start, end = map(datetime.datetime.fromisoformat, PAUSED[name])
+        assert times[-1][0] < start < end < times[-1][1], f"{name}: a pause outside the last session"
+        took[-1] -= end - start
+    return " + ".join(str(round(t.total_seconds() / 60)) for t in took)
 
 
 def recording(name, last):
@@ -292,15 +306,15 @@ def facts(name):
     assert not changed, f"{name}: not the files of the last attempt: {changed}"
     bits = sizes(name, [tuple(line.split("\t", 1)) for line in (folder / "expected.txt").read_text().splitlines()])
     assert sum(bits) + BESIDES.get(name, 0) == host["tx_fifo_bits"] == last["host"]["tx_fifo_bits"], f"{name}: {sum(bits)} bits counted, {host} logged"
-    assert host["other_bits"] == 0 or name == "ieee488", f"{name}: the host wrote to a register while recording"
+    assert OTHER.get(name, 0) == host["other_bits"] == last["host"]["other_bits"], f"{name}: {host['other_bits']} other bits while recording"
     each = f"{bits[0]:,} bit{'s' * (bits[0] > 1)}" if len(set(bits)) == 1 else f"{min(bits):,} to {max(bits):,} bits"
     programs = asm.assemble_file(folder / f"{name}.pio")
     once = [p for p in programs if p.name in ONCE.get(name, [])]
-    lanes = len(programs) - len(once) + len(TWICE.get(name, []))
+    lanes = len(programs) - len(once) - len(FIRST.get(name, [])) + len(TWICE.get(name, []))
     hz, (size, letter) = plan["clock_hz"], next((s, x) for s, x in ((10**6, "M"), (1000, "k"), (1, "")) if plan["clock_hz"] >= s)
     return {"name": f"[`{name}`]({name}/notes.md)", "what": what, "attempt": last["attempt"] if last["verdict"] == "PASS" else "**failed**",
             "minutes": minutes(name, log), "instructions": f"[{sum(len(p.words) for p in programs if p not in once)}]({name}/{name}.pio)"
-            + (f" + {sum(len(p.words) for p in once)}" if once else "") + (f", {lanes} lanes" if lanes > 1 else ""),
+            + (f" + {sum(len(p.words) for p in once)}" if once else "") + " in two loads" * (name in FIRST) + (f", {lanes} lanes" if lanes > 1 else ""),
             "clock": f"{hz / size:g} {letter}Hz", "host": f"{len(bits)} {unit} of {each}", "heard": heard,
             "speed": speed(name, plan, samples) if name in REST else ""}
 
@@ -311,17 +325,13 @@ def names():
     return sorted((HERE.parent / "pool.txt").read_text().split(), key=lambda n: ticket(randomness, n))
 
 
-def done(name):
-    return (HERE / name / "attempts.jsonl").exists()
-
-
 def groups(count):
-    """The protocols with a result, in groups of about the same work: a simulation takes as long as its recording is."""
+    """The protocols in groups of about the same work: a simulation takes as long as its recording is."""
     def work(name):
         with zipfile.ZipFile(HERE / name / "samples.sr") as z:
             return sum(i.file_size for i in z.infolist())
     out = [[0] for _ in range(count)]
-    for name in sorted(filter(done, names()), key=work, reverse=True):
+    for name in sorted(names(), key=work, reverse=True):
         least = min(out, key=lambda g: g[0])
         least[0] += work(name)
         least.append(name)
@@ -336,7 +346,7 @@ CORRECTED = "ir_rc6 ir_rc5 swim flexray sda2506 mdio avr_pdi t55xx spdif seven_s
 
 def counts(pool):
     """Three counts, and the names that fall out of them."""
-    passed = [n for n in pool if done(n) and json.loads((HERE / n / "attempts.jsonl").read_text().splitlines()[-1])["verdict"] == "PASS"]
+    passed = [n for n in pool if json.loads((HERE / n / "attempts.jsonl").read_text().splitlines()[-1])["verdict"] == "PASS"]
     assert {*f"{STRICT} {LEFT_OUT} {CORRECTED}".split()} <= {*passed}
 
     def line(title, out):
@@ -349,7 +359,7 @@ def counts(pool):
              f"Nor these, because the expected text got another content: {those(CORRECTED)}."]
     return "\n".join(["| Count | The eight | The other 36 |", "|---|---|---|", line("The judge says PASS", ""),
                       line("Strict: sigrok can report all that was sent", STRICT),
-                      line("Strictest: and nothing legal was left out, and the content of the expected text never had to be corrected",
+                      line("Strictest: and nothing legal was left out because of sigrok, and the content of the expected text never had to be corrected",
                            f"{STRICT} {LEFT_OUT} {CORRECTED}"), "",
                       *(textwrap.fill(f"- {n}", 155, subsequent_indent="  ", break_on_hyphens=False) for n in names)])
 
@@ -372,7 +382,7 @@ def failed(rest):
         each = {n: int(k or 1) for n, _, k in (x.partition(" ") for x in those.split(", "))}
         count.update(each)
         out.append(f"| {why} | {sum(each.values())} | {', '.join(f'`{n}`' + (f' ({k} times)' if k > 1 else '') for n, k in each.items())} |")
-    for name in filter(done, rest):
+    for name in rest:
         ends = [x for x in map(json.loads, open(HERE / name / "attempts.jsonl")) if "ended" in x]
         assert count[name] == sum(x["verdict"] != "PASS" for x in ends), f"{name}: {count[name]} failed attempts in FAILED"
         same = len(ends) > 1 and ends[-2].get("sha256", {}).get("samples.bin") == ends[-1]["sha256"]["samples.bin"]
@@ -381,20 +391,19 @@ def failed(rest):
 
 
 def table(head, line, names):
-    return "\n".join([head, "|---" * (head.count("|") - 1) + "|", *(line.format(**facts(n)) if done(n) else
-                      f"| `{n}`<br>{REST[n][0]} | | *still running* |" for n in names)])
+    return "\n".join([head, "|---" * (head.count("|") - 1) + "|", *(line.format(**facts(n)) for n in names)])
 
 
 def tables():
     pool = names()
     eight, rest = pool[:DRAWN], pool[DRAWN:]
-    assert {*eight} == {*WHAT} and {*rest} == {*REST} and {f.parent.name for f in HERE.glob("*/attempts.jsonl")} <= {*pool}
+    assert {*eight} == {*WHAT} and {*rest} == {*REST} and {f.parent.name for f in HERE.glob("*/attempts.jsonl")} == {*pool}
     return [table("| Protocol | What it is | Passed at attempt | Minutes | Instructions | Clock | The host sends | Heard back |",
                   "| {name} | {what} | {attempt} | {minutes} | {instructions} | {clock} | {host} | {heard} |", eight),
             counts(pool),
             table("| Protocol | Try | Speed |", "| {name}<br>{what} | {attempt} | {speed} |", rest),
             table("| Protocol | Minutes | Instructions | Clock | The host sends | Heard back |",
-                  "| {name} | {minutes} | {instructions} | {clock} | {host} | {heard} |", [n for n in rest if done(n)]),
+                  "| {name} | {minutes} | {instructions} | {clock} | {host} | {heard} |", rest),
             failed(rest)]
 
 
@@ -407,7 +416,7 @@ def main():
     page = (HERE / "README.md").read_text()
     if not all(table in page for table in all_of_them):
         sys.exit("README.md has other tables than the files give: python3 heldout/results/table.py")
-    print(f"README.md has the tables that the files give, {len([*filter(done, names())])} protocols of {len(names())}")
+    print(f"README.md has the tables that the files give, {len(names())} protocols")
 
 
 if __name__ == "__main__":
