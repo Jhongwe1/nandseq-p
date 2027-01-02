@@ -7,7 +7,8 @@
 
 In a new clone, at the commit that the protocol was judged at, with nothing added but its published files:
 1. The judge comes to the verdict that attempts.jsonl ends with, and the test makes the same files again. One of them is
-   the recording of all pins, so it is the same byte for byte.
+   the recording of all pins, so it is the same byte for byte. Only in em4100 may one input be a sample early or late, see
+   RACE: the test moves that one, and not the chip.
 2. The listener hears the recorded wires and hands the host the same messages.
 3. The chip that is submitted is a later version. On its RTL the same program and test give the same recording, with
    both sets of data. Only src/ is another one there, and the memory models that it needs.
@@ -21,12 +22,17 @@ import re
 import shutil
 import subprocess
 import sys
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SUBMITTED = "v2.0-rc1"
+# The test of em4100 moves ui_in[3], pin 19 of the recording, at the falling edge of the clock: the field of the reader. tb.v takes its
+# samples at the same edge, and which of the two comes first depends on the simulator. Icarus Verilog 14 made the published recording;
+# 12, which Ubuntu 26.04 has, shows the field one sample earlier. The chip looks at the rising edge, so for it both are the same.
+RACE = {"em4100": 19}
 
 
 def sha256(path):
@@ -78,6 +84,14 @@ def submitted(out, name, commit, kind, randomness):
         and run(out / f"{kind}.check.log", sys.executable, "-m", "cocotb_tools.check_results", result / "results.xml")
 
 
+def only_the_race(name, published, now):
+    """Are these two recordings the same, but for the one input in RACE, which is one sample early or late from end to end?"""
+    bit = 1 << RACE[name] if name in RACE else 0
+    if not bit or len(published) != len(now) or any((a ^ b) & ~bit for a, b in zip(published, now)):
+        return False
+    return any(all((a ^ b) & bit == 0 for a, b in zip(early, late[1:])) for early, late in ((now, published), (published, now)))
+
+
 def again(name):
     """Prints a line for each check. Returns how many failed."""
     log = [json.loads(line) for line in open(HERE / name / "attempts.jsonl")]
@@ -101,7 +115,14 @@ def again(name):
         print(f"{name}: {'ok' if good else 'NO'}  {text}", flush=True)
     say(now.get("verdict") == last["verdict"], f"the judge says {now.get('verdict')} at {commit[:7]}; attempt {last['attempt']} was a {last['verdict']}")
     differ = [f for f, h in last["sha256"].items() if now.get("sha256", {}).get(f) != h]
-    say(not differ, f"{', '.join(differ)}: not as in that attempt" if differ else f"the files are the same as in that attempt, the recording too ({(folder / 'samples.bin').stat().st_size:,} bytes)")
+    race = False
+    if differ == ["samples.bin"] and name in RACE:
+        from table import recording
+        race = only_the_race(name, recording(name, last), array("I", (folder / "samples.bin").read_bytes()))
+    if race:
+        say(True, f"the files are the same as in that attempt. So is the recording, but for ui_in[{RACE[name] - 16}], which the test moves and not the chip: it is one sample off")
+    else:
+        say(not differ, f"{', '.join(differ)}: not as in that attempt" if differ else f"the files are the same as in that attempt, the recording too ({(folder / 'samples.bin').stat().st_size:,} bytes)")
     if (HERE / name / "test_listen.py").exists():
         say(heard, "the listener hears the same messages" if heard else f"the listener: see {out / 'listen.log'}")
     for passed, kind, there in zip(later, ("later", "later-other"), (folder, folder / "other-data")):

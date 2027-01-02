@@ -101,6 +101,10 @@ It takes a new clone at the commit of the draw, adds only the published files, a
 published one and with the later chip's, and runs the listener. [CI](../../../../actions/workflows/heldout-results.yaml) does that for every protocol.
 [table.py](table.py) makes the table above from the files.
 
+In `em4100` one wire may be one sample early or late: the field of the reader, which the test moves and not the chip. It moves at the clock edge at which
+the recorder takes its sample, and Icarus Verilog 12 (Ubuntu 26.04) and 14 (the published recording) put the two in another order. All other pins are the
+same.
+
 In each folder: the program, the test, `notes.md`, the log of all attempts, and `samples.sr`, the recording, which
 [PulseView](https://sigrok.org/wiki/PulseView) opens.
 
